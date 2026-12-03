@@ -105,11 +105,14 @@
     }
   }
 
-  .site-title:hover .mighty-logo path,
-  .mighty-logo:hover path {
-    stroke-dashoffset: var(--rewind);
-    /* Rewind the last-drawn line first. */
-    transition-delay: calc((5 - var(--i)) * 50ms);
+  /* `hover: hover` keeps a tap on touch screens from leaving the logo rewound. */
+  @media (hover: hover) {
+    .site-title:hover .mighty-logo path,
+    .mighty-logo:hover path {
+      stroke-dashoffset: var(--rewind);
+      /* Rewind the last-drawn line first. */
+      transition-delay: calc((5 - var(--i)) * 50ms);
+    }
   }
 }
 
