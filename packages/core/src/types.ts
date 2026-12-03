@@ -1,6 +1,9 @@
 import type { AstroInlineConfig } from "astro";
 import type { Connect } from "vite";
 
+/** HTTP statuses Mighty renders with. */
+export type MightyRenderStatus = 200 | 404 | 500;
+
 export type MightyServerOptions = {
   /**
    * The Astro inline configuration to use.
@@ -44,9 +47,7 @@ export type MightyRenderDevRequest = MightyRenderRequest & {
 
 export type MightyDevMiddleware = {
   /** Renders an Astro component. */
-  render: (
-    req: MightyRenderDevRequest,
-  ) => Promise<{ status: number; content: string }>;
+  render: (req: MightyRenderDevRequest) => Promise<{ status: MightyRenderStatus; content: string }>;
   /**
    * The Connect middleware provider by the Vite/Astro development server.
    *
@@ -61,7 +62,7 @@ export type MightyStartMiddleware = {
   /** Renders an Astro component. */
   render: (
     req: MightyRenderRequest,
-  ) => Promise<{ redirectTo: string } | { status: number; content: string }>;
+  ) => Promise<{ redirectTo: string } | { status: MightyRenderStatus; content: string }>;
 };
 
 export type MightyContext = Record<string, unknown>;

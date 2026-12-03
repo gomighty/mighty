@@ -1,4 +1,4 @@
-import { expect } from "vitest";
+import { expect } from "vite-plus/test";
 
 expect.extend({
   arrayMatching(received, expected) {
@@ -12,8 +12,7 @@ expect.extend({
     if (received.length !== expected.length) {
       return {
         pass: false,
-        message: () =>
-          `Expected ${received.length} items, but got ${expected.length}`,
+        message: () => `Expected ${received.length} items, but got ${expected.length}`,
       };
     }
 
@@ -28,12 +27,12 @@ expect.extend({
       }
 
       const regexp = expected.find(
-        (regexp) => !regexpUsed.has(regexp) && regexp.test(stringToTest),
+        (candidate) => !regexpUsed.has(candidate) && candidate.test(stringToTest),
       );
       if (!regexp) {
         return {
           pass: false,
-          message: () => `Expected ${received} to match ${expected}`,
+          message: () => `Expected ${String(received)} to match ${String(expected)}`,
         };
       }
       regexpUsed.add(regexp);
@@ -41,7 +40,7 @@ expect.extend({
 
     return {
       pass: true,
-      message: () => `Expected ${received} not to match ${expected}`,
+      message: () => `Expected ${String(received)} not to match ${String(expected)}`,
     };
   },
 });

@@ -1,5 +1,6 @@
 import type { AstroIntegration, AstroRenderer, SSRLoadedRenderer } from "astro";
 import type { ViteDevServer } from "vite";
+
 import { executeIntegrationsConfigSetup } from "@/utils/integrations";
 
 async function loadRenderers(
@@ -8,18 +9,15 @@ async function loadRenderers(
 ): Promise<SSRLoadedRenderer[]> {
   const loadedRenderers = await Promise.all(
     renderers.map(async (renderer) => {
-      const mod = await viteServer.ssrLoadModule(
-        renderer.serverEntrypoint.toString(),
-      );
+      const mod = await viteServer.ssrLoadModule(renderer.serverEntrypoint.toString());
       if (typeof mod.default !== "undefined") {
         return {
           name: renderer.name,
-          ...(renderer.clientEntrypoint
-            ? { clientEntrypoint: renderer.clientEntrypoint }
-            : {}),
+          ...(renderer.clientEntrypoint ? { clientEntrypoint: renderer.clientEntrypoint } : {}),
           ssr: mod.default,
         };
       }
+      return undefined;
     }),
   );
 

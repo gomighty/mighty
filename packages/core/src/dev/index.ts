@@ -1,27 +1,19 @@
 import { access } from "node:fs/promises";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
-import {
-  type AstroConfig,
-  type AstroInlineConfig,
-  dev as astroDev,
-} from "astro";
+
+import { type AstroConfig, type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 import type { Element } from "hast";
 import type { ViteDevServer } from "vite";
-import { getStylesForURL } from "@/dev/css";
-import type {
-  MightyDevMiddleware,
-  MightyRenderDevRequest,
-  MightyServerOptions,
-} from "@/types";
+
+import type { MightyDevMiddleware, MightyRenderDevRequest, MightyServerOptions } from "@/types";
 import { dotStringToPath } from "@/utils/dotStringToPath";
 import { injectTagsIntoHead } from "@/utils/injectTagsIntoHead";
+
 import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
-import type {
-  MightyRenderFunction,
-  MightyStartContainerFunction,
-} from "./render-vite";
+import type { MightyRenderFunction, MightyStartContainerFunction } from "./render-vite";
 import { loadRenderersFromIntegrations } from "./renderers";
 import { createResolve } from "./resolve";
 import { getInjectedScriptsFromIntegrations } from "./scripts";
@@ -32,11 +24,8 @@ const devDir = path.join(path.dirname(require.resolve("@gomighty/core/dev")));
 /**
  * Starts the Mighty development server.
  */
-export async function dev(
-  options: MightyServerOptions,
-): Promise<MightyDevMiddleware> {
-  let finalConfig: AstroConfig;
-  let viteServer: ViteDevServer;
+export async function dev(options: MightyServerOptions): Promise<MightyDevMiddleware> {
+  const hooked: { config?: AstroConfig; server?: ViteDevServer } = {};
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
@@ -61,7 +50,7 @@ export async function dev(
         name: "mighty-integration",
         hooks: {
           "astro:config:done": ({ config }) => {
-            finalConfig = config;
+            hooked.config = config;
           },
           "astro:server:setup": async ({ server }) => {
             server.listen = async () => {
@@ -69,17 +58,10 @@ export async function dev(
             };
             // HACK: Astro reads httpServer.address() after listen(), and Astro 7's
             // fonts plugin calls httpServer.on(). Neither exists in middleware mode.
-            server.httpServer = {
-              address() {
-                return null;
-              },
-              on() {
-                return this;
-              },
-            } as unknown as ViteDevServer["httpServer"];
+            server.httpServer = createServer();
             server.bindCLIShortcuts = () => {};
 
-            viteServer = server;
+            hooked.server = server;
           },
         },
       },
@@ -88,35 +70,23 @@ export async function dev(
 
   await astroDev(mergeConfig(mightyConfig, options.config ?? {}));
 
-  // @ts-expect-error - finalConfig is defined at this point
-  if (!finalConfig) {
-    throw new Error("finalConfig is not defined");
-  }
-
-  // @ts-expect-error viteServer is defined at this point
-  if (!viteServer) {
-    throw new Error("viteServer is not defined");
+  const { config: finalConfig, server: viteServer } = hooked;
+  if (!finalConfig || !viteServer) {
+    throw new Error("Astro did not run the Mighty integration hooks");
   }
 
   // We need to import the renderers here and not in the render-vite.ts file. Not sure why...
-  const loadedRenderers = await loadRenderersFromIntegrations(
-    finalConfig.integrations,
-    viteServer,
-  );
+  const loadedRenderers = await loadRenderersFromIntegrations(finalConfig.integrations, viteServer);
 
-  const { render: renderComponent, createContainer } =
-    (await viteServer.ssrLoadModule(path.join(devDir, "./render-vite.ts"))) as {
-      render: MightyRenderFunction;
-      createContainer: MightyStartContainerFunction;
-    };
+  const renderModule = await viteServer.ssrLoadModule(path.join(devDir, "./render-vite.ts"));
+  const renderComponent: MightyRenderFunction = renderModule.render;
+  const createContainer: MightyStartContainerFunction = renderModule.createContainer;
 
   const resolve = createResolve(viteServer.environments.ssr, finalConfig.root);
 
   await createContainer(loadedRenderers, resolve);
 
-  const injectedScripts = await getInjectedScriptsFromIntegrations(
-    finalConfig.integrations,
-  );
+  const injectedScripts = await getInjectedScriptsFromIntegrations(finalConfig.integrations);
 
   const headInlineScriptTags: Element[] = injectedScripts
     .filter((script) => script.stage === "head-inline")
@@ -127,9 +97,7 @@ export async function dev(
       children: [{ type: "text", value: script.content }],
     }));
 
-  const getPageScripts: () => Element[] = injectedScripts.some(
-    (script) => script.stage === "page",
-  )
+  const getPageScripts: () => Element[] = injectedScripts.some((script) => script.stage === "page")
     ? () => [
         {
           type: "element",
@@ -148,13 +116,7 @@ export async function dev(
     stop: () => viteServer.close(),
     render: async (request: MightyRenderDevRequest) => {
       try {
-        const {
-          component,
-          props = {},
-          context = {},
-          partial = true,
-          address,
-        } = request;
+        const { component, props = {}, context = {}, partial = true, address } = request;
 
         const componentPath: `${string}.astro` = `${path.join(
           finalConfig.srcDir.pathname,
@@ -176,16 +138,17 @@ export async function dev(
             context,
             partial,
           }),
-          getStylesForURL(componentPath, viteServer).then((styles): Element[] =>
-            styles.styles.map((style) => ({
-              type: "element",
-              tagName: "style",
-              properties: {
-                type: "text/css",
-                "data-vite-dev-id": style.id,
-              },
-              children: [{ type: "text", value: style.content }],
-            })),
+          getDevStyles(viteServer, path.relative(finalConfig.root.pathname, componentPath)).then(
+            (styles): Element[] =>
+              styles.map((style) => ({
+                type: "element",
+                tagName: "style",
+                properties: {
+                  type: "text/css",
+                  "data-vite-dev-id": style.id,
+                },
+                children: [{ type: "text", value: style.content }],
+              })),
           ),
         ]);
 
@@ -207,22 +170,17 @@ export async function dev(
 
         const content = injectTagsIntoHead(
           renderedComponent,
-          [
-            ...styleTags,
-            viteClientScript,
-            ...getPageScripts(),
-            ...headInlineScriptTags,
-          ],
+          [...styleTags, viteClientScript, ...getPageScripts(), ...headInlineScriptTags],
           partial,
         ).replaceAll(MIGHTY_DEV_PLACEHOLDER_ADDRESS, address);
 
         return { status: 200, content };
-      } catch (error) {
-        viteServer.ssrFixStacktrace(error as Error);
+      } catch (thrown) {
+        const error = thrown instanceof Error ? thrown : new Error(String(thrown));
+        viteServer.ssrFixStacktrace(error);
 
-        const hmr = finalConfig.vite?.server?.hmr;
-        const overlayEnabled =
-          typeof hmr === "object" ? hmr.overlay !== false : hmr !== false;
+        const hmr = finalConfig.vite.server?.hmr;
+        const overlayEnabled = typeof hmr === "object" ? hmr.overlay !== false : hmr !== false;
 
         if (!overlayEnabled) {
           throw error;
@@ -231,15 +189,36 @@ export async function dev(
         setTimeout(() => {
           viteServer.environments.client.hot.send({
             type: "error",
-            err: error as Error & { stack: string },
+            err: {
+              // oxlint-disable-next-line typescript/no-misused-spread
+              ...error,
+              name: error.name,
+              message: error.message,
+              stack: error.stack ?? "",
+            },
           });
         }, 200);
 
         return {
           status: 500,
-          content: `<html><head><title>${(error as Error).name}</title><script type="module" src="${request.address}/@vite/client"></script></head><body></body></html>`,
+          content: `<html><head><title>${error.name}</title><script type="module" src="${request.address}/@vite/client"></script></head><body></body></html>`,
         };
       }
     },
   };
+}
+
+type DevStyle = { id: string; content: string };
+
+/**
+ * Astro's `astroDevCssPlugin` (astro/dist/vite-plugin-css) serves them from the internal virtual module
+ * `virtual:astro:dev-css:<root-relative component path, `.astro` -> `@_@astro`>`, which exports
+ * `css: Set<{ id, url, content }>`. We depend on that internal module ID.
+ */
+async function getDevStyles(viteServer: ViteDevServer, component: string): Promise<DevStyle[]> {
+  const mod = await viteServer.ssrLoadModule(
+    `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`,
+  );
+  const css: Set<DevStyle> = mod.css;
+  return [...css];
 }

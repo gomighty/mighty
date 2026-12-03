@@ -1,14 +1,10 @@
 import type { AstroIntegration, BaseIntegrationHooks } from "astro";
-import {
-  getAstroSampleConfig,
-  getAstroSampleIntegrationLogger,
-} from "./astroDefaults";
+
+import { getAstroSampleConfig, getAstroSampleIntegrationLogger } from "./astroDefaults";
 
 export async function executeIntegrationsConfigSetup(
   integrations: AstroIntegration[],
-  configSetupOptions: Partial<
-    Parameters<BaseIntegrationHooks["astro:config:setup"]>[0]
-  >,
+  configSetupOptions: Partial<Parameters<BaseIntegrationHooks["astro:config:setup"]>[0]>,
 ): Promise<void> {
   const sampleConfig = await getAstroSampleConfig();
   const sampleLogger = getAstroSampleIntegrationLogger();

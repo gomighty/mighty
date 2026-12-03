@@ -1,15 +1,13 @@
 import { dev, type MightyServerOptions } from "@gomighty/core";
 import { mergeConfig } from "astro/config";
 import { createMiddleware } from "hono/factory";
-import type { UnofficialStatusCode } from "hono/utils/http-status";
+
 import type { MightyMiddlewareHandler } from "./types";
 import { runConnectMiddleware } from "./utils/runConnectMiddleware.ts";
 
 const MIGHTY_DEV_ROOT = "/__mighty__";
 
-export function devMiddleware(
-  options?: MightyServerOptions,
-): MightyMiddlewareHandler {
+export function devMiddleware(options?: MightyServerOptions): MightyMiddlewareHandler {
   const mightyConfig: MightyServerOptions = {
     ...options,
     config: mergeConfig(
@@ -25,27 +23,23 @@ export function devMiddleware(
 
     if (
       c.req.method === "GET" &&
-      (c.req.path.includes(MIGHTY_DEV_ROOT) ||
-        c.req.path === "/__open-in-editor")
+      (c.req.path.includes(MIGHTY_DEV_ROOT) || c.req.path === "/__open-in-editor")
     ) {
       return runConnectMiddleware(viteMiddleware, c);
     }
 
-    const address = new URL(
-      MIGHTY_DEV_ROOT,
-      new URL(c.req.url).origin,
-    ).toString();
+    const address = new URL(MIGHTY_DEV_ROOT, new URL(c.req.url).origin).toString();
     const sharedData: Record<string, unknown> = {};
 
     c.setRenderer(async (req) => {
       const response = await render({ ...req, context: sharedData, address });
-      return c.html(response.content, response.status as UnofficialStatusCode);
+      return c.html(response.content, response.status);
     });
 
     c.set("share", (dataToShare: Record<string, unknown>) => {
       Object.assign(sharedData, dataToShare);
     });
 
-    await next();
+    return next();
   });
 }

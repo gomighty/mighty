@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { MightyContext } from "@/types";
 
 export class MightyContextError extends Error {
@@ -24,5 +25,6 @@ export function getContext<T extends MightyContext = MightyContext>(): T {
       "No context found. Are you trying to access the context in a prerendered page?",
     );
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return store as T;
 }

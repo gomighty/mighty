@@ -1,6 +1,8 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
 import type { DevEnvironment } from "vite";
+
 import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
 
 /**

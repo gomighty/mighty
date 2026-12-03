@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+
 import { getFixture } from "./fixture";
 
 describe("start middleware", () => {
@@ -16,9 +17,7 @@ describe("start middleware", () => {
 
     it("can render an on-demand component", async () => {
       const startApp = fixture.createStartApp();
-      const app = startApp.app.get("/", (c) =>
-        c.render({ component: "index" }),
-      );
+      const app = startApp.app.get("/", (c) => c.render({ component: "index" }));
       const res = await app.request("/");
       expect(res.status).toBe(200);
       expect(await res.text()).toBe("<p>Hello World!</p>");
@@ -26,9 +25,7 @@ describe("start middleware", () => {
 
     it("returns 404 for a non-existent component", async () => {
       const startApp = fixture.createStartApp();
-      const app = startApp.app.get("/", (c) =>
-        c.render({ component: "non-existent" }),
-      );
+      const app = startApp.app.get("/", (c) => c.render({ component: "non-existent" }));
 
       const res = await app.request("/");
       expect(res.status).toBe(404);
@@ -47,9 +44,7 @@ describe("start middleware", () => {
 
     it("redirects for a prerendered page", async () => {
       const startApp = fixture.createStartApp();
-      const app = startApp.app.get("/", (c) =>
-        c.render({ component: "index" }),
-      );
+      const app = startApp.app.get("/", (c) => c.render({ component: "index" }));
 
       const res = await app.request("/", { redirect: "manual" });
       expect(res.status).toBe(302);
@@ -76,9 +71,7 @@ describe("start middleware", () => {
 
       const res = await app.request("/");
       expect(res.status).toBe(200);
-      expect(await res.text()).toBe(
-        "<p>Context: {&quot;user&quot;:&quot;alice&quot;}</p>",
-      );
+      expect(await res.text()).toBe("<p>Context: {&quot;user&quot;:&quot;alice&quot;}</p>");
     });
 
     it("sharedData does not bleed across requests", async () => {
@@ -93,17 +86,10 @@ describe("start middleware", () => {
           return c.render({ component: "index" });
         });
 
-      const [resA, resB] = await Promise.all([
-        app.request("/a"),
-        app.request("/b"),
-      ]);
+      const [resA, resB] = await Promise.all([app.request("/a"), app.request("/b")]);
 
-      expect(await resA.text()).toBe(
-        "<p>Context: {&quot;reqId&quot;:&quot;a&quot;}</p>",
-      );
-      expect(await resB.text()).toBe(
-        "<p>Context: {&quot;reqId&quot;:&quot;b&quot;}</p>",
-      );
+      expect(await resA.text()).toBe("<p>Context: {&quot;reqId&quot;:&quot;a&quot;}</p>");
+      expect(await resB.text()).toBe("<p>Context: {&quot;reqId&quot;:&quot;b&quot;}</p>");
     });
 
     it("accumulates multiple share calls", async () => {
@@ -127,9 +113,7 @@ describe("start middleware", () => {
     it("cannot start without building first", async () => {
       fixture = getFixture("basic");
       const startApp = fixture.createStartApp();
-      const app = startApp.app.get("/", (c) =>
-        c.render({ component: "index" }),
-      );
+      const app = startApp.app.get("/", (c) => c.render({ component: "index" }));
 
       const res = await app.request("/");
       expect(res.status).toBe(500);

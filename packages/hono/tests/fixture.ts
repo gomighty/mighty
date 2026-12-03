@@ -1,10 +1,12 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
+
 import { build } from "@gomighty/core/build";
 import type { MightyServerOptions } from "@gomighty/core/types";
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { Hono } from "hono";
+
 import { devMiddleware } from "@/dev";
 import { startMiddleware } from "@/start";
 import type { MightyMiddlewareHandler } from "@/types";
@@ -30,17 +32,9 @@ export function getFixture(fixtureName: string): {
   };
   clean: () => Promise<void>;
 } {
-  const fixtureRoot = path.join(
-    import.meta.dirname,
-    "..",
-    "fixtures",
-    fixtureName,
-  );
+  const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
 
-  const outDir = path.join(
-    fixtureRoot,
-    `dist-${Math.random().toString(36).substring(2, 15)}`,
-  );
+  const outDir = path.join(fixtureRoot, `dist-${Math.random().toString(36).substring(2, 15)}`);
 
   const clean = async (): Promise<void> => {
     await rm(outDir, { recursive: true, force: true });
@@ -70,7 +64,7 @@ export function getFixture(fixtureName: string): {
             logLevel: "warn",
             vite: {
               build: {
-                rollupOptions: {
+                rolldownOptions: {
                   external: ["@gomighty/core/context"],
                 },
               },
@@ -87,7 +81,8 @@ export function getFixture(fixtureName: string): {
           params?.config ?? {},
         ),
       });
-      const app = new Hono().use(middleware);
+      const app = new Hono<AppEnv>();
+      app.use(middleware);
       return { app, middleware };
     },
     createDevApp: (params) => {
@@ -106,7 +101,8 @@ export function getFixture(fixtureName: string): {
           params?.config ?? {},
         ),
       });
-      const app = new Hono().use(middleware);
+      const app = new Hono<AppEnv>();
+      app.use(middleware);
       return { app, middleware, stop: clean };
     },
     clean,

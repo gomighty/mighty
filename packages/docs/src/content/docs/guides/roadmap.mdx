@@ -91,14 +91,12 @@ const isThisWorking = await Astro.session?.get("isThisWorking");
 {isThisWorking && <p>Sessions work!</p>}
 
 <ul>
-  {
-    posts.map((post) => (
-      <li>
-        <h2>{post.title}</h2>
-        <p>{post.content}</p>
-      </li>
-    ))
-  }
+  {posts.map((post) => (
+    <li>
+      <h2>{post.title}</h2>
+      <p>{post.content}</p>
+    </li>
+  ))}
 </ul>
 ```
 

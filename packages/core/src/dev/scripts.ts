@@ -1,4 +1,5 @@
 import type { AstroIntegration, InjectedScriptStage } from "astro";
+
 import { executeIntegrationsConfigSetup } from "@/utils/integrations";
 
 type InjectedScript = {

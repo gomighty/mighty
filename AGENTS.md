@@ -3,10 +3,9 @@
 Check your work using the verification suite below.
 
 ```sh
-pnpm build                              # Build all packages (required before test/typecheck)
-pnpm run typecheck                      # Typecheck
-pnpm run ci:biome                       # Format + lint check
-pnpm test                               # Run tests
+vp run check   # Format, lint and typecheck
+vp run test    # Run tests
+vp run build   # Build all packages
 ```
 
 ## Agent skills

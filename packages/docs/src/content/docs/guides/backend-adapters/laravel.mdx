@@ -22,6 +22,7 @@ Refer to [the installation guide](/guides/hello-world/installation) to use Might
 Once you are done setting up Mighty in your Laravel project, you should have the following structure in place:
 
 <FileTree>
+
 - resources
   - astro
     - components
@@ -32,9 +33,11 @@ Once you are done setting up Mighty in your Laravel project, you should have the
       - **index.astro**
 - astro.config.ts
 - tsconfig.astro.json
+
 </FileTree>
 
 <Aside type="caution">
+
 Mighty will **only** detect and render Astro components inside the `pages` directory.
 
 Components inside other directories (e.g. `components` and `layouts`) will not be detected, but can be used in components inside the `pages` directory.
@@ -68,6 +71,7 @@ php artisan mighty:start
 This will start a server that either returns static Astro components or renders them on-demand, depending on your rendering strategy.
 
 <Aside>
+
 You only need to run either the development server or the production server.
 
 When rendering Astro components from Laravel, Mighty will automatically detect which server is running, and serve the appropriate versions of your components.
@@ -99,11 +103,13 @@ class PostController extends Controller
 This will render the following Astro component and pass it the `posts` prop:
 
 <FileTree>
+
 - resources
   - astro
     - pages
       - posts
         - **index.astro**
+
 </FileTree>
 
 You can then use the `posts` prop in your Astro component:
@@ -118,14 +124,12 @@ const { posts } = Astro.props;
 ---
 
 <ul>
-  {
-    posts.map((post) => (
-      <li>
-        <h2>{post.title}</h2>
-        <p>{post.content}</p>
-      </li>
-    ))
-  }
+  {posts.map((post) => (
+    <li>
+      <h2>{post.title}</h2>
+      <p>{post.content}</p>
+    </li>
+  ))}
 </ul>
 ```
 
@@ -144,11 +148,13 @@ This can be very useful when you need to use UI frameworks for a specific use-ca
 This will render the following Astro component and pass it the `posts` prop:
 
 <FileTree>
+
 - resources
   - astro
     - pages
       - posts
         - **index.astro**
+
 </FileTree>
 
 You can then use the `posts` prop in your Astro component:
@@ -163,14 +169,12 @@ const { posts } = Astro.props;
 ---
 
 <ul>
-  {
-    posts.map((post) => (
-      <li>
-        <h2>{post.title}</h2>
-        <p>{post.content}</p>
-      </li>
-    ))
-  }
+  {posts.map((post) => (
+    <li>
+      <h2>{post.title}</h2>
+      <p>{post.content}</p>
+    </li>
+  ))}
 </ul>
 ```
 
@@ -222,13 +226,16 @@ const { user } = shared<{ user: { id: number; name: string } | null }>();
 ```
 
 <Aside>
-  We plan to implement type safety for shared properties, similar to what
-  [Hybridly](https://hybridly.dev/) does.
+
+We plan to implement type safety for shared properties, similar to what
+[Hybridly](https://hybridly.dev/) does.
+
 </Aside>
 
 ### Routing
 
 <Aside>
+
 We plan to have first-class support for routing inside Astro components.
 
 In the meantime, you can use [Ziggy](https://github.com/tighten/ziggy) or [Laravel Wayfinder](https://github.com/laravel/wayfinder/) to retrieve your Laravel routes and controllers from Astro components.
@@ -247,30 +254,29 @@ interface Props {
 
 const { posts } = Astro.props;
 
-const isBot =
-  Astro.request.headers.get("User-Agent")?.startsWith("curl") ?? false;
+const isBot = Astro.request.headers.get("User-Agent")?.startsWith("curl") ?? false;
 ---
 
-{
-  isBot ? (
-    <p>Hey, no scraping!</p>
-  ) : (
-    <ul>
-      {posts.map((post) => (
-        <li>
-          <h2>{post.title}</h2>
-          <p>{post.content}</p>
-        </li>
-      ))}
-    </ul>
-  )
-}
+{isBot ? (
+  <p>Hey, no scraping!</p>
+) : (
+  <ul>
+    {posts.map((post) => (
+      <li>
+        <h2>{post.title}</h2>
+        <p>{post.content}</p>
+      </li>
+    ))}
+  </ul>
+)}
 ```
 
 ### Laravel-specific utilities
 
 <Aside>
-  This part is a work in progress, as we add more and more utilities!
+
+This part is a work in progress, as we add more and more utilities!
+
 </Aside>
 
 In addition to the Astro render context, Mighty provides the following utilities:
@@ -284,11 +290,7 @@ In addition to the Astro render context, Mighty provides the following utilities
   const currentUser = user<{ id: number; name: string } | null>(); // or user('guard')
   ---
 
-  {
-    currentUser !== null
-      ? `Welcome back, ${currentUser.name}!`
-      : "Please log in!"
-  }
+  {currentUser !== null ? `Welcome back, ${currentUser.name}!` : "Please log in!"}
   ```
 
 - A `session` function to get session info:

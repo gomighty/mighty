@@ -6,29 +6,27 @@
     "type": "git",
     "url": "git+https://github.com/gomighty/mighty.git"
   },
-  "type": "module",
   "bin": {
     "mighty-hono": "./dist/cli.mjs"
   },
+  "type": "module",
   "exports": {
     ".": "./dist/index.mjs",
     "./server": "./dist/server.mjs",
     "./shared": "./dist/shared.mjs"
   },
+  "scripts": {
+    "build": "vp pack"
+  },
   "dependencies": {
     "@gomighty/core": "workspace:*",
     "fetch-to-node": "^2.1.0"
-  },
-  "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc"
   },
   "devDependencies": {
     "@gomighty/tsconfig": "workspace:*",
     "astro": "catalog:",
     "hono": "catalog:",
-    "typescript": "^7",
-    "vite": "^8.4.1"
+    "vite": "catalog:"
   },
   "peerDependencies": {
     "astro": "^7.4.14",

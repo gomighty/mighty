@@ -1,5 +1,6 @@
 ---
 import config from "virtual:starlight/user-config";
+
 import MightyLogo from "@/assets/mighty.svg";
 
 const { siteTitle, siteTitleHref } = Astro.locals.starlightRoute;
@@ -53,9 +54,7 @@ const titleClassList = {
     transform: rotateY(540deg);
   }
 
-  /* biome-ignore lint/style/noDescendingSpecificity: this rule is meant to override the hover rotation after a view transition */
   .site-title-rotate-after-view-transition svg path {
-    /* biome-ignore lint/complexity/noImportantStyles: required here to work with view transitions */
     transition: none !important;
     transform: rotateY(540deg);
     cursor: pointer;
@@ -65,8 +64,7 @@ const titleClassList = {
 <script>
   import { hover } from "motion";
 
-  const CLASS_TO_ADD_AFTER_VIEW_TRANSITION =
-    "site-title-rotate-after-view-transition";
+  const CLASS_TO_ADD_AFTER_VIEW_TRANSITION = "site-title-rotate-after-view-transition";
 
   let isHovering = false;
 
@@ -90,9 +88,7 @@ const titleClassList = {
     if (!event.viewTransition) return;
 
     if (sessionStorage.getItem("site-title-hover") === "true") {
-      document
-        .querySelector(".site-title")
-        ?.classList.add(CLASS_TO_ADD_AFTER_VIEW_TRANSITION);
+      document.querySelector(".site-title")?.classList.add(CLASS_TO_ADD_AFTER_VIEW_TRANSITION);
     }
     sessionStorage.removeItem("site-title-logo-hover");
   });

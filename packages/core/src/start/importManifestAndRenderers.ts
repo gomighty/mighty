@@ -1,5 +1,7 @@
 import path from "node:path";
+
 import type { AstroInlineConfig, SSRLoadedRenderer, SSRManifest } from "astro";
+
 import { getBuildPathsFromInlineConfig } from "@/utils/getBuildPathsFromInlineConfig";
 
 /**
@@ -13,11 +15,11 @@ export async function importManifestAndRenderers(
   try {
     const entryModule = await import(path.join(buildServerPath, "entry.mjs"));
     const manifest: SSRManifest = entryModule.manifest;
-    const renderers: SSRLoadedRenderer[] = manifest.renderers ?? [];
+    const renderers: SSRLoadedRenderer[] = manifest.renderers;
     return { manifest, renderers };
-  } catch (_) {
-    throw new Error(
-      "Failed to load manifest file and/or renderers. Did you build your project?",
-    );
+  } catch (cause) {
+    throw new Error("Failed to load manifest file and/or renderers. Did you build your project?", {
+      cause,
+    });
   }
 }

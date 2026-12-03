@@ -2,6 +2,7 @@ import { runInContext } from "@gomighty/core/context";
 import type { SSRLoadedRenderer } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
+
 import type { MightyContext } from "@/types";
 
 let container: AstroContainer | undefined;
@@ -29,9 +30,7 @@ export async function render({
   context: MightyContext;
   partial: boolean;
 }): Promise<string> {
-  const component: AstroComponentFactory = (
-    await import(/* @vite-ignore */ componentPath)
-  ).default;
+  const component: AstroComponentFactory = (await import(/* @vite-ignore */ componentPath)).default;
 
   return runInContext(context, () => {
     if (!container) {

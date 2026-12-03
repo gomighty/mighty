@@ -1,8 +1,10 @@
 import { rm } from "node:fs/promises";
 import path from "node:path";
+
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { toFetchResponse, toReqRes } from "fetch-to-node";
+
 import { build } from "@/build";
 import { dev } from "@/dev";
 import { start } from "@/start";
@@ -14,9 +16,7 @@ export type DevRenderFunction = (
 ) => Promise<{ status: number; content: string }>;
 export type StartRenderFunction = Awaited<ReturnType<typeof start>>["render"];
 
-export type GetFromViteMiddlewareFunction = (
-  path: string,
-) => Promise<Response | undefined>;
+export type GetFromViteMiddlewareFunction = (path: string) => Promise<Response | undefined>;
 
 export function getFixture(fixtureName: string): {
   fixtureRoot: string;
@@ -40,10 +40,7 @@ export function getFixture(fixtureName: string): {
     ...dotStringToPath(fixtureName),
   );
 
-  const outDir = path.join(
-    fixtureRoot,
-    `dist-${Math.random().toString(36).substring(2, 15)}`,
-  );
+  const outDir = path.join(fixtureRoot, `dist-${Math.random().toString(36).substring(2, 15)}`);
 
   const clean = async () => {
     await rm(outDir, {
@@ -88,12 +85,11 @@ export function getFixture(fixtureName: string): {
 
       return {
         render: (req) => rawRender({ ...req, address: DEV_TEST_ADDRESS }),
-        getFromViteMiddleware: async (path: string) => {
+        getFromViteMiddleware: async (urlPath: string) => {
           const { req, res } = toReqRes(
-            new Request(
-              new URL(path, "http://host-placeholder.test").toString(),
-              { headers: { host: "localhost" } },
-            ),
+            new Request(new URL(urlPath, "http://host-placeholder.test").toString(), {
+              headers: { host: "localhost" },
+            }),
           );
 
           return new Promise<Response | undefined>((resolve, reject) => {
@@ -101,7 +97,7 @@ export function getFixture(fixtureName: string): {
               if (err) reject(err);
               else resolve(undefined);
             });
-            toFetchResponse(res).then(resolve);
+            void toFetchResponse(res).then(resolve);
           });
         },
         stop: async () => {
@@ -119,7 +115,7 @@ export function getFixture(fixtureName: string): {
             logLevel: "warn",
             vite: {
               build: {
-                rollupOptions: { external: ["@/context"] },
+                rolldownOptions: { external: ["@/context"] },
               },
             },
           },

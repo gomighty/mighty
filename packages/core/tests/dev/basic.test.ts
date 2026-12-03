@@ -1,6 +1,6 @@
 import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags } from "@tests/utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import "@tests/custom-matchers";
 
 describe("dev basic fixture", () => {
@@ -93,9 +93,7 @@ describe("dev basic fixture", () => {
       fragment: false,
     });
     expect(styleContent.length).toBe(1);
-    expect(styleContent[0]).toMatch(
-      /p\[data-astro-cid-.+\] \{\s*color: red;\s*\}/,
-    );
+    expect(styleContent[0]).toMatch(/p\[data-astro-cid-.+\] \{\s*color: red;\s*\}/);
   });
 
   it("can render a page with styles from a child component", async () => {
@@ -131,9 +129,7 @@ describe("dev basic fixture", () => {
     expect(imageSrc).toBeDefined();
     // The /@fs/ URL must be prefixed with the dev address so the browser
     // routes the request to the Vite dev server, not the app server.
-    expect(imageSrc).toMatch(
-      /^http:\/\/host-placeholder\.test\/@fs\/.+sample\.png/,
-    );
+    expect(imageSrc).toMatch(/^http:\/\/host-placeholder\.test\/@fs\/.+sample\.png/);
     // Verify it's not a bare /@fs/ URL (which would cause a 404).
     expect(imageSrc).not.toMatch(/^"?\/@fs\//);
   });

@@ -10,9 +10,13 @@ const { initialCount } = Astro.props;
   <head></head>
   <body>
     <div class="counter" x-data={`{ count: ${initialCount} }`}>
-      <button type="button" x-on:click="count--">-</button>
+      <button type="button" x-on:click="count--">
+        -
+      </button>
       <pre x-text="count">{ initialCount }</pre>
-      <button type="button" x-on:click="count++">+</button>
+      <button type="button" x-on:click="count++">
+        +
+      </button>
     </div>
   </body>
 </html>

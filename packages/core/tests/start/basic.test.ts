@@ -1,8 +1,9 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+
 import { getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it } from "vite-plus/test";
 
 describe("start basic fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
@@ -24,12 +25,9 @@ describe("start basic fixture", () => {
     });
     expect(response).toEqual({ redirectTo: "/index.html" });
 
-    expect(
-      await readFile(
-        path.join(fixture.outDir, "client", "index.html"),
-        "utf-8",
-      ),
-    ).toBe("<!DOCTYPE html><p>Hello World!</p>");
+    expect(await readFile(path.join(fixture.outDir, "client", "index.html"), "utf-8")).toBe(
+      "<!DOCTYPE html><p>Hello World!</p>",
+    );
   });
 
   it("can render an on-demand component", async () => {
@@ -89,24 +87,21 @@ describe("start basic fixture", () => {
     await fixture.build({ config: { output: "server" } });
     const { render } = await fixture.startProdServer();
 
-    const response = (await render({
+    const response = await render({
       component: "imgTag",
       partial: true,
-    })) as { status: number; content: string };
+    });
+    assert("content" in response);
     expect(response.status).toBe(200);
 
     const imageSrc = response.content.match(
       /<img src="([^"]+)" width="96" height="96" alt="">/,
-    )?.[1] as string;
+    )?.[1];
+    assert(typeof imageSrc === "string");
     expect(imageSrc).toMatch(/^\/_astro\//);
 
-    await expect(
-      readFile(path.join(fixture.outDir, "client", imageSrc), "utf-8"),
-    ).resolves.toBe(
-      await readFile(
-        path.join(fixture.fixtureRoot, "src", "assets", "sample.png"),
-        "utf-8",
-      ),
+    await expect(readFile(path.join(fixture.outDir, "client", imageSrc), "utf-8")).resolves.toBe(
+      await readFile(path.join(fixture.fixtureRoot, "src", "assets", "sample.png"), "utf-8"),
     );
   });
 
@@ -163,12 +158,13 @@ describe("start basic fixture", () => {
     });
     expect(matchingTags.length).toBe(1);
 
-    const linkHref = matchingTags[0]?.properties.href as string;
+    const linkHref = matchingTags[0]?.properties.href;
+    assert(typeof linkHref === "string");
     expect(linkHref).toMatch(/_astro\/.+\.css/);
 
-    await expect(
-      readFile(path.join(fixture.outDir, "client", linkHref), "utf-8"),
-    ).resolves.toMatch(/p\[data-astro-cid-.+\]\{color:red\}/);
+    await expect(readFile(path.join(fixture.outDir, "client", linkHref), "utf-8")).resolves.toMatch(
+      /p\[data-astro-cid-.+\]\{color:red\}/,
+    );
   });
 
   it("can render an on-demand page with inline styles", async () => {
@@ -180,10 +176,11 @@ describe("start basic fixture", () => {
     });
     const { render } = await fixture.startProdServer();
 
-    const response = (await render({
+    const response = await render({
       component: "styles",
       partial: false,
-    })) as { status: number; content: string };
+    });
+    assert("content" in response);
     expect(response.status).toBe(200);
 
     const styleContent = getContentFromMatchingTags({
@@ -201,10 +198,11 @@ describe("start basic fixture", () => {
     });
     const { render } = await fixture.startProdServer();
 
-    const response = (await render({
+    const response = await render({
       component: "styles",
       partial: false,
-    })) as { status: number; content: string };
+    });
+    assert("content" in response);
     expect(response.status).toBe(200);
 
     const matchingTags = getMatchingTags({
@@ -214,12 +212,13 @@ describe("start basic fixture", () => {
     });
     expect(matchingTags.length).toBe(1);
 
-    const linkHref = matchingTags[0]?.properties.href as string;
+    const linkHref = matchingTags[0]?.properties.href;
+    assert(typeof linkHref === "string");
     expect(linkHref).toMatch(/_astro\/.+\.css/);
 
-    await expect(
-      readFile(path.join(fixture.outDir, "client", linkHref), "utf-8"),
-    ).resolves.toMatch(/p\[data-astro-cid-.+\]\{color:red\}/);
+    await expect(readFile(path.join(fixture.outDir, "client", linkHref), "utf-8")).resolves.toMatch(
+      /p\[data-astro-cid-.+\]\{color:red\}/,
+    );
   });
 
   it("can render a prerendered page with an inline script", async () => {
@@ -272,13 +271,11 @@ describe("start basic fixture", () => {
     });
     expect(matchingTags.length).toBe(1);
 
-    const scriptSrc = matchingTags[0]?.properties.src as string;
+    const scriptSrc = matchingTags[0]?.properties.src;
+    assert(typeof scriptSrc === "string");
     expect(scriptSrc).toMatch(/_astro\/.+\.js/);
 
-    const scriptContent = await readFile(
-      path.join(fixture.outDir, "client", scriptSrc),
-      "utf-8",
-    );
+    const scriptContent = await readFile(path.join(fixture.outDir, "client", scriptSrc), "utf-8");
     expect(scriptContent).toContain("Hello World!");
     expect(scriptContent).toContain("console.log");
   });
@@ -292,10 +289,11 @@ describe("start basic fixture", () => {
     });
     const { render } = await fixture.startProdServer();
 
-    const response = (await render({
+    const response = await render({
       component: "scriptTag",
       partial: false,
-    })) as { status: number; content: string };
+    });
+    assert("content" in response);
     expect(response.status).toBe(200);
 
     expect(response.content).toContain('<script type="module">');
@@ -310,10 +308,11 @@ describe("start basic fixture", () => {
     });
     const { render } = await fixture.startProdServer();
 
-    const response = (await render({
+    const response = await render({
       component: "scriptTag",
       partial: false,
-    })) as { status: number; content: string };
+    });
+    assert("content" in response);
     expect(response.status).toBe(200);
 
     const matchingTags = getMatchingTags({
@@ -323,18 +322,16 @@ describe("start basic fixture", () => {
     });
     expect(matchingTags.length).toBe(1);
 
-    const scriptSrc = matchingTags[0]?.properties.src as string;
+    const scriptSrc = matchingTags[0]?.properties.src;
+    assert(typeof scriptSrc === "string");
     expect(scriptSrc).toMatch(/_astro\/.+\.js/);
 
-    const scriptContent = await readFile(
-      path.join(fixture.outDir, "client", scriptSrc),
-      "utf-8",
-    );
+    const scriptContent = await readFile(path.join(fixture.outDir, "client", scriptSrc), "utf-8");
     expect(scriptContent).toContain("Hello World!");
     expect(scriptContent).toContain("console.log");
   });
 
   it("cannot start a prod server without building", async () => {
-    await expect(fixture.startProdServer()).rejects.toThrowError();
+    await expect(fixture.startProdServer()).rejects.toThrow("Did you build your project?");
   });
 });

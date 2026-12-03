@@ -1,5 +1,6 @@
 ---
 import { LinkButton } from "@astrojs/starlight/components";
+
 import MightyLogo from "@/assets/mighty.svg";
 
 const { data } = Astro.locals.starlightRoute.entry;
@@ -15,32 +16,25 @@ const PAGE_TITLE_ID = "_top";
       <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
       {tagline && <div class="tagline" set:html={tagline} />}
     </div>
-    {
-      actions.length > 0 && (
-        <div class="sl-flex actions">
-          {actions.map(
-            ({
-              attrs: { class: className, ...attrs } = {},
-              icon,
-              link,
-              text,
-              variant,
-            }) => (
-              <LinkButton
-                href={link}
-                variant={variant}
-                icon={icon?.name}
-                class:list={[className]}
-                {...attrs}
-              >
-                {text}
-                {icon?.html && <Fragment set:html={icon.html} />}
-              </LinkButton>
-            ),
-          )}
-        </div>
-      )
-    }
+    {actions.length > 0 && (
+      <div class="sl-flex actions">
+        {actions.map(({ attrs = {}, icon, link, text, variant }) => {
+          const { class: className, ...rest } = attrs;
+          return (
+            <LinkButton
+              href={link}
+              variant={variant}
+              icon={icon?.name}
+              class:list={[className]}
+              {...rest}
+            >
+              {text}
+              {icon?.html && <Fragment set:html={icon.html} />}
+            </LinkButton>
+          );
+        })}
+      </div>
+    )}
   </div>
 </div>
 
@@ -78,22 +72,14 @@ const PAGE_TITLE_ID = "_top";
     }
 
     h1 {
-      font-size: clamp(
-        var(--sl-text-3xl),
-        calc(0.25rem + 5vw),
-        var(--sl-text-6xl)
-      );
+      font-size: clamp(var(--sl-text-3xl), calc(0.25rem + 5vw), var(--sl-text-6xl));
       line-height: var(--sl-line-height-headings);
       font-weight: 600;
       color: var(--sl-color-white);
     }
 
     .tagline {
-      font-size: clamp(
-        var(--sl-text-base),
-        calc(0.0625rem + 2vw),
-        var(--sl-text-xl)
-      );
+      font-size: clamp(var(--sl-text-base), calc(0.0625rem + 2vw), var(--sl-text-xl));
       color: var(--sl-color-gray-2);
     }
 

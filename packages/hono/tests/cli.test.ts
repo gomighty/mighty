@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+
 import { runCli } from "../src/cli/run";
 import { getFixture } from "./fixture";
 
@@ -30,9 +32,7 @@ describe("cli", () => {
   });
 
   it("builds the fixture when --root is provided before the command", async () => {
-    await expect(
-      runCli(["--root", fixture.fixtureRoot, "build"]),
-    ).resolves.toBe(undefined);
+    await expect(runCli(["--root", fixture.fixtureRoot, "build"])).resolves.toBe(undefined);
 
     const output = await readFile(
       path.join(fixture.fixtureRoot, "dist", "client", "index.html"),

@@ -1,4 +1,5 @@
 import path from "node:path";
+
 import type { AstroInlineConfig } from "astro";
 
 /**
@@ -11,11 +12,11 @@ export function getBuildPathsFromInlineConfig(config: AstroInlineConfig): {
   buildServerPath: string;
   buildClientPath: string;
 } {
-  const outDirPath = config?.outDir ?? path.join(config?.root ?? ".", "dist");
+  const outDirPath = config.outDir ?? path.join(config.root ?? ".", "dist");
 
   return {
     outDirPath,
-    buildServerPath: config?.build?.server ?? path.join(outDirPath, "server"),
-    buildClientPath: config?.build?.client ?? path.join(outDirPath, "client"),
+    buildServerPath: config.build?.server ?? path.join(outDirPath, "server"),
+    buildClientPath: config.build?.client ?? path.join(outDirPath, "client"),
   };
 }

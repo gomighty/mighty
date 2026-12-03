@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+
 import { getFixture } from "./fixture";
 
 describe("dev middleware", () => {
@@ -28,9 +29,7 @@ describe("dev middleware", () => {
     it("returns 404 for a non-existent component", async () => {
       const devApp = fixture.createDevApp();
       stop = devApp.stop;
-      const app = devApp.app.get("/", (c) =>
-        c.render({ component: "non-existent" }),
-      );
+      const app = devApp.app.get("/", (c) => c.render({ component: "non-existent" }));
 
       const res = await app.request("/");
       expect(res.status).toBe(404);
@@ -58,9 +57,7 @@ describe("dev middleware", () => {
 
       const res = await app.request("/");
       expect(res.status).toBe(200);
-      expect(await res.text()).toContain(
-        "<p>Context: {&quot;user&quot;:&quot;alice&quot;}</p>",
-      );
+      expect(await res.text()).toContain("<p>Context: {&quot;user&quot;:&quot;alice&quot;}</p>");
     });
 
     it("sharedData does not bleed across requests", async () => {
@@ -76,17 +73,10 @@ describe("dev middleware", () => {
           return c.render({ component: "index" });
         });
 
-      const [resA, resB] = await Promise.all([
-        app.request("/a"),
-        app.request("/b"),
-      ]);
+      const [resA, resB] = await Promise.all([app.request("/a"), app.request("/b")]);
 
-      expect(await resA.text()).toContain(
-        "<p>Context: {&quot;reqId&quot;:&quot;a&quot;}</p>",
-      );
-      expect(await resB.text()).toContain(
-        "<p>Context: {&quot;reqId&quot;:&quot;b&quot;}</p>",
-      );
+      expect(await resA.text()).toContain("<p>Context: {&quot;reqId&quot;:&quot;a&quot;}</p>");
+      expect(await resB.text()).toContain("<p>Context: {&quot;reqId&quot;:&quot;b&quot;}</p>");
     });
   });
 });
