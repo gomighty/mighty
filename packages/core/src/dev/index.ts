@@ -6,7 +6,7 @@ import path from "node:path";
 import { type AstroConfig, type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 import type { Element } from "hast";
-import type { ViteDevServer } from "vite";
+import type { ErrorPayload, ViteDevServer } from "vite";
 
 import type { MightyDevMiddleware, MightyRenderDevRequest, MightyServerOptions } from "@/types";
 import { dotStringToPath } from "@/utils/dotStringToPath";
@@ -191,12 +191,7 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
         setTimeout(() => {
           viteServer.environments.client.hot.send({
             type: "error",
-            // Keep compiler metadata (id, loc, frame, plugin) for the overlay.
-            err: {
-              ...Object.fromEntries(Object.entries(error)),
-              message: error.message,
-              stack: error.stack ?? "",
-            },
+            err: toOverlayError(error),
           });
         }, 200);
 
@@ -213,6 +208,28 @@ function isRenderModule(
   mod: Record<string, unknown>,
 ): mod is { render: MightyRenderFunction; createContainer: MightyStartContainerFunction } {
   return typeof mod.render === "function" && typeof mod.createContainer === "function";
+}
+
+/** Builds the overlay payload, keeping the compiler's location and code frame when present. */
+function toOverlayError(error: Error): ErrorPayload["err"] {
+  const err: ErrorPayload["err"] = { message: error.message, stack: error.stack ?? "" };
+  if ("id" in error && typeof error.id === "string") err.id = error.id;
+  if ("frame" in error && typeof error.frame === "string") err.frame = error.frame;
+  if ("plugin" in error && typeof error.plugin === "string") err.plugin = error.plugin;
+  if (
+    "loc" in error &&
+    typeof error.loc === "object" &&
+    error.loc !== null &&
+    "line" in error.loc &&
+    typeof error.loc.line === "number" &&
+    "column" in error.loc &&
+    typeof error.loc.column === "number"
+  ) {
+    const file =
+      "file" in error.loc && typeof error.loc.file === "string" ? error.loc.file : undefined;
+    err.loc = { file, line: error.loc.line, column: error.loc.column };
+  }
+  return err;
 }
 
 type DevStyle = { id: string; content: string };
