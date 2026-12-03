@@ -2,43 +2,39 @@ name: CI
 on: push
 
 jobs:
-  biome:
-    name: Biome
+  check:
+    name: Check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install
-      - run: pnpm run ci:biome
+          node-version: "24"
+          cache: true
+      - run: vp run check
 
-  typecheck:
-    name: Typecheck
+  eslint:
+    name: ESLint (.astro)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install
-      - run: pnpm run build
-      - run: pnpm run typecheck
+          node-version: "24"
+          cache: true
+      # Fixtures import the built packages, and docs pages need Astro's generated types.
+      - run: vp run build
+      - run: vp run --filter @gomighty/docs sync
+      - run: vp exec eslint "**/*.astro"
 
   test:
     name: Test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install
-      - run: pnpm run build
-      - run: pnpm run test
+          node-version: "24"
+          cache: true
+      - run: vp run build
+      - run: vp test

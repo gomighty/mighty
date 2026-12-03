@@ -1,4 +1,5 @@
 import { parseArgs } from "node:util";
+
 import { build } from "@gomighty/core";
 
 const helpText = `Usage: mighty-hono <command>
@@ -78,7 +79,7 @@ export async function runCli(args: string[]): Promise<void> {
       throw new Error(helpText);
     default: {
       const _: never = command;
-      throw new Error(`Unknown command: ${command}`);
+      throw new Error(`Unknown command: ${String(command)}`);
     }
   }
 }

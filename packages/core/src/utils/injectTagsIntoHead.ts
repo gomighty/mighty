@@ -1,28 +1,15 @@
 import type { Element } from "hast";
+import { fromHtml } from "hast-util-from-html";
+import { select } from "hast-util-select";
 import { toHtml } from "hast-util-to-html";
-import rehypeParse from "rehype-parse";
-import { unified } from "unified";
-import { EXIT, visit } from "unist-util-visit";
 
-export function injectTagsIntoHead(
-  result: string,
-  children: Element[],
-  fragment: boolean,
-): string {
-  const processor = unified().use(rehypeParse, { fragment });
-  const tree = processor.parse(result);
-  let hasHead = false;
-  visit(tree, "element", (node) => {
-    if (node.tagName === "head" && node.position) {
-      hasHead = true;
-      children.forEach((child) => {
-        node.children.push(child);
-      });
-      return EXIT;
-    }
-  });
-  if (!hasHead) {
+export function injectTagsIntoHead(result: string, children: Element[], fragment: boolean): string {
+  const tree = fromHtml(result, { fragment });
+  const head = select("head", tree);
+  // The parser synthesizes a <head> for full documents; only inject into one present in the source.
+  if (!head?.position) {
     return result;
   }
+  head.children.push(...children);
   return toHtml(tree, { upperDoctype: true });
 }

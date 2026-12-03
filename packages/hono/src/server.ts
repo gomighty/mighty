@@ -1,4 +1,5 @@
 import type { MightyServerOptions } from "@gomighty/core";
+
 import { devMiddleware } from "./dev";
 import { startMiddleware } from "./start";
 import type { MightyMiddlewareHandler } from "./types";

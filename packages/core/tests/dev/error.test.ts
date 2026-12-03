@@ -1,5 +1,5 @@
 import { getFixture } from "@tests/fixture";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 describe("dev error fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
@@ -42,6 +42,6 @@ describe("dev error fixture", () => {
         component: "error",
         partial: false,
       }),
-    ).rejects.toThrow();
+    ).rejects.toThrow("Unexpected token");
   });
 });

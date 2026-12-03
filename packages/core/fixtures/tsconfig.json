@@ -1,6 +1,9 @@
 {
   "extends": "astro/tsconfigs/strict",
+  "include": ["**/*.ts", "**/*.tsx", "**/*.astro"],
+  "exclude": ["**/dist*/**", "dev/basic/src/pages/error.astro"],
   "compilerOptions": {
+    "types": ["astro/client"],
     "paths": {
       "@/*": ["../src/*"]
     }

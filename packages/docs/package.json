@@ -1,18 +1,15 @@
 {
   "name": "@gomighty/docs",
+  "version": "0.0.1",
   "private": true,
   "type": "module",
-  "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
     "build": "astro build",
+    "sync": "astro sync",
     "preview": "astro preview",
-    "astro": "astro",
-    "typecheck": "astro check"
-  },
-  "engines": {
-    "node": "24.x"
+    "astro": "astro"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
@@ -22,7 +19,9 @@
     "starlight-links-validator": "^0.27.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.12",
     "typescript": "^6"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

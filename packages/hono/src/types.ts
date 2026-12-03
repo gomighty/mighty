@@ -21,7 +21,6 @@ export type MightyHonoRenderRequest = {
 
 declare module "hono" {
   interface ContextRenderer {
-    // biome-ignore lint/style/useShorthandFunctionType: ContextRenderer is an interface that has to be extended
     (req: MightyHonoRenderRequest): Promise<Response>;
   }
 }

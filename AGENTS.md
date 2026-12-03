@@ -3,11 +3,13 @@
 Check your work using the verification suite below.
 
 ```sh
-pnpm build                              # Build all packages (required before test/typecheck)
-pnpm run typecheck                      # Typecheck
-pnpm run ci:biome                       # Format + lint check
-pnpm test                               # Run tests
+vp run check   # Build core + hono, then format, lint, and type-check (including `.astro` files)
+vp test        # Run tests (run `vp run build` first)
+vp run build   # Build @gomighty/core and @gomighty/hono
 ```
+
+`vp check` alone skips the `.astro` type checks and the builds that fixtures need; use `vp run check`.
+CI also runs ESLint on `.astro` files: `vp exec eslint "**/*.astro"` (after `vp run build` and `vp run --filter @gomighty/docs sync`).
 
 ## Agent skills
 

@@ -16,6 +16,6 @@ export function runConnectMiddleware(
       if (err) reject(err);
       else resolve(undefined);
     });
-    toFetchResponse(res).then(resolve);
+    void toFetchResponse(res).then(resolve);
   });
 }

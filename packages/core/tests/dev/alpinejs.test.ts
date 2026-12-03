@@ -3,7 +3,7 @@ import {
   type GetFromViteMiddlewareFunction,
   getFixture,
 } from "@tests/fixture";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 describe("dev alpinejs fixture", () => {
   let render: DevRenderFunction;
@@ -34,9 +34,7 @@ describe("dev alpinejs fixture", () => {
       '<script type="module" src="http://host-placeholder.test/@id/astro:scripts/page.js"></script>',
     );
 
-    const scriptResponse = await getFromViteMiddleware(
-      "/@id/astro:scripts/page.js",
-    );
+    const scriptResponse = await getFromViteMiddleware("/@id/astro:scripts/page.js");
     expect(scriptResponse?.status).toBe(200);
     const scriptContent = await scriptResponse?.text();
     expect(scriptContent).toContain("Alpine.start()");

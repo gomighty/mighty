@@ -1,7 +1,9 @@
 import path from "node:path";
+
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
+
 import { runInContext } from "@/context";
 import type {
   MightyRenderRequest,
@@ -12,6 +14,7 @@ import type {
 import { dotStringToPath } from "@/utils/dotStringToPath";
 import { getBuildPathsFromInlineConfig } from "@/utils/getBuildPathsFromInlineConfig";
 import { injectTagsIntoHead } from "@/utils/injectTagsIntoHead";
+
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
 
 /**
@@ -19,18 +22,12 @@ import { importManifestAndRenderers } from "./importManifestAndRenderers";
  *
  * This will throw an error if the project has not been built yet.
  */
-export async function start(
-  options?: MightyStartOptions,
-): Promise<MightyStartMiddleware> {
+export async function start(options?: MightyStartOptions): Promise<MightyStartMiddleware> {
   const resolvedOptions: MightyServerOptions = options ?? {};
 
-  const { buildServerPath } = getBuildPathsFromInlineConfig(
-    resolvedOptions.config ?? {},
-  );
+  const { buildServerPath } = getBuildPathsFromInlineConfig(resolvedOptions.config ?? {});
 
-  const { manifest, renderers } = await importManifestAndRenderers(
-    resolvedOptions.config ?? {},
-  );
+  const { manifest, renderers } = await importManifestAndRenderers(resolvedOptions.config ?? {});
 
   const container = await AstroContainer.create({
     manifest,
@@ -44,11 +41,7 @@ export async function start(
     render: async (request: MightyRenderRequest) => {
       const { component, props = {}, context = {}, partial = true } = request;
 
-      const componentPath = path.join(
-        "src",
-        "pages",
-        ...dotStringToPath(component),
-      );
+      const componentPath = path.join("src", "pages", ...dotStringToPath(component));
 
       const routeInfo = manifest.routes.find(
         (route) => route.routeData.component === `${componentPath}.astro`,
@@ -59,46 +52,41 @@ export async function start(
 
       if (routeInfo.routeData.prerender) {
         return {
-          redirectTo: path.join(
-            routeInfo.routeData.pathname ?? "/",
-            "index.html",
-          ),
+          redirectTo: path.join(routeInfo.routeData.pathname ?? "/", "index.html"),
         };
       }
 
       const entryModule =
-        manifest.entryModules[
-          `\u0000virtual:astro:page:${componentPath}@_@astro`
-        ];
+        manifest.entryModules[`\u0000virtual:astro:page:${componentPath}@_@astro`];
       if (!entryModule) {
         return { status: 404, content: `Component ${component} not found` };
       }
 
       const styleTags: Element[] = routeInfo.styles.map((style) => {
-        if (style.type === "inline") {
-          return {
-            type: "element",
-            tagName: "style",
-            properties: {
-              type: "text/css",
-            },
-            children: [{ type: "text", value: style.content }],
-          };
+        switch (style.type) {
+          case "inline":
+            return {
+              type: "element",
+              tagName: "style",
+              properties: {
+                type: "text/css",
+              },
+              children: [{ type: "text", value: style.content }],
+            };
+          case "external":
+            return {
+              type: "element",
+              tagName: "link",
+              properties: {
+                rel: ["stylesheet"],
+                href: style.src,
+              },
+              children: [],
+            };
+          default:
+            style satisfies never;
+            throw new Error(`Unknown style type in manifest: ${JSON.stringify(style)}`);
         }
-        if (style.type === "external") {
-          return {
-            type: "element",
-            tagName: "link",
-            properties: {
-              rel: "stylesheet",
-              href: style.src,
-            },
-            children: [],
-          };
-        }
-        throw new Error(
-          `Unknown style type in manifest: ${JSON.stringify(style)}`,
-        );
       });
 
       const componentModule: AstroComponentFactory = await import(

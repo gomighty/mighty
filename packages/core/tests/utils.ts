@@ -17,9 +17,7 @@ export function getContentFromMatchingTags({
   tag: string;
   fragment: boolean;
 }): string[] {
-  const tree = fragment
-    ? fragmentProcessor.parse(html)
-    : pageProcessor.parse(html);
+  const tree = fragment ? fragmentProcessor.parse(html) : pageProcessor.parse(html);
 
   const tagContent: string[] = [];
 
@@ -46,9 +44,7 @@ export function getMatchingTags({
   tag: string;
   fragment: boolean;
 }): Element[] {
-  const tree = fragment
-    ? fragmentProcessor.parse(html)
-    : pageProcessor.parse(html);
+  const tree = fragment ? fragmentProcessor.parse(html) : pageProcessor.parse(html);
   const matchingTags: Element[] = [];
 
   visit(tree, "element", (node) => {

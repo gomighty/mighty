@@ -1,5 +1,5 @@
 import { getFixture } from "@tests/fixture";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 describe("start context fixture", () => {
   let fixture: ReturnType<typeof getFixture>;

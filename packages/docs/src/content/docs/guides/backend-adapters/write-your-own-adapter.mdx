@@ -23,6 +23,7 @@ A backend adapter consists of the following building pieces:
 A backend adapter is considered "usable" if it implements the first two building pieces.
 
 <Aside>
+
 Providing helper functions is recommended, but optional!
 
 Focusing first on making the backend adapter usable is a viable strategy.
@@ -34,6 +35,7 @@ Focusing first on making the backend adapter usable is a viable strategy.
 First, set up your project structure as follows:
 
 <FileTree>
+
 - astro
   - components
   - layouts
@@ -42,6 +44,7 @@ First, set up your project structure as follows:
       - index.astro
 - astro.config.ts
 - tsconfig.astro.json
+
 </FileTree>
 
 Your project should have at the very least:
@@ -73,9 +76,7 @@ All helper functions accept an object with the following options:
 export type MightyServerOptions = {
   config?: AstroUserConfig;
   hooks?: {
-    "mighty:server:start"?: (options: {
-      address: AddressInfo;
-    }) => void | Promise<void>;
+    "mighty:server:start"?: (options: { address: AddressInfo }) => void | Promise<void>;
   };
 };
 ```
@@ -89,6 +90,7 @@ You should use this to point to the Astro root [you set up earlier](#set-up-the-
 This is also useful if you want to automatically provide your own [Astro integration](https://docs.astro.build/en/reference/integrations-reference).
 
 <Aside>
+
 The configuration from the `config` option is automatically merged with the Astro config file and Mighty's own configuration.
 
 If there is a configuration value conflict, Mighty's configuration overrides the `config` option, which in turn overrides the Astro config file.
@@ -139,10 +141,12 @@ The name of the Astro component to render, in dot notation.
 `posts.index` refers to the following path:
 
 <FileTree>
+
 - astro
   - pages
     - posts
       - **index.astro**
+
 </FileTree>
 
 ### `props` option

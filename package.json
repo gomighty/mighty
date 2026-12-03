@@ -1,26 +1,20 @@
 {
   "type": "module",
-  "packageManager": "pnpm@10.30.1",
-  "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@types/node": "^22",
-    "tsdown": "^0.23.8",
-    "vitest": "^5.1.2"
-  },
-  "pnpm": {
-    "onlyBuiltDependencies": [
-      "esbuild",
-      "sharp"
-    ],
-    "overrides": {
-      "@types/node": "^22"
-    }
-  },
   "scripts": {
-    "ci:biome": "biome ci",
-    "build": "tsdown",
-    "build:docs": "pnpm -C packages/docs run build",
-    "typecheck": "pnpm -r --no-bail run typecheck",
-    "test": "vitest run"
-  }
+    "build": "vp run --filter @gomighty/core --filter @gomighty/hono build",
+    "build:docs": "pnpm -C packages/docs run build"
+  },
+  "devDependencies": {
+    "@astrojs/compiler-rs": "^0.5.3",
+    "@astrojs/ts-content-mapper": "^0.2.0",
+    "@types/node": "^22",
+    "astro-eslint-parser": "^3.2.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-astro": "^3.2.3",
+    "tsrs": "catalog:",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@10.30.1"
 }

@@ -1,12 +1,10 @@
 import { type MightyStartOptions, start } from "@gomighty/core";
 import { mergeConfig } from "astro/config";
 import { createMiddleware } from "hono/factory";
-import type { UnofficialStatusCode } from "hono/utils/http-status";
+
 import type { MightyMiddlewareHandler } from "./types";
 
-export function startMiddleware(
-  options?: MightyStartOptions,
-): MightyMiddlewareHandler {
+export function startMiddleware(options?: MightyStartOptions): MightyMiddlewareHandler {
   const mightyConfig: MightyStartOptions = {
     config: mergeConfig({ root: "./astro" }, options?.config ?? {}),
   };
@@ -22,7 +20,7 @@ export function startMiddleware(
       if ("redirectTo" in response) {
         return c.redirect(response.redirectTo);
       }
-      return c.html(response.content, response.status as UnofficialStatusCode);
+      return c.html(response.content, response.status);
     });
 
     c.set("share", (dataToShare: Record<string, unknown>) => {
