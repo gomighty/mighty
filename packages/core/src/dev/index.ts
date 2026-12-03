@@ -6,7 +6,7 @@ import path from "node:path";
 import { type AstroConfig, type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 import type { Element } from "hast";
-import { isRunnableDevEnvironment, type ViteDevServer } from "vite";
+import type { ViteDevServer } from "vite";
 
 import type { MightyDevMiddleware, MightyRenderDevRequest, MightyServerOptions } from "@/types";
 import { dotStringToPath } from "@/utils/dotStringToPath";
@@ -191,7 +191,12 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
         setTimeout(() => {
           viteServer.environments.client.hot.send({
             type: "error",
-            err: { message: error.message, stack: error.stack ?? "" },
+            // Keep compiler metadata (id, loc, frame, plugin) for the overlay.
+            err: {
+              ...Object.fromEntries(Object.entries(error)),
+              message: error.message,
+              stack: error.stack ?? "",
+            },
           });
         }, 200);
 
@@ -231,14 +236,10 @@ function isDevStyle(value: unknown): value is DevStyle {
  * `css: Set<{ id, url, content }>`. We depend on that internal module ID.
  */
 async function getDevStyles(viteServer: ViteDevServer, component: string): Promise<DevStyle[]> {
-  const ssr = viteServer.environments.ssr;
-  if (!isRunnableDevEnvironment(ssr)) {
-    throw new Error("The Vite SSR environment is not runnable");
-  }
-  const mod: unknown = await ssr.runner.import(
+  const mod = await viteServer.ssrLoadModule(
     `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`,
   );
-  if (typeof mod !== "object" || mod === null || !("css" in mod) || !(mod.css instanceof Set)) {
+  if (!(mod.css instanceof Set)) {
     throw new Error(`Astro's dev CSS module for ${component} does not export a css Set`);
   }
   return [...mod.css].filter(isDevStyle);
