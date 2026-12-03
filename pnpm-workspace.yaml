@@ -1,6 +1,5 @@
 packages:
   - "packages/*"
 catalog:
-  astro: "^6.0.4"
-  hono: "^4.9.9"
-  "@hono/node-server": "^1.19.5"
+  astro: "^7.4.14"
+  hono: "^4.13.23"

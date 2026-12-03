@@ -10,8 +10,8 @@ export function getAstroSampleIntegrationLogger(
 ): AstroIntegrationLogger {
   return {
     options: {
-      dest: {
-        write: () => true,
+      destination: {
+        write: () => {},
       },
       level: "silent",
     },
@@ -20,6 +20,8 @@ export function getAstroSampleIntegrationLogger(
     warn: () => {},
     error: () => {},
     debug: () => {},
+    flush: () => {},
+    close: () => {},
     fork: getAstroSampleIntegrationLogger,
   };
 }
