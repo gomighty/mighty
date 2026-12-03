@@ -1,26 +1,22 @@
 import { defineConfig } from "vite-plus";
 
-// oxlint can't type-check `.astro` files yet (voidzero-dev/vite-plus#3476, oxc-project/oxc#30135),
-// so the `check` task runs the tsrs CLI with the Astro content mapper on each Astro project.
-const checkAstro = ["packages/docs", "packages/core/fixtures", "packages/hono/fixtures"].map(
-  (dir) => `tsrs -p ${dir}/tsconfig.astro.json --noEmit --runExternalCode`,
-);
-
-const invalidFixture = "packages/core/fixtures/dev/basic/src/pages/error.astro";
-
 export default defineConfig({
   run: {
     tasks: {
       check: {
-        command: ["vp check", ...checkAstro],
+        command: ["vp check", "tsrs -b tsconfig.astro.json --noEmit --runExternalCode"],
         dependsOn: ["@gomighty/core#build", "@gomighty/hono#build", "@gomighty/docs#sync"],
+      },
+      test: {
+        command: "vp test",
+        dependsOn: ["@gomighty/core#build", "@gomighty/hono#build"],
       },
     },
   },
   fmt: {
     astro: true,
     sortImports: true,
-    ignorePatterns: [invalidFixture],
+    ignorePatterns: ["packages/core/fixtures/dev/basic/src/pages/error.astro"],
   },
   lint: {
     categories: {
@@ -42,7 +38,7 @@ export default defineConfig({
       "react-perf",
     ],
     env: { node: true },
-    ignorePatterns: [invalidFixture, "eslint.config.mjs"],
+    ignorePatterns: ["packages/core/fixtures/dev/basic/src/pages/error.astro", "eslint.config.mjs"],
     options: { typeAware: true, typeCheck: true, denyWarnings: true },
     rules: {
       "react/react-in-jsx-scope": "off",
@@ -62,7 +58,6 @@ export default defineConfig({
         rules: { "typescript/no-unnecessary-type-parameters": "off" },
       },
       {
-        // Astro exports `AstroIntegrationLogger` only as a type, so the silent logger is a plain object.
         files: ["packages/core/src/utils/astroDefaults.ts"],
         rules: { "typescript/no-unsafe-class-instance-assignment": "off" },
       },

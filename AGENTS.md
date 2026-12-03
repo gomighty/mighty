@@ -3,13 +3,10 @@
 Check your work using the verification suite below.
 
 ```sh
-vp run check   # Build core + hono, then format, lint, and type-check (including `.astro` files)
-vp test        # Run tests (run `vp run build` first)
-vp run build   # Build @gomighty/core and @gomighty/hono
+vp run check   # Format, lint and typecheck
+vp run test    # Run tests
+vp run build   # Build all packages
 ```
-
-`vp check` alone skips the `.astro` type checks and the builds that fixtures need; use `vp run check`.
-CI also runs ESLint on `.astro` files: `vp exec eslint "**/*.astro"` (after `vp run build` and `vp run --filter @gomighty/docs sync`).
 
 ## Agent skills
 

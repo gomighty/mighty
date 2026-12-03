@@ -35,5 +35,4 @@ jobs:
         with:
           node-version: "24"
           cache: true
-      - run: vp run build
-      - run: vp test
+      - run: vp run test

@@ -1,0 +1,8 @@
+{
+  "files": [],
+  "references": [
+    { "path": "./packages/docs/tsconfig.astro.json" },
+    { "path": "./packages/core/fixtures/tsconfig.astro.json" },
+    { "path": "./packages/hono/fixtures/tsconfig.astro.json" }
+  ]
+}
