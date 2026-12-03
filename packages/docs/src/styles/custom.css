@@ -1,20 +1,127 @@
+/* Tracks: deep green, monospace headings, record grooves. Dark is Starlight's default theme. */
 :root {
   --sl-nav-gap: 1rem;
-  --accent-color: 335, 72%, 54%;
 
-  --overlay-color: hsla(var(--accent-color), 0.2);
+  --sl-color-white: hsl(150, 30%, 95%);
+  --sl-color-gray-1: hsl(160, 22%, 88%);
+  --sl-color-gray-2: hsl(162, 12%, 74%);
+  --sl-color-gray-3: hsl(165, 8%, 55%);
+  --sl-color-gray-4: hsl(167, 12%, 35%);
+  --sl-color-gray-5: hsl(168, 22%, 20%);
+  --sl-color-gray-6: hsl(170, 30%, 11%);
+  --sl-color-black: hsl(170, 35%, 7%);
+  --sl-color-accent-low: hsl(170, 50%, 17%);
+  --sl-color-accent: hsl(168, 50%, 48%);
+  --sl-color-accent-high: hsl(158, 55%, 80%);
+
+  --mighty-logo-ink: hsl(145, 40%, 84%);
+  --mighty-grooves: url("/grooves-dark.svg");
 }
 
+:root[data-theme="light"] {
+  --sl-color-white: hsl(172, 55%, 10%);
+  --sl-color-gray-1: hsl(172, 40%, 16%);
+  --sl-color-gray-2: hsl(170, 25%, 24%);
+  --sl-color-gray-3: hsl(168, 14%, 36%);
+  --sl-color-gray-4: hsl(165, 10%, 54%);
+  --sl-color-gray-5: hsl(150, 18%, 80%);
+  --sl-color-gray-6: hsl(140, 30%, 92%);
+  --sl-color-gray-7: hsl(140, 30%, 95%);
+  --sl-color-black: hsl(140, 30%, 98%);
+  --sl-color-accent-high: hsl(173, 63%, 20%);
+  --sl-color-accent: hsl(170, 62%, 30%);
+  --sl-color-accent-low: hsl(137, 33%, 88%);
+
+  --mighty-logo-ink: #13544c;
+  --mighty-grooves: url("/grooves-light.svg");
+}
+
+:is(h1, h2, h3, h4, h5, h6) {
+  font-family: "Geist Mono Variable", var(--__sl-font-mono);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.sl-link-button {
+  border-radius: 4px;
+}
+
+.sl-markdown-content :not(pre) > code {
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
+}
+
+/* Homepage only: grooves around the top-right corner, fading into the page away from it.
+ * The draw-in animation lives inside the SVGs. */
 [data-has-hero] .page {
   background:
-    linear-gradient(215deg, var(--overlay-color), transparent 40%),
-    radial-gradient(var(--overlay-color), transparent 40%) no-repeat -60vw -40vh / 105vw 200vh,
-    radial-gradient(var(--overlay-color), transparent 65%) no-repeat 50% calc(100% + 20rem) / 60rem
-      30rem;
+    radial-gradient(circle at 100% 0, transparent 0, var(--sl-color-bg) 70vmax),
+    var(--mighty-grooves) no-repeat right top / 1800px 1800px;
 }
 
-:root[data-theme="dark"] {
-  --overlay-color: hsla(var(--accent-color), 0.5);
+/* The logo in the header and the hero draws itself in on load, loop first, then the stems.
+ * Hovering rewinds each line partway and holds; leaving draws them back. */
+.mighty-logo {
+  color: var(--mighty-logo-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mighty-logo path {
+    --ease: cubic-bezier(0.65, 0, 0.35, 1);
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+    /* `backwards`, not `both`: once drawn, the transition owns the offset. */
+    animation: mighty-logo-draw 650ms var(--ease) calc(150ms + var(--i) * 70ms) backwards;
+    transition: stroke-dashoffset 450ms var(--ease) calc(var(--i) * 50ms);
+
+    /* --rewind: how much of the line the hover takes back. Outer lines give up least. */
+    &:nth-child(4) {
+      --i: 0;
+      --rewind: 0.18;
+    }
+    &:nth-child(5) {
+      --i: 1;
+      --rewind: 0.32;
+    }
+    &:nth-child(6) {
+      --i: 2;
+      --rewind: 0.46;
+    }
+    &:nth-child(1) {
+      --i: 3;
+      --rewind: 0.18;
+    }
+    &:nth-child(2) {
+      --i: 4;
+      --rewind: 0.32;
+    }
+    &:nth-child(3) {
+      --i: 5;
+      --rewind: 0.46;
+    }
+  }
+
+  .site-title:hover .mighty-logo path,
+  .mighty-logo:hover path {
+    stroke-dashoffset: var(--rewind);
+    /* Rewind the last-drawn line first. */
+    transition-delay: calc((5 - var(--i)) * 50ms);
+  }
+}
+
+@keyframes mighty-logo-draw {
+  from {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.02;
+  }
+  to {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
 }
 
 @view-transition {

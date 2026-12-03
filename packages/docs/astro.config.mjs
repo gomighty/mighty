@@ -20,7 +20,7 @@ export default defineConfig({
         SiteTitle: "@/components/starlight/SiteTitle.astro",
         Hero: "@/components/starlight/Hero.astro",
       },
-      customCss: ["./src/styles/custom.css"],
+      customCss: ["@fontsource-variable/geist-mono/index.css", "./src/styles/custom.css"],
       social: [
         {
           icon: "github",
