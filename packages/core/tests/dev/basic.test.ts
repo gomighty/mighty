@@ -73,7 +73,7 @@ describe("dev basic fixture", () => {
     expect(response.status).toBe(200);
 
     expect(response.content).toBe(
-      '<!DOCTYPE html><html lang="en"><head><script type="module" src="http://host-placeholder.test/@vite/client"></script></head> <body> <p>Hello World</p> </body></html>',
+      '<!DOCTYPE html><html lang="en"><head><script type="module" src="http://host-placeholder.test/@vite/client"></script></head><body><p>Hello World</p></body></html>',
     );
   });
 
@@ -93,7 +93,9 @@ describe("dev basic fixture", () => {
       fragment: false,
     });
     expect(styleContent.length).toBe(1);
-    expect(styleContent[0]).toMatch(/p\[data-astro-cid-.+\]\{color:red\}/);
+    expect(styleContent[0]).toMatch(
+      /p\[data-astro-cid-.+\] \{\s*color: red;\s*\}/,
+    );
   });
 
   it("can render a page with styles from a child component", async () => {
@@ -113,8 +115,8 @@ describe("dev basic fixture", () => {
       fragment: false,
     });
     expect(styleContent).arrayMatching([
-      /p\[data-astro-cid-.+\]\{color:blue\}/,
-      /p\[data-astro-cid-.+\]\{color:red\}/,
+      /p\[data-astro-cid-.+\] \{\s*color: #00f;\s*\}/,
+      /p\[data-astro-cid-.+\] \{\s*color: red;\s*\}/,
     ]);
   });
 

@@ -64,7 +64,7 @@ describe("start basic fixture", () => {
     expect(response).toEqual({
       status: 200,
       content:
-        '<!DOCTYPE html><html lang="en"><head></head> <body> <p>Hello World!</p> </body></html>',
+        '<!DOCTYPE html><html lang="en"><head></head><body><p>Hello World!</p></body></html>',
     });
   });
 

@@ -15,14 +15,14 @@
     "node": "24.x"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.38.2",
+    "@astrojs/starlight": "^0.43.2",
     "astro": "catalog:",
     "motion": "^12.23.12",
     "sharp": "^0.34.2",
-    "starlight-links-validator": "^0.20.1"
+    "starlight-links-validator": "^0.27.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.4",
-    "typescript": "^5.9.3"
+    "@astrojs/check": "^0.9.12",
+    "typescript": "^6"
   }
 }

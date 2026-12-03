@@ -67,12 +67,16 @@ export async function dev(
             server.listen = async () => {
               return server;
             };
-            // @ts-expect-error - This is a hack to make Astro work in middleware mode
+            // HACK: Astro reads httpServer.address() after listen(), and Astro 7's
+            // fonts plugin calls httpServer.on(). Neither exists in middleware mode.
             server.httpServer = {
               address() {
                 return null;
               },
-            };
+              on() {
+                return this;
+              },
+            } as unknown as ViteDevServer["httpServer"];
             server.bindCLIShortcuts = () => {};
 
             viteServer = server;

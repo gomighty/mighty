@@ -53,6 +53,7 @@ const titleClassList = {
     transform: rotateY(540deg);
   }
 
+  /* biome-ignore lint/style/noDescendingSpecificity: this rule is meant to override the hover rotation after a view transition */
   .site-title-rotate-after-view-transition svg path {
     /* biome-ignore lint/complexity/noImportantStyles: required here to work with view transitions */
     transition: none !important;
