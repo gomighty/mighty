@@ -30,6 +30,12 @@ export default defineConfig({
       ],
       head: [
         {
+          // The header logo draws itself in when visitors arrive from elsewhere, not on every
+          // page change. Runs before first paint so the draw-in never starts.
+          tag: "script",
+          content: `if (document.referrer.startsWith(location.origin + "/")) document.documentElement.dataset.logoDrawn = "";`,
+        },
+        {
           tag: "link",
           attrs: {
             rel: "icon",

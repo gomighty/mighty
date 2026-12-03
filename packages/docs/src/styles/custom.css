@@ -105,15 +105,36 @@
     }
   }
 
-  /* `hover: hover` keeps a tap on touch screens from leaving the logo rewound. */
+  /* Moving between docs pages keeps the header logo still; the head script in
+   * astro.config.mjs sets data-logo-drawn. */
+  :root[data-logo-drawn] .site-title .mighty-logo path {
+    animation: none;
+  }
+
+  /* Rewind the last-drawn line first. */
+  .site-title[data-pressed] .mighty-logo path,
+  .mighty-logo[data-pressed] path {
+    stroke-dashoffset: var(--rewind);
+    transition-delay: calc((5 - var(--i)) * 50ms);
+  }
+
+  /* `hover: hover` keeps a tap on touch screens from leaving the logo rewound.
+   * Touch screens get the rewind on long press instead (SiteTitle.astro). */
   @media (hover: hover) {
     .site-title:hover .mighty-logo path,
     .mighty-logo:hover path {
       stroke-dashoffset: var(--rewind);
-      /* Rewind the last-drawn line first. */
       transition-delay: calc((5 - var(--i)) * 50ms);
     }
   }
+}
+
+/* A long press on the logo plays the hover rewind, not the link menu or text selection. */
+.site-title,
+.mighty-logo {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 @keyframes mighty-logo-draw {

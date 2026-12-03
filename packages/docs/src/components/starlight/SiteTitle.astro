@@ -46,3 +46,45 @@ const titleClassList = {
     }
   }
 </style>
+
+<script>
+  // Touch screens have no hover, so a long press on the header or hero logo plays the
+  // hover rewind instead. data-pressed holds it until the finger lifts.
+  const LONG_PRESS_MS = 300;
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let pressed: Element | undefined;
+  let longPressed = false;
+
+  document.addEventListener("pointerdown", (event) => {
+    longPressed = false;
+    if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
+    const target = event.target.closest(".site-title, .mighty-logo");
+    if (!target) return;
+    timer = setTimeout(() => {
+      pressed = target;
+      longPressed = true;
+      target.setAttribute("data-pressed", "");
+    }, LONG_PRESS_MS);
+  });
+
+  const release = () => {
+    clearTimeout(timer);
+    pressed?.removeAttribute("data-pressed");
+    pressed = undefined;
+  };
+  document.addEventListener("pointerup", release);
+  document.addEventListener("pointercancel", release);
+
+  // Keep the long press from opening the link menu on Android or following the link on release.
+  document.addEventListener("contextmenu", (event) => {
+    if (pressed) event.preventDefault();
+  });
+  document.addEventListener(
+    "click",
+    (event) => {
+      if (longPressed) event.preventDefault();
+    },
+    { capture: true },
+  );
+</script>
