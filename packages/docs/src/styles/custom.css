@@ -119,7 +119,7 @@
   }
 
   /* `hover: hover` keeps a tap on touch screens from leaving the logo rewound.
-   * Touch screens get the rewind on long press instead (SiteTitle.astro). */
+   * Touch screens get the rewind while pressed instead (SiteTitle.astro). */
   @media (hover: hover) {
     .site-title:hover .mighty-logo path,
     .mighty-logo:hover path {
@@ -129,7 +129,7 @@
   }
 }
 
-/* A long press on the logo plays the hover rewind, not the link menu or text selection. */
+/* Pressing and holding the logo plays the hover rewind, not the link menu or text selection. */
 .site-title,
 .mighty-logo {
   -webkit-touch-callout: none;

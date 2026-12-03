@@ -48,29 +48,28 @@ const titleClassList = {
 </style>
 
 <script>
-  // Touch screens have no hover, so a long press on the header or hero logo plays the
-  // hover rewind instead. data-pressed holds it until the finger lifts.
+  // Touch screens have no hover, so pressing the header or hero logo plays the hover
+  // rewind instead, from the moment the finger lands. data-pressed holds it until the
+  // finger lifts. Holding past LONG_PRESS_MS makes it a long press, which doesn't
+  // follow the link.
   const LONG_PRESS_MS = 300;
 
-  let timer: ReturnType<typeof setTimeout> | undefined;
   let pressed: Element | undefined;
+  let pressStart = 0;
   let longPressed = false;
 
   document.addEventListener("pointerdown", (event) => {
     longPressed = false;
     if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
-    const target = event.target.closest(".site-title, .mighty-logo");
-    if (!target) return;
-    timer = setTimeout(() => {
-      pressed = target;
-      longPressed = true;
-      target.setAttribute("data-pressed", "");
-    }, LONG_PRESS_MS);
+    pressed = event.target.closest(".site-title, .mighty-logo") ?? undefined;
+    pressed?.setAttribute("data-pressed", "");
+    pressStart = event.timeStamp;
   });
 
-  const release = () => {
-    clearTimeout(timer);
-    pressed?.removeAttribute("data-pressed");
+  const release = (event: PointerEvent) => {
+    if (!pressed) return;
+    longPressed = event.timeStamp - pressStart >= LONG_PRESS_MS;
+    pressed.removeAttribute("data-pressed");
     pressed = undefined;
   };
   document.addEventListener("pointerup", release);
