@@ -6,7 +6,6 @@ const checkAstro = ["packages/docs", "packages/core/fixtures", "packages/hono/fi
   (dir) => `tsrs -p ${dir}/tsconfig.astro.json --noEmit --runExternalCode`,
 );
 
-// Intentionally invalid: the dev error tests render it.
 const invalidFixture = "packages/core/fixtures/dev/basic/src/pages/error.astro";
 
 export default defineConfig({
@@ -59,7 +58,6 @@ export default defineConfig({
         globals: { Astro: "readonly" },
       },
       {
-        // `getContext<T>()` and `shared<T>()` let callers name the shape of the context they shared.
         files: ["packages/core/src/context/index.ts", "packages/hono/src/shared.ts"],
         rules: { "typescript/no-unnecessary-type-parameters": "off" },
       },

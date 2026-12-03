@@ -210,7 +210,6 @@ function isRenderModule(
   return typeof mod.render === "function" && typeof mod.createContainer === "function";
 }
 
-/** Builds the overlay payload, keeping the compiler's location and code frame when present. */
 function toOverlayError(error: Error): ErrorPayload["err"] {
   const err: ErrorPayload["err"] = { message: error.message, stack: error.stack ?? "" };
   if ("id" in error && typeof error.id === "string") err.id = error.id;
@@ -246,8 +245,6 @@ function isDevStyle(value: unknown): value is DevStyle {
 }
 
 /**
- * Returns the styles Astro collected for a component in dev.
- *
  * Astro's `astroDevCssPlugin` (astro/dist/vite-plugin-css) serves them from the internal virtual module
  * `virtual:astro:dev-css:<root-relative component path, `.astro` -> `@_@astro`>`, which exports
  * `css: Set<{ id, url, content }>`. We depend on that internal module ID.

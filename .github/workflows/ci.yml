@@ -22,7 +22,6 @@ jobs:
         with:
           node-version: "24"
           cache: true
-      # Fixtures import the built packages, and docs pages need Astro's generated types.
       - run: vp run build
       - run: vp run --filter @gomighty/docs sync
       - run: vp exec eslint "**/*.astro"

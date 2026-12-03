@@ -25,7 +25,6 @@ export function getContext<T extends MightyContext = MightyContext>(): T {
       "No context found. Are you trying to access the context in a prerendered page?",
     );
   }
-  // The store is untyped request data; `T` lets callers declare the shape they shared.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   return store as T;
 }
