@@ -79,10 +79,8 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
   const loadedRenderers = await loadRenderersFromIntegrations(finalConfig.integrations, viteServer);
 
   const renderModule = await viteServer.ssrLoadModule(path.join(devDir, "./render-vite.ts"));
-  if (!isRenderModule(renderModule)) {
-    throw new Error("render-vite.ts does not export render() and createContainer()");
-  }
-  const { render: renderComponent, createContainer } = renderModule;
+  const renderComponent: MightyRenderFunction = renderModule.render;
+  const createContainer: MightyStartContainerFunction = renderModule.createContainer;
 
   const resolve = createResolve(viteServer.environments.ssr, finalConfig.root);
 
@@ -192,7 +190,8 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
           viteServer.environments.client.hot.send({
             type: "error",
             err: {
-              ...Object.fromEntries(Object.entries(error)),
+              // oxlint-disable-next-line typescript/no-misused-spread
+              ...error,
               name: error.name,
               message: error.message,
               stack: error.stack ?? "",
@@ -209,24 +208,7 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
   };
 }
 
-function isRenderModule(
-  mod: Record<string, unknown>,
-): mod is { render: MightyRenderFunction; createContainer: MightyStartContainerFunction } {
-  return typeof mod.render === "function" && typeof mod.createContainer === "function";
-}
-
 type DevStyle = { id: string; content: string };
-
-function isDevStyle(value: unknown): value is DevStyle {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "id" in value &&
-    typeof value.id === "string" &&
-    "content" in value &&
-    typeof value.content === "string"
-  );
-}
 
 /**
  * Astro's `astroDevCssPlugin` (astro/dist/vite-plugin-css) serves them from the internal virtual module
@@ -237,8 +219,6 @@ async function getDevStyles(viteServer: ViteDevServer, component: string): Promi
   const mod = await viteServer.ssrLoadModule(
     `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`,
   );
-  if (!(mod.css instanceof Set)) {
-    throw new Error(`Astro's dev CSS module for ${component} does not export a css Set`);
-  }
-  return [...mod.css].filter(isDevStyle);
+  const css: Set<DevStyle> = mod.css;
+  return [...css];
 }
