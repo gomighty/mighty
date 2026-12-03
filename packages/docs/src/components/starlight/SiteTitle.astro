@@ -12,7 +12,7 @@ const titleClassList = {
 };
 ---
 
-<a href={anchorHref} class="site-title sl-flex">
+<a href={anchorHref} class="site-title sl-flex" draggable="false">
   <MightyLogo class="mighty-logo" />
   <span class:list={titleClassList} translate="no">
     {siteTitle}
@@ -51,38 +51,49 @@ const titleClassList = {
   // Touch screens have no hover, so pressing the header or hero logo plays the hover
   // rewind instead, from the moment the finger lands. data-pressed holds it until the
   // finger lifts. Holding past LONG_PRESS_MS makes it a long press, which doesn't
-  // follow the link.
+  // follow the link. The header link isn't draggable, so a long press can't turn into a
+  // drag that cancels the press.
+  const LOGO = ".site-title, .mighty-logo";
   const LONG_PRESS_MS = 300;
 
   let pressed: Element | undefined;
   let pressStart = 0;
-  let longPressed = false;
+  let lastPointerType = "";
+  let longPressed: Element | undefined;
+
+  const logoOf = (target: EventTarget | null) =>
+    target instanceof Element ? (target.closest(LOGO) ?? undefined) : undefined;
 
   document.addEventListener("pointerdown", (event) => {
-    longPressed = false;
-    if (event.pointerType !== "touch" || !(event.target instanceof Element)) return;
-    pressed = event.target.closest(".site-title, .mighty-logo") ?? undefined;
+    lastPointerType = event.pointerType;
+    longPressed = undefined;
+    if (event.pointerType !== "touch") return;
+    pressed = logoOf(event.target);
     pressed?.setAttribute("data-pressed", "");
     pressStart = event.timeStamp;
   });
 
   const release = (event: PointerEvent) => {
     if (!pressed) return;
-    longPressed = event.timeStamp - pressStart >= LONG_PRESS_MS;
+    if (event.timeStamp - pressStart >= LONG_PRESS_MS) longPressed = pressed;
     pressed.removeAttribute("data-pressed");
     pressed = undefined;
   };
   document.addEventListener("pointerup", release);
   document.addEventListener("pointercancel", release);
 
-  // Keep the long press from opening the link menu on Android or following the link on release.
+  // A touch long press never opens the link menu, even when the menu event comes after release.
   document.addEventListener("contextmenu", (event) => {
-    if (pressed) event.preventDefault();
+    if (lastPointerType === "touch" && logoOf(event.target)) event.preventDefault();
   });
+  // Only the click from the long press itself is dropped. Keyboard clicks (detail 0) go through.
   document.addEventListener(
     "click",
     (event) => {
-      if (longPressed) event.preventDefault();
+      if (event.detail > 0 && longPressed && logoOf(event.target) === longPressed) {
+        event.preventDefault();
+      }
+      longPressed = undefined;
     },
     { capture: true },
   );
