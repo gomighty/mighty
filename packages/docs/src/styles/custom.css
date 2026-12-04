@@ -1,5 +1,6 @@
 :root {
   --sl-nav-gap: 1rem;
+  --mighty-ease: cubic-bezier(0.65, 0, 0.35, 1);
 
   --sl-color-white: hsl(150, 30%, 95%);
   --sl-color-gray-1: hsl(160, 22%, 88%);
@@ -76,7 +77,19 @@
 @media (prefers-reduced-motion: no-preference) {
   .grooves path {
     stroke-dasharray: 1 2;
-    animation: mighty-draw var(--mighty-grooves-motion) calc(150ms + var(--i) * 18ms) backwards;
+    animation: mighty-draw 1100ms var(--mighty-ease) calc(150ms + var(--i) * 18ms) backwards;
+  }
+
+  .hero .mighty-logo path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+    animation: mighty-draw 650ms var(--mighty-ease) calc(150ms + var(--i) * 70ms) backwards;
+    transition: stroke-dashoffset 450ms var(--mighty-ease) calc(var(--i) * 50ms);
+  }
+
+  .hero .mighty-logo[data-rewound] path {
+    stroke-dashoffset: var(--rewind);
+    transition-delay: calc((5 - var(--i)) * 50ms);
   }
 }
 
@@ -84,34 +97,7 @@
   color: var(--mighty-logo-ink);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .mighty-logo path {
-    stroke-dasharray: 1 2;
-    stroke-dashoffset: 0;
-    animation: mighty-draw var(--mighty-draw-motion) calc(150ms + var(--i) * 70ms) backwards;
-    transition: stroke-dashoffset var(--mighty-rewind-motion) calc(var(--i) * 50ms);
-  }
-
-  :root[data-logo-drawn] .site-title .mighty-logo path {
-    animation: none;
-  }
-
-  :root[data-logo-held] .site-title .mighty-logo path {
-    stroke-dashoffset: var(--rewind);
-    transition: none;
-    animation: mighty-rewind var(--mighty-rewind-motion)
-      calc((5 - var(--i)) * 50ms - var(--logo-held-elapsed, 0ms)) backwards;
-  }
-
-  .site-title:is([data-hovered], [data-pressed]) .mighty-logo path,
-  .mighty-logo:is([data-hovered], [data-pressed]) path {
-    stroke-dashoffset: var(--rewind);
-    transition-delay: calc((5 - var(--i)) * 50ms);
-  }
-}
-
-.site-title,
-.mighty-logo {
+.hero .mighty-logo {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
@@ -124,12 +110,6 @@
   }
   to {
     stroke-dasharray: 1 2;
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes mighty-rewind {
-  from {
     stroke-dashoffset: 0;
   }
 }

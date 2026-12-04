@@ -12,7 +12,7 @@ const titleClassList = {
 };
 ---
 
-<a href={anchorHref} class="site-title sl-flex" draggable="false">
+<a href={anchorHref} class="site-title sl-flex">
   <MightyLogo class="mighty-logo" />
   <span class:list={titleClassList} translate="no">
     {siteTitle}
@@ -46,99 +46,3 @@ const titleClassList = {
     }
   }
 </style>
-
-<script>
-  import { hover, press } from "motion";
-
-  const LONG_PRESS_MS = 300;
-
-  const header = document.querySelector(".site-title");
-  const root = document.documentElement;
-
-  const gestureTargetOf = (target: EventTarget | null) =>
-    target instanceof Element
-      ? (target.closest(".site-title") ?? target.closest(".mighty-logo") ?? undefined)
-      : undefined;
-  const targets = [...document.querySelectorAll(".mighty-logo")].flatMap(
-    (logo) => gestureTargetOf(logo) ?? [],
-  );
-
-  const drawingIn = (target: Element) =>
-    (target.closest(".mighty-logo") ?? target.querySelector(".mighty-logo"))
-      ?.getAnimations({ subtree: true })
-      .some(
-        (animation) =>
-          animation instanceof CSSAnimation && animation.animationName === "mighty-draw",
-      ) ?? false;
-
-  // Motion's hover ignores taps, which Chromium also counts as :hover.
-  let headerHoverStart = 0;
-  hover(targets, (target) => {
-    if (drawingIn(target)) return;
-    target.setAttribute("data-hovered", "");
-    if (target === header) headerHoverStart = Date.now();
-    return () => target.removeAttribute("data-hovered");
-  });
-
-  let longPressed: Element | undefined;
-  press(targets, (target, start) => {
-    longPressed = undefined;
-    if (start.pointerType !== "touch" || drawingIn(target)) return;
-    target.setAttribute("data-pressed", "");
-    return (end) => {
-      target.removeAttribute("data-pressed");
-      if (end.timeStamp - start.timeStamp >= LONG_PRESS_MS) longPressed = target;
-    };
-  });
-  document.addEventListener(
-    "click",
-    (event) => {
-      const fromPointer = event.detail > 0;
-      if (fromPointer && longPressed && gestureTargetOf(event.target) === longPressed) {
-        event.preventDefault();
-      }
-      longPressed = undefined;
-    },
-    { capture: true },
-  );
-
-  addEventListener("pageswap", (event) => {
-    const hoverStart =
-      root.dataset.logoHeld ??
-      (header?.hasAttribute("data-hovered") ? String(headerHoverStart) : undefined);
-    if (!event.viewTransition || hoverStart === undefined) return;
-    sessionStorage.setItem("mighty-logo-held", hoverStart);
-  });
-
-  // The held rewind is a CSS animation, and Chromium starts no transition for a property an
-  // animation was still driving, so the redraw would snap.
-  const releaseHeld = () => {
-    if (!header || !root.hasAttribute("data-logo-held")) return;
-    const paths = [...header.querySelectorAll<SVGPathElement>(".mighty-logo path")];
-    for (const path of paths) {
-      path.style.strokeDashoffset = getComputedStyle(path).strokeDashoffset;
-    }
-    root.removeAttribute("data-logo-held");
-    for (const path of paths) {
-      void getComputedStyle(path).strokeDashoffset;
-      path.style.removeProperty("stroke-dashoffset");
-    }
-  };
-  document.addEventListener("pointermove", (event) => {
-    if (!(event.target instanceof Node && header?.contains(event.target))) releaseHeld();
-  });
-  document.addEventListener("pointerout", (event) => {
-    if (!event.relatedTarget) releaseHeld();
-  });
-
-  // The header link isn't draggable: Chrome on Android turns a long press on a link into a
-  // drag, which cancels the press. The touch link menu can arrive after the finger lifts, so
-  // the menu check uses the last pointer type.
-  let lastPointerType = "";
-  document.addEventListener("pointerdown", (event) => {
-    lastPointerType = event.pointerType;
-  });
-  document.addEventListener("contextmenu", (event) => {
-    if (lastPointerType === "touch" && gestureTargetOf(event.target)) event.preventDefault();
-  });
-</script>
