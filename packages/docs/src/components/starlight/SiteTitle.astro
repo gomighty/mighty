@@ -51,39 +51,35 @@ const titleClassList = {
   import { hover, press } from "motion";
 
   const LONG_PRESS_MS = 300;
-  // Longer than the rewind spring and its stagger.
-  const FULLY_REWOUND_MS = 2000;
 
   const header = document.querySelector(".site-title");
   const root = document.documentElement;
 
-  // What gets hovered or pressed: the header link, or the hero logo itself.
-  const pressTargetOf = (target: EventTarget | null) =>
+  const gestureTargetOf = (target: EventTarget | null) =>
     target instanceof Element
       ? (target.closest(".site-title") ?? target.closest(".mighty-logo") ?? undefined)
       : undefined;
   const targets = [...document.querySelectorAll(".mighty-logo")].flatMap(
-    (logo) => pressTargetOf(logo) ?? [],
+    (logo) => gestureTargetOf(logo) ?? [],
   );
 
-  // A hover or press that starts while the logo draws in does nothing, even once the draw-in
-  // ends. Only the next one rewinds the logo.
   const drawingIn = (target: Element) =>
     (target.closest(".mighty-logo") ?? target.querySelector(".mighty-logo"))
       ?.getAnimations({ subtree: true })
-      .some((animation) => animation instanceof CSSAnimation) ?? false;
+      .some(
+        (animation) =>
+          animation instanceof CSSAnimation && animation.animationName === "mighty-draw",
+      ) ?? false;
 
   // Motion's hover ignores taps, which Chromium also counts as :hover.
   let headerHoverStart = 0;
-  hover(targets, (target, event) => {
+  hover(targets, (target) => {
     if (drawingIn(target)) return;
     target.setAttribute("data-hovered", "");
-    if (target === header) headerHoverStart = event.timeStamp;
+    if (target === header) headerHoverStart = Date.now();
     return () => target.removeAttribute("data-hovered");
   });
 
-  // Touch screens have no hover, so a touch press rewinds the logo instead. Motion's press
-  // ignores extra fingers. A press held past LONG_PRESS_MS doesn't follow the link.
   let longPressed: Element | undefined;
   press(targets, (target, start) => {
     longPressed = undefined;
@@ -94,12 +90,24 @@ const titleClassList = {
       if (end.timeStamp - start.timeStamp >= LONG_PRESS_MS) longPressed = target;
     };
   });
+  document.addEventListener(
+    "click",
+    (event) => {
+      const fromPointer = event.detail > 0;
+      if (fromPointer && longPressed && gestureTargetOf(event.target) === longPressed) {
+        event.preventDefault();
+      }
+      longPressed = undefined;
+    },
+    { capture: true },
+  );
 
   addEventListener("pageswap", (event) => {
-    const held = root.hasAttribute("data-logo-held");
-    if (!event.viewTransition || !(held || header?.hasAttribute("data-hovered"))) return;
-    const elapsed = held ? FULLY_REWOUND_MS : performance.now() - headerHoverStart;
-    sessionStorage.setItem("mighty-logo-held", String(Math.round(elapsed)));
+    const hoverStart =
+      root.dataset.logoHeld ??
+      (header?.hasAttribute("data-hovered") ? String(headerHoverStart) : undefined);
+    if (!event.viewTransition || hoverStart === undefined) return;
+    sessionStorage.setItem("mighty-logo-held", hoverStart);
   });
 
   // The held rewind is a CSS animation, and Chromium starts no transition for a property an
@@ -131,17 +139,6 @@ const titleClassList = {
     lastPointerType = event.pointerType;
   });
   document.addEventListener("contextmenu", (event) => {
-    if (lastPointerType === "touch" && pressTargetOf(event.target)) event.preventDefault();
+    if (lastPointerType === "touch" && gestureTargetOf(event.target)) event.preventDefault();
   });
-  document.addEventListener(
-    "click",
-    (event) => {
-      const fromPointer = event.detail > 0;
-      if (fromPointer && longPressed && pressTargetOf(event.target) === longPressed) {
-        event.preventDefault();
-      }
-      longPressed = undefined;
-    },
-    { capture: true },
-  );
 </script>

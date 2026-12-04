@@ -88,7 +88,6 @@
   .mighty-logo path {
     stroke-dasharray: 1 2;
     stroke-dashoffset: 0;
-    /* `backwards`, not `both`: once drawn, the transition owns the offset. */
     animation: mighty-draw var(--mighty-draw-motion) calc(150ms + var(--i) * 70ms) backwards;
     transition: stroke-dashoffset var(--mighty-rewind-motion) calc(var(--i) * 50ms);
   }

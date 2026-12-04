@@ -5,9 +5,9 @@ import { spring } from "motion";
 
 // Each spring becomes a CSS duration and linear() easing, for the logo and groove animations.
 const motionCss = `:root {
-  --mighty-draw-motion: ${spring(0.65, 0)};
-  --mighty-rewind-motion: ${spring(0.45, 0)};
-  --mighty-grooves-motion: ${spring(1.1, 0)};
+  --mighty-draw-motion: ${spring(0.65, 0).toString()};
+  --mighty-rewind-motion: ${spring(0.45, 0).toString()};
+  --mighty-grooves-motion: ${spring(1.1, 0).toString()};
 }`;
 ---
 
@@ -23,11 +23,11 @@ const motionCss = `:root {
     if (document.referrer.startsWith(location.origin + "/")) root.dataset.logoDrawn = "";
     // A page prerendered on hover runs this script before the previous page sets the flag.
     addEventListener("pagereveal", () => {
-      const elapsed = sessionStorage.getItem("mighty-logo-held");
-      if (elapsed === null) return;
+      const hoverStart = sessionStorage.getItem("mighty-logo-held");
+      if (hoverStart === null) return;
       sessionStorage.removeItem("mighty-logo-held");
-      root.style.setProperty("--logo-held-elapsed", elapsed + "ms");
-      root.dataset.logoHeld = "";
+      root.style.setProperty("--logo-held-elapsed", Date.now() - Number(hoverStart) + "ms");
+      root.dataset.logoHeld = hoverStart;
     });
   })();
 </script>
