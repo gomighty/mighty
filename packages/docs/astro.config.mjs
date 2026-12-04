@@ -31,9 +31,15 @@ export default defineConfig({
       head: [
         {
           // The header logo draws itself in when visitors arrive from elsewhere, not on every
-          // page change. Runs before first paint so the draw-in never starts.
+          // page change, and stays rewound if it was when the last page left (SiteTitle.astro).
+          // Runs before first paint so neither state flickers.
           tag: "script",
-          content: `if (document.referrer.startsWith(location.origin + "/")) document.documentElement.dataset.logoDrawn = "";`,
+          content: `(() => {
+            const root = document.documentElement;
+            if (document.referrer.startsWith(location.origin + "/")) root.dataset.logoDrawn = "";
+            if (sessionStorage.getItem("mighty-logo-held")) root.dataset.logoHeld = "";
+            sessionStorage.removeItem("mighty-logo-held");
+          })();`,
         },
         {
           tag: "link",

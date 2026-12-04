@@ -48,27 +48,72 @@ const titleClassList = {
 </style>
 
 <script>
+  const LONG_PRESS_MS = 300;
+  const HELD_KEY = "mighty-logo-held";
+
+  const root = document.documentElement;
+  const canHover = matchMedia("(hover: hover)");
+
+  // What gets hovered or pressed for a logo: the header link, or the hero logo itself.
+  const pressTargetOf = (target: EventTarget | null) =>
+    target instanceof Element
+      ? (target.closest(".site-title") ?? target.closest(".mighty-logo") ?? undefined)
+      : undefined;
+
+  // A hover or press that starts while a logo draws in does nothing, even once the draw-in
+  // ends. Only the next one rewinds the logo.
+  const readyAfterDrawIn = async (logo: Element, target: Element) => {
+    await Promise.allSettled(logo.getAnimations({ subtree: true }).map((a) => a.finished));
+    const ready = () => logo.setAttribute("data-ready", "");
+    if (!target.hasAttribute("data-pressed") && !(canHover.matches && target.matches(":hover"))) {
+      ready();
+      return;
+    }
+    // A mouse ends its hover by leaving; a finger ends its press by lifting.
+    const onEnd = (event: Event) => {
+      if (event.type === "pointerleave" || (event as PointerEvent).pointerType === "touch") ready();
+    };
+    target.addEventListener("pointerleave", onEnd);
+    target.addEventListener("pointerup", onEnd);
+    target.addEventListener("pointercancel", onEnd);
+  };
+  for (const logo of document.querySelectorAll(".mighty-logo")) {
+    const target = pressTargetOf(logo);
+    if (target) void readyAfterDrawIn(logo, target);
+  }
+
+  // Clicking the header logo while it's rewound opens the next page with it still rewound.
+  // The head script in astro.config.mjs reads HELD_KEY; the logo draws back in once the
+  // pointer moves off the header.
+  const header = document.querySelector(".site-title");
+  addEventListener("pageswap", (event) => {
+    const rewound = header?.querySelector(".mighty-logo[data-ready]") && header.matches(":hover");
+    if (event.viewTransition && canHover.matches && rewound) sessionStorage.setItem(HELD_KEY, "1");
+  });
+  if (header && root.hasAttribute("data-logo-held")) {
+    const release = (event: PointerEvent) => {
+      if (event.target instanceof Node && header.contains(event.target)) return;
+      root.removeAttribute("data-logo-held");
+      document.removeEventListener("pointermove", release);
+    };
+    document.addEventListener("pointermove", release);
+  }
+
   // Touch screens have no hover, so pressing the header or hero logo plays the hover
   // rewind instead, from the moment the finger lands. data-pressed holds it until the
   // finger lifts. Holding past LONG_PRESS_MS makes it a long press, which doesn't
   // follow the link. The header link isn't draggable, so a long press can't turn into a
   // drag that cancels the press.
-  const LOGO = ".site-title, .mighty-logo";
-  const LONG_PRESS_MS = 300;
-
   let pressed: Element | undefined;
   let pressStart = 0;
   let lastPointerType = "";
   let longPressed: Element | undefined;
 
-  const logoOf = (target: EventTarget | null) =>
-    target instanceof Element ? (target.closest(LOGO) ?? undefined) : undefined;
-
   document.addEventListener("pointerdown", (event) => {
     lastPointerType = event.pointerType;
     longPressed = undefined;
     if (event.pointerType !== "touch") return;
-    pressed = logoOf(event.target);
+    pressed = pressTargetOf(event.target);
     pressed?.setAttribute("data-pressed", "");
     pressStart = event.timeStamp;
   });
@@ -84,13 +129,13 @@ const titleClassList = {
 
   // A touch long press never opens the link menu, even when the menu event comes after release.
   document.addEventListener("contextmenu", (event) => {
-    if (lastPointerType === "touch" && logoOf(event.target)) event.preventDefault();
+    if (lastPointerType === "touch" && pressTargetOf(event.target)) event.preventDefault();
   });
   // Only the click from the long press itself is dropped. Keyboard clicks (detail 0) go through.
   document.addEventListener(
     "click",
     (event) => {
-      if (event.detail > 0 && longPressed && logoOf(event.target) === longPressed) {
+      if (event.detail > 0 && longPressed && pressTargetOf(event.target) === longPressed) {
         event.preventDefault();
       }
       longPressed = undefined;
