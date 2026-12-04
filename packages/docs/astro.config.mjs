@@ -44,10 +44,21 @@ export default defineConfig({
               sessionStorage.removeItem("mighty-logo-held");
               root.style.setProperty("--logo-held-elapsed", elapsed + "ms");
               root.dataset.logoHeld = "";
+              // Pin each line where the rewind has got to before ending it: Chromium starts no
+              // transition for a property an animation was still driving, so the redraw would
+              // snap. Unpinning after a style flush lets the redraw run from there.
               const release = (event) => {
                 if (event.target.closest?.(".site-title")) return;
-                delete root.dataset.logoHeld;
                 removeEventListener("pointermove", release);
+                const paths = [...document.querySelectorAll(".site-title .mighty-logo path")];
+                for (const path of paths) {
+                  path.style.strokeDashoffset = getComputedStyle(path).strokeDashoffset;
+                }
+                delete root.dataset.logoHeld;
+                for (const path of paths) {
+                  getComputedStyle(path).strokeDashoffset;
+                  path.style.removeProperty("stroke-dashoffset");
+                }
               };
               addEventListener("pointermove", release);
             });
