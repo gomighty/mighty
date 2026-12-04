@@ -87,14 +87,28 @@
     transition: stroke-dashoffset 450ms var(--mighty-ease) calc(var(--i) * 50ms);
   }
 
-  .hero .mighty-logo[data-rewound] path {
-    stroke-dashoffset: var(--rewind);
-    transition-delay: calc((5 - var(--i)) * 50ms);
+  @media (hover: hover) {
+    .hero .mighty-logo:hover path {
+      stroke-dashoffset: var(--rewind);
+      transition-delay: calc((5 - var(--i)) * 50ms);
+    }
+  }
+
+  @media (hover: none) {
+    .logo-toggle:has(:checked) .mighty-logo path {
+      stroke-dashoffset: var(--rewind);
+      transition-delay: calc((5 - var(--i)) * 50ms);
+    }
   }
 }
 
 .mighty-logo {
   color: var(--mighty-logo-ink);
+}
+
+.logo-toggle {
+  display: contents;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .hero .mighty-logo {

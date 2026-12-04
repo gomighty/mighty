@@ -19,7 +19,10 @@ const grooveRadii = Array.from(
 ---
 
 <div class="hero">
-  <MightyLogo class="mighty-logo" width="400" height="400" />
+  <label class="logo-toggle">
+    <input type="checkbox" hidden />
+    <MightyLogo class="mighty-logo" width="400" height="400" />
+  </label>
   <div class="sl-flex stack">
     <div class="sl-flex copy">
       <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
@@ -63,22 +66,6 @@ const grooveRadii = Array.from(
   ))}
 </svg>
 
-<script>
-  const logo = document.querySelector<SVGSVGElement>(".hero .mighty-logo");
-  const drawingIn = () =>
-    logo?.getAnimations({ subtree: true }).some((animation) => animation instanceof CSSAnimation);
-
-  logo?.addEventListener("pointerenter", (event) => {
-    if (event.pointerType !== "touch" && !drawingIn()) logo.setAttribute("data-rewound", "");
-  });
-  logo?.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "touch") logo.removeAttribute("data-rewound");
-  });
-  logo?.addEventListener("pointerup", (event) => {
-    if (event.pointerType === "touch" && !drawingIn()) logo.toggleAttribute("data-rewound");
-  });
-</script>
-
 <style>
   @layer starlight.core {
     .hero {
@@ -88,7 +75,7 @@ const grooveRadii = Array.from(
       padding-bottom: 1rem;
     }
 
-    .hero > .mighty-logo,
+    .logo-toggle > .mighty-logo,
     .hero > .hero-html {
       object-fit: contain;
       width: min(70%, 20rem);
@@ -137,7 +124,7 @@ const grooveRadii = Array.from(
         padding-block: clamp(2.5rem, calc(1rem + 10vmin), 10rem);
       }
 
-      .hero > .mighty-logo,
+      .logo-toggle > .mighty-logo,
       .hero > .hero-html {
         order: 2;
         width: min(100%, 25rem);
