@@ -7,10 +7,22 @@ const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero || {};
 
 const PAGE_TITLE_ID = "_top";
+
+const GROOVES_SIZE = 1800;
+const GROOVE_COUNT = 105;
+const FIRST_GROOVE_RADIUS = 16;
+const GROOVE_SPACING = 17;
+const grooveRadii = Array.from(
+  { length: GROOVE_COUNT },
+  (_, i) => FIRST_GROOVE_RADIUS + i * GROOVE_SPACING,
+);
 ---
 
 <div class="hero">
-  <MightyLogo class="mighty-logo" width="400" height="400" />
+  <label class="logo-toggle">
+    <input type="checkbox" hidden />
+    <MightyLogo class="mighty-logo" width="400" height="400" />
+  </label>
   <div class="sl-flex stack">
     <div class="sl-flex copy">
       <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
@@ -37,6 +49,22 @@ const PAGE_TITLE_ID = "_top";
     )}
   </div>
 </div>
+<!-- After the hero, so Starlight's spacing between siblings doesn't push the hero down. -->
+<svg
+  class="grooves"
+  width={GROOVES_SIZE}
+  height={GROOVES_SIZE}
+  viewBox={`0 0 ${GROOVES_SIZE} ${GROOVES_SIZE}`}
+  aria-hidden="true"
+>
+  {grooveRadii.map((r, i) => (
+    <path
+      pathLength="1"
+      style={`--i: ${i}`}
+      d={`M${GROOVES_SIZE - r} 0A${r} ${r} 0 0 0 ${GROOVES_SIZE} ${r}`}
+    />
+  ))}
+</svg>
 
 <style>
   @layer starlight.core {
@@ -47,7 +75,7 @@ const PAGE_TITLE_ID = "_top";
       padding-bottom: 1rem;
     }
 
-    .hero > .mighty-logo,
+    .logo-toggle > .mighty-logo,
     .hero > .hero-html {
       object-fit: contain;
       width: min(70%, 20rem);
@@ -96,7 +124,7 @@ const PAGE_TITLE_ID = "_top";
         padding-block: clamp(2.5rem, calc(1rem + 10vmin), 10rem);
       }
 
-      .hero > .mighty-logo,
+      .logo-toggle > .mighty-logo,
       .hero > .hero-html {
         order: 2;
         width: min(100%, 25rem);
@@ -114,16 +142,5 @@ const PAGE_TITLE_ID = "_top";
         justify-content: flex-start;
       }
     }
-  }
-</style>
-
-<style is:global>
-  .mighty-logo svg path {
-    transition: transform 0.5s ease;
-    transform-origin: center;
-  }
-
-  .mighty-logo:hover svg path {
-    transform: rotateY(540deg);
   }
 </style>

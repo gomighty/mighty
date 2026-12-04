@@ -1,20 +1,131 @@
 :root {
   --sl-nav-gap: 1rem;
-  --accent-color: 335, 72%, 54%;
+  --mighty-ease: cubic-bezier(0.65, 0, 0.35, 1);
 
-  --overlay-color: hsla(var(--accent-color), 0.2);
+  --sl-color-white: hsl(150, 30%, 95%);
+  --sl-color-gray-1: hsl(160, 22%, 88%);
+  --sl-color-gray-2: hsl(162, 12%, 74%);
+  --sl-color-gray-3: hsl(165, 8%, 55%);
+  --sl-color-gray-4: hsl(167, 12%, 35%);
+  --sl-color-gray-5: hsl(168, 22%, 20%);
+  --sl-color-gray-6: hsl(170, 30%, 11%);
+  --sl-color-black: hsl(170, 35%, 7%);
+  --sl-color-accent-low: hsl(170, 50%, 17%);
+  --sl-color-accent: hsl(168, 50%, 48%);
+  --sl-color-accent-high: hsl(158, 55%, 80%);
+
+  --mighty-logo-ink: hsl(145, 40%, 84%);
+  --mighty-grooves-ink: hsla(168, 50%, 48%, 0.16);
+}
+
+:root[data-theme="light"] {
+  --sl-color-white: hsl(172, 55%, 10%);
+  --sl-color-gray-1: hsl(172, 40%, 16%);
+  --sl-color-gray-2: hsl(170, 25%, 24%);
+  --sl-color-gray-3: hsl(168, 14%, 36%);
+  --sl-color-gray-4: hsl(165, 10%, 54%);
+  --sl-color-gray-5: hsl(150, 18%, 80%);
+  --sl-color-gray-6: hsl(140, 30%, 92%);
+  --sl-color-gray-7: hsl(140, 30%, 95%);
+  --sl-color-black: hsl(140, 30%, 98%);
+  --sl-color-accent-high: hsl(173, 63%, 20%);
+  --sl-color-accent: hsl(170, 62%, 30%);
+  --sl-color-accent-low: hsl(137, 33%, 88%);
+
+  --mighty-logo-ink: #13544c;
+  --mighty-grooves-ink: hsla(170, 62%, 30%, 0.14);
+}
+
+:is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-geist-mono);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.sl-link-button {
+  border-radius: 4px;
+}
+
+.sl-markdown-content :not(pre) > code {
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-white);
 }
 
 [data-has-hero] .page {
-  background:
-    linear-gradient(215deg, var(--overlay-color), transparent 40%),
-    radial-gradient(var(--overlay-color), transparent 40%) no-repeat -60vw -40vh / 105vw 200vh,
-    radial-gradient(var(--overlay-color), transparent 65%) no-repeat 50% calc(100% + 20rem) / 60rem
-      30rem;
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
 }
 
-:root[data-theme="dark"] {
-  --overlay-color: hsla(var(--accent-color), 0.5);
+.grooves {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  z-index: -1;
+  margin: 0;
+  mask-image: radial-gradient(circle at 100% 0, black, transparent 70vmax);
+  pointer-events: none;
+  fill: none;
+  stroke: var(--mighty-grooves-ink);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grooves path {
+    stroke-dasharray: 1 2;
+    animation: mighty-draw 1100ms var(--mighty-ease) calc(150ms + var(--i) * 18ms) backwards;
+  }
+
+  .hero .mighty-logo path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+    animation: mighty-draw 650ms var(--mighty-ease) calc(150ms + var(--i) * 70ms) backwards;
+    transition: stroke-dashoffset 450ms var(--mighty-ease) calc(var(--i) * 50ms);
+  }
+
+  @media (hover: hover) {
+    .hero .mighty-logo:hover path {
+      stroke-dashoffset: var(--rewind);
+      transition-delay: calc((5 - var(--i)) * 50ms);
+    }
+  }
+
+  @media (hover: none) {
+    .logo-toggle:has(:checked) .mighty-logo path {
+      stroke-dashoffset: var(--rewind);
+      transition-delay: calc((5 - var(--i)) * 50ms);
+    }
+  }
+}
+
+.mighty-logo {
+  color: var(--mighty-logo-ink);
+}
+
+.logo-toggle {
+  display: contents;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hero .mighty-logo {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@keyframes mighty-draw {
+  from {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.02;
+  }
+  to {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 0;
+  }
 }
 
 @view-transition {
