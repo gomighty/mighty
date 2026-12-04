@@ -77,24 +77,31 @@ const titleClassList = {
   // A mouse or pen hover sets data-hovered. This uses pointer events rather than :hover
   // because Chromium also sets :hover on taps, which would leave the logo rewound after
   // the finger lifts.
+  const header = document.querySelector(".site-title");
+  let headerHoverStart = 0;
   for (const logo of document.querySelectorAll(".mighty-logo")) {
     const target = pressTargetOf(logo);
     if (!target) continue;
     target.addEventListener("pointerenter", (event) => {
-      if ((event as PointerEvent).pointerType !== "touch") target.setAttribute("data-hovered", "");
+      if ((event as PointerEvent).pointerType === "touch") return;
+      target.setAttribute("data-hovered", "");
+      if (target === header) headerHoverStart = event.timeStamp;
     });
     target.addEventListener("pointerleave", () => target.removeAttribute("data-hovered"));
     void readyAfterDrawIn(logo, target);
   }
 
-  // Clicking the header logo while it's rewound opens the next page with it still rewound.
-  // The head script in astro.config.mjs reads the flag and redraws the logo once the
-  // pointer moves off the header.
-  const header = document.querySelector(".site-title");
+  // Clicking the header logo while it's rewinding opens the next page with the rewind
+  // carrying on from where it was. This stores how far into the hover the page is (a held
+  // logo is already fully rewound); the head script in astro.config.mjs reads it and
+  // redraws the logo once the pointer moves off the header.
   addEventListener("pageswap", (event) => {
-    const rewound =
+    const rewinding =
       header?.hasAttribute("data-hovered") && header.querySelector(".mighty-logo[data-ready]");
-    if (event.viewTransition && rewound) sessionStorage.setItem("mighty-logo-held", "1");
+    if (!event.viewTransition || !rewinding) return;
+    const held = document.documentElement.hasAttribute("data-logo-held");
+    const elapsed = held ? 1000 : Math.min(performance.now() - headerHoverStart, 1000);
+    sessionStorage.setItem("mighty-logo-held", String(Math.round(elapsed)));
   });
 
   // Touch screens have no hover, so pressing the header or hero logo plays the hover

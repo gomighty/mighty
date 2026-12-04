@@ -7,6 +7,10 @@ const { data } = Astro.locals.starlightRoute.entry;
 const { title = data.title, tagline, actions = [] } = data.hero || {};
 
 const PAGE_TITLE_ID = "_top";
+
+// Homepage background: quarter circles around the top-right corner, a 2px line every 17px.
+// Inline rather than a background image so their draw-in replays on every load.
+const GROOVE_RADII = Array.from({ length: 105 }, (_, i) => 16 + i * 17);
 ---
 
 <div class="hero">
@@ -37,6 +41,12 @@ const PAGE_TITLE_ID = "_top";
     )}
   </div>
 </div>
+<!-- After the hero, so Starlight's spacing between siblings doesn't push the hero down. -->
+<svg class="grooves" viewBox="0 0 1800 1800" aria-hidden="true">
+  {GROOVE_RADII.map((r, i) => (
+    <path pathLength="1" style={`--i: ${i}`} d={`M${1800 - r} 0A${r} ${r} 0 0 0 1800 ${r}`} />
+  ))}
+</svg>
 
 <style>
   @layer starlight.core {

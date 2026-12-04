@@ -39,8 +39,10 @@ export default defineConfig({
             const root = document.documentElement;
             if (document.referrer.startsWith(location.origin + "/")) root.dataset.logoDrawn = "";
             addEventListener("pagereveal", () => {
-              if (!sessionStorage.getItem("mighty-logo-held")) return;
+              const elapsed = sessionStorage.getItem("mighty-logo-held");
+              if (elapsed === null) return;
               sessionStorage.removeItem("mighty-logo-held");
+              root.style.setProperty("--logo-held-elapsed", elapsed + "ms");
               root.dataset.logoHeld = "";
               const release = (event) => {
                 if (event.target.closest?.(".site-title")) return;
