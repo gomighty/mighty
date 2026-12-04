@@ -1,8 +1,12 @@
 ---
 import Default from "@astrojs/starlight/components/Head.astro";
+import { Font } from "astro:assets";
 ---
 
 <Default />
+
+<!-- Geist Mono, for the site title and headings, from the `fonts` config. -->
+<Font cssVariable="--font-geist-mono" preload />
 
 <!--
   The header logo draws itself in when visitors arrive from elsewhere, not on every page

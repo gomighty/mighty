@@ -140,9 +140,6 @@ importers:
       '@astrojs/starlight':
         specifier: ^0.43.2
         version: 0.43.2(astro@7.4.14(@types/node@22.20.7)(@volar/typescript@2.4.28)(esbuild@0.27.3)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@6.0.3)(unrun@0.2.30(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1))(yaml@2.9.1))(typescript@6.0.3)
-      '@fontsource-variable/geist-mono':
-        specifier: ^5.3.0
-        version: 5.3.0
       astro:
         specifier: 'catalog:'
         version: 7.4.14(@types/node@22.20.7)(@volar/typescript@2.4.28)(esbuild@0.27.3)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@6.0.3)(unrun@0.2.30(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1))(yaml@2.9.1)
@@ -712,9 +709,6 @@ packages:
 
   '@expressive-code/plugin-text-markers@0.44.4':
     resolution: {integrity: sha512-cfjqsNh4oYikxFeylXKhZ0BxvrwIIztu+g5JFFObYMO3YTmHwv66DrHCh91wTgTGz0q4+Tj/iTIYkngqCpX0Cg==}
-
-  '@fontsource-variable/geist-mono@5.3.0':
-    resolution: {integrity: sha512-vBbuwDEo9AkrqADMXOrlAR3DFcJi4/JxeuU43FoiQERnNwsfXNnvxvReZG02cQKmyk4DZkZdBZX3oTDvy2zBAw==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4151,8 +4145,6 @@ snapshots:
   '@expressive-code/plugin-text-markers@0.44.4':
     dependencies:
       '@expressive-code/core': 0.44.4
-
-  '@fontsource-variable/geist-mono@5.3.0': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
