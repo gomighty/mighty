@@ -1,4 +1,3 @@
-/* Tracks: deep green, monospace headings, record grooves. Dark is Starlight's default theme. */
 :root {
   --sl-nav-gap: 1rem;
 
@@ -55,8 +54,6 @@
   color: var(--sl-color-white);
 }
 
-/* Homepage grooves (Hero.astro): behind the page content in its top-right corner, fading
- * out away from it, drawn in inner rings first. */
 [data-has-hero] .page {
   position: relative;
   isolation: isolate;
@@ -69,8 +66,6 @@
   inset-inline-end: 0;
   z-index: -1;
   margin: 0;
-  width: 1800px;
-  height: 1800px;
   mask-image: radial-gradient(circle at 100% 0, black, transparent 70vmax);
   pointer-events: none;
   fill: none;
@@ -86,8 +81,6 @@
   }
 }
 
-/* The logo in the header and the hero draws itself in on load, loop first, then the stems.
- * Hovering rewinds each line partway and holds; leaving draws them back. */
 .mighty-logo {
   color: var(--mighty-logo-ink);
 }
@@ -100,44 +93,12 @@
     /* `backwards`, not `both`: once drawn, the transition owns the offset. */
     animation: mighty-draw 650ms var(--ease) calc(150ms + var(--i) * 70ms) backwards;
     transition: stroke-dashoffset 450ms var(--ease) calc(var(--i) * 50ms);
-
-    /* --rewind: how much of the line the hover takes back. Outer lines give up least. */
-    &:nth-child(4) {
-      --i: 0;
-      --rewind: 0.18;
-    }
-    &:nth-child(5) {
-      --i: 1;
-      --rewind: 0.32;
-    }
-    &:nth-child(6) {
-      --i: 2;
-      --rewind: 0.46;
-    }
-    &:nth-child(1) {
-      --i: 3;
-      --rewind: 0.18;
-    }
-    &:nth-child(2) {
-      --i: 4;
-      --rewind: 0.32;
-    }
-    &:nth-child(3) {
-      --i: 5;
-      --rewind: 0.46;
-    }
   }
 
-  /* Moving between docs pages keeps the header logo still; the head script in
-   * Head.astro sets data-logo-drawn. */
   :root[data-logo-drawn] .site-title .mighty-logo path {
     animation: none;
   }
 
-  /* Clicking the header logo while it's rewinding opens the next page with the rewind
-   * carrying on from where it was, held until the pointer moves off the header
-   * (SiteTitle.astro). --logo-held-elapsed: how far into the hover the old
-   * page was. The animation replays the hover transition from that point. */
   :root[data-logo-held] .site-title .mighty-logo path {
     stroke-dashoffset: var(--rewind);
     transition: none;
@@ -145,9 +106,6 @@
       calc((5 - var(--i)) * 50ms - var(--logo-held-elapsed, 0ms)) backwards;
   }
 
-  /* SiteTitle.astro sets data-hovered for a mouse hover and data-pressed for a touch press,
-   * on the header link or the hero logo. data-ready: the draw-in is over and no hover or
-   * press is left over from it. Rewind the last-drawn line first. */
   .site-title:is([data-hovered], [data-pressed]) .mighty-logo[data-ready] path,
   .mighty-logo[data-ready]:is([data-hovered], [data-pressed]) path {
     stroke-dashoffset: var(--rewind);
@@ -155,7 +113,6 @@
   }
 }
 
-/* Pressing and holding the logo plays the hover rewind, not the link menu or text selection. */
 .site-title,
 .mighty-logo {
   -webkit-touch-callout: none;

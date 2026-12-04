@@ -49,34 +49,40 @@ const titleClassList = {
 
 <script>
   const LONG_PRESS_MS = 300;
+  const FULLY_REWOUND_MS = 1000;
 
-  // What gets hovered or pressed for a logo: the header link, or the hero logo itself.
   const pressTargetOf = (target: EventTarget | null) =>
     target instanceof Element
       ? (target.closest(".site-title") ?? target.closest(".mighty-logo") ?? undefined)
       : undefined;
 
-  // A hover or press that starts while a logo draws in does nothing, even once the draw-in
-  // ends. Only the next one rewinds the logo.
-  const readyAfterDrawIn = async (logo: Element, target: Element) => {
-    await Promise.allSettled(logo.getAnimations({ subtree: true }).map((a) => a.finished));
-    const ready = () => logo.setAttribute("data-ready", "");
-    if (!target.hasAttribute("data-hovered") && !target.hasAttribute("data-pressed")) {
-      ready();
-      return;
-    }
-    // A mouse ends its hover by leaving; a finger ends its press by lifting.
-    const onEnd = (event: Event) => {
-      if (event.type === "pointerleave" || (event as PointerEvent).pointerType === "touch") ready();
-    };
-    target.addEventListener("pointerleave", onEnd);
-    target.addEventListener("pointerup", onEnd);
-    target.addEventListener("pointercancel", onEnd);
+  const drawnIn = (logo: Element) =>
+    Promise.allSettled(logo.getAnimations({ subtree: true }).map((a) => a.finished));
+
+  const hoverOrPressEnded = (target: Element) =>
+    new Promise<void>((resolve) => {
+      if (!target.hasAttribute("data-hovered") && !target.hasAttribute("data-pressed")) {
+        resolve();
+        return;
+      }
+      const onEnd = (event: Event) => {
+        if (event.type === "pointerleave" || (event as PointerEvent).pointerType === "touch") {
+          resolve();
+        }
+      };
+      target.addEventListener("pointerleave", onEnd);
+      target.addEventListener("pointerup", onEnd);
+      target.addEventListener("pointercancel", onEnd);
+    });
+
+  const readyOnceIdle = async (logo: Element, target: Element) => {
+    await drawnIn(logo);
+    await hoverOrPressEnded(target);
+    logo.setAttribute("data-ready", "");
   };
 
-  // A mouse or pen hover sets data-hovered. This uses pointer events rather than :hover
-  // because Chromium also sets :hover on taps, which would leave the logo rewound after
-  // the finger lifts.
+  // Pointer events rather than :hover, because Chromium also sets :hover on taps, which would
+  // leave the logo rewound after the finger lifts.
   const header = document.querySelector(".site-title");
   let headerHoverStart = 0;
   for (const logo of document.querySelectorAll(".mighty-logo")) {
@@ -88,29 +94,23 @@ const titleClassList = {
       if (target === header) headerHoverStart = event.timeStamp;
     });
     target.addEventListener("pointerleave", () => target.removeAttribute("data-hovered"));
-    void readyAfterDrawIn(logo, target);
+    void readyOnceIdle(logo, target);
   }
 
-  // Clicking the header logo while it's rewinding opens the next page with the rewind
-  // carrying on from where it was. This stores how far into the hover the page is (a held
-  // logo is already fully rewound); Head.astro reads it and sets
-  // data-logo-held.
   const root = document.documentElement;
   addEventListener("pageswap", (event) => {
     const rewinding =
       header?.hasAttribute("data-hovered") && header.querySelector(".mighty-logo[data-ready]");
     if (!event.viewTransition || !rewinding) return;
     const held = root.hasAttribute("data-logo-held");
-    const elapsed = held ? 1000 : Math.min(performance.now() - headerHoverStart, 1000);
+    const elapsed = held
+      ? FULLY_REWOUND_MS
+      : Math.min(performance.now() - headerHoverStart, FULLY_REWOUND_MS);
     sessionStorage.setItem("mighty-logo-held", String(Math.round(elapsed)));
   });
 
-  // The held logo redraws once the pointer moves off the header, onto the page or out of
-  // the window (the header sits at the top, next to the browser toolbar). The held rewind
-  // is a CSS animation, and Chromium starts no transition for a property an animation was
-  // still driving, so the redraw would snap. Pinning each line's offset, ending the hold,
-  // then unpinning after a style flush lets the redraw transition run from where the
-  // lines are.
+  // The held rewind is a CSS animation, and Chromium starts no transition for a property an
+  // animation was still driving, so the redraw would snap.
   const releaseHeld = () => {
     if (!header || !root.hasAttribute("data-logo-held")) return;
     const paths = [...header.querySelectorAll<SVGPathElement>(".mighty-logo path")];
@@ -130,11 +130,8 @@ const titleClassList = {
     if (!event.relatedTarget) releaseHeld();
   });
 
-  // Touch screens have no hover, so pressing the header or hero logo plays the hover
-  // rewind instead, from the moment the finger lands. data-pressed holds it until the
-  // finger lifts. Holding past LONG_PRESS_MS makes it a long press, which doesn't
-  // follow the link. The header link isn't draggable, so a long press can't turn into a
-  // drag that cancels the press.
+  // The header link isn't draggable: Chrome on Android turns a long press on a link into a
+  // drag, which cancels the press.
   let pressed: Element | undefined;
   let pressStart = 0;
   let lastPointerType = "";
@@ -158,15 +155,15 @@ const titleClassList = {
   document.addEventListener("pointerup", release);
   document.addEventListener("pointercancel", release);
 
-  // A touch long press never opens the link menu, even when the menu event comes after release.
+  // The touch link menu can arrive after the finger lifts, so this checks the last pointer type.
   document.addEventListener("contextmenu", (event) => {
     if (lastPointerType === "touch" && pressTargetOf(event.target)) event.preventDefault();
   });
-  // Only the click from the long press itself is dropped. Keyboard clicks (detail 0) go through.
   document.addEventListener(
     "click",
     (event) => {
-      if (event.detail > 0 && longPressed && pressTargetOf(event.target) === longPressed) {
+      const fromPointer = event.detail > 0;
+      if (fromPointer && longPressed && pressTargetOf(event.target) === longPressed) {
         event.preventDefault();
       }
       longPressed = undefined;

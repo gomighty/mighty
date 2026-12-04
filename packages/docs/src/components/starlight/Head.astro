@@ -5,19 +5,13 @@ import { Font } from "astro:assets";
 
 <Default />
 
-<!-- Geist Mono, for the site title and headings, from the `fonts` config. -->
 <Font cssVariable="--font-geist-mono" preload />
 
-<!--
-  The header logo draws itself in when visitors arrive from elsewhere, not on every page
-  change, and keeps rewinding if it was when the last page left (SiteTitle.astro stores that
-  and later releases it). Inline in <head> so both apply before first paint. The flag is read
-  on pagereveal: a page prerendered on hover runs this before the flag is set.
--->
 <script is:inline>
   (() => {
     const root = document.documentElement;
     if (document.referrer.startsWith(location.origin + "/")) root.dataset.logoDrawn = "";
+    // A page prerendered on hover runs this script before the previous page sets the flag.
     addEventListener("pagereveal", () => {
       const elapsed = sessionStorage.getItem("mighty-logo-held");
       if (elapsed === null) return;

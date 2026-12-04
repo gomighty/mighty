@@ -1,9 +1,9 @@
 <svg aria-hidden="true" viewBox="0 0 160 160" fill="none" stroke="currentColor" stroke-width="6.5"
   stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-  <path pathLength="1" d="M24 128V95c0-20 13-34 34-34h38" />
-  <path pathLength="1" d="M35 128V95c0-14 9-23 23-23h38" />
-  <path pathLength="1" d="M46 128V95c0-7 5-12 12-12h38" />
-  <path pathLength="1" d="M61 50c7-17 19-26 35-26 22 0 39 18 39 40s-17 41-39 41c-11 0-20-4-27-11" />
-  <path pathLength="1" d="M74 50c5-10 12-15 22-15 16 0 28 13 28 29s-12 30-28 30" />
-  <path pathLength="1" d="M87 50c3-3 6-4 9-4 10 0 17 8 17 18s-7 19-17 19" />
+  <path pathLength="1" style="--i: 3; --rewind: 0.18" d="M24 128V95c0-20 13-34 34-34h38" />
+  <path pathLength="1" style="--i: 4; --rewind: 0.32" d="M35 128V95c0-14 9-23 23-23h38" />
+  <path pathLength="1" style="--i: 5; --rewind: 0.46" d="M46 128V95c0-7 5-12 12-12h38" />
+  <path pathLength="1" style="--i: 0; --rewind: 0.18" d="M61 50c7-17 19-26 35-26 22 0 39 18 39 40s-17 41-39 41c-11 0-20-4-27-11" />
+  <path pathLength="1" style="--i: 1; --rewind: 0.32" d="M74 50c5-10 12-15 22-15 16 0 28 13 28 29s-12 30-28 30" />
+  <path pathLength="1" style="--i: 2; --rewind: 0.46" d="M87 50c3-3 6-4 9-4 10 0 17 8 17 18s-7 19-17 19" />
 </svg>
