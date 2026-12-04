@@ -1,11 +1,21 @@
 ---
 import Default from "@astrojs/starlight/components/Head.astro";
 import { Font } from "astro:assets";
+import { spring } from "motion";
+
+// Each spring becomes a CSS duration and linear() easing, for the logo and groove animations.
+const motionCss = `:root {
+  --mighty-draw-motion: ${spring(0.65, 0)};
+  --mighty-rewind-motion: ${spring(0.45, 0)};
+  --mighty-grooves-motion: ${spring(1.1, 0)};
+}`;
 ---
 
 <Default />
 
 <Font cssVariable="--font-geist-mono" preload />
+
+<style is:inline set:html={motionCss} />
 
 <script is:inline>
   (() => {

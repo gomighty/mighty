@@ -76,8 +76,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .grooves path {
     stroke-dasharray: 1 2;
-    animation: mighty-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) calc(150ms + var(--i) * 18ms)
-      backwards;
+    animation: mighty-draw var(--mighty-grooves-motion) calc(150ms + var(--i) * 18ms) backwards;
   }
 }
 
@@ -87,12 +86,11 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .mighty-logo path {
-    --ease: cubic-bezier(0.65, 0, 0.35, 1);
     stroke-dasharray: 1 2;
     stroke-dashoffset: 0;
     /* `backwards`, not `both`: once drawn, the transition owns the offset. */
-    animation: mighty-draw 650ms var(--ease) calc(150ms + var(--i) * 70ms) backwards;
-    transition: stroke-dashoffset 450ms var(--ease) calc(var(--i) * 50ms);
+    animation: mighty-draw var(--mighty-draw-motion) calc(150ms + var(--i) * 70ms) backwards;
+    transition: stroke-dashoffset var(--mighty-rewind-motion) calc(var(--i) * 50ms);
   }
 
   :root[data-logo-drawn] .site-title .mighty-logo path {
@@ -102,12 +100,12 @@
   :root[data-logo-held] .site-title .mighty-logo path {
     stroke-dashoffset: var(--rewind);
     transition: none;
-    animation: mighty-rewind 450ms var(--ease)
+    animation: mighty-rewind var(--mighty-rewind-motion)
       calc((5 - var(--i)) * 50ms - var(--logo-held-elapsed, 0ms)) backwards;
   }
 
-  .site-title:is([data-hovered], [data-pressed]) .mighty-logo[data-ready] path,
-  .mighty-logo[data-ready]:is([data-hovered], [data-pressed]) path {
+  .site-title:is([data-hovered], [data-pressed]) .mighty-logo path,
+  .mighty-logo:is([data-hovered], [data-pressed]) path {
     stroke-dashoffset: var(--rewind);
     transition-delay: calc((5 - var(--i)) * 50ms);
   }

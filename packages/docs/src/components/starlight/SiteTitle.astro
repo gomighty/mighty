@@ -48,64 +48,57 @@ const titleClassList = {
 </style>
 
 <script>
-  const LONG_PRESS_MS = 300;
-  const FULLY_REWOUND_MS = 1000;
+  import { hover, press } from "motion";
 
+  const LONG_PRESS_MS = 300;
+  // Longer than the rewind spring and its stagger.
+  const FULLY_REWOUND_MS = 2000;
+
+  const header = document.querySelector(".site-title");
+  const root = document.documentElement;
+
+  // What gets hovered or pressed: the header link, or the hero logo itself.
   const pressTargetOf = (target: EventTarget | null) =>
     target instanceof Element
       ? (target.closest(".site-title") ?? target.closest(".mighty-logo") ?? undefined)
       : undefined;
+  const targets = [...document.querySelectorAll(".mighty-logo")].flatMap(
+    (logo) => pressTargetOf(logo) ?? [],
+  );
 
-  const drawnIn = (logo: Element) =>
-    Promise.allSettled(logo.getAnimations({ subtree: true }).map((a) => a.finished));
+  // A hover or press that starts while the logo draws in does nothing, even once the draw-in
+  // ends. Only the next one rewinds the logo.
+  const drawingIn = (target: Element) =>
+    (target.closest(".mighty-logo") ?? target.querySelector(".mighty-logo"))
+      ?.getAnimations({ subtree: true })
+      .some((animation) => animation instanceof CSSAnimation) ?? false;
 
-  const hoverOrPressEnded = (target: Element) =>
-    new Promise<void>((resolve) => {
-      if (!target.hasAttribute("data-hovered") && !target.hasAttribute("data-pressed")) {
-        resolve();
-        return;
-      }
-      const onEnd = (event: Event) => {
-        if (event.type === "pointerleave" || (event as PointerEvent).pointerType === "touch") {
-          resolve();
-        }
-      };
-      target.addEventListener("pointerleave", onEnd);
-      target.addEventListener("pointerup", onEnd);
-      target.addEventListener("pointercancel", onEnd);
-    });
-
-  const readyOnceIdle = async (logo: Element, target: Element) => {
-    await drawnIn(logo);
-    await hoverOrPressEnded(target);
-    logo.setAttribute("data-ready", "");
-  };
-
-  // Pointer events rather than :hover, because Chromium also sets :hover on taps, which would
-  // leave the logo rewound after the finger lifts.
-  const header = document.querySelector(".site-title");
+  // Motion's hover ignores taps, which Chromium also counts as :hover.
   let headerHoverStart = 0;
-  for (const logo of document.querySelectorAll(".mighty-logo")) {
-    const target = pressTargetOf(logo);
-    if (!target) continue;
-    target.addEventListener("pointerenter", (event) => {
-      if ((event as PointerEvent).pointerType === "touch") return;
-      target.setAttribute("data-hovered", "");
-      if (target === header) headerHoverStart = event.timeStamp;
-    });
-    target.addEventListener("pointerleave", () => target.removeAttribute("data-hovered"));
-    void readyOnceIdle(logo, target);
-  }
+  hover(targets, (target, event) => {
+    if (drawingIn(target)) return;
+    target.setAttribute("data-hovered", "");
+    if (target === header) headerHoverStart = event.timeStamp;
+    return () => target.removeAttribute("data-hovered");
+  });
 
-  const root = document.documentElement;
+  // Touch screens have no hover, so a touch press rewinds the logo instead. Motion's press
+  // ignores extra fingers. A press held past LONG_PRESS_MS doesn't follow the link.
+  let longPressed: Element | undefined;
+  press(targets, (target, start) => {
+    longPressed = undefined;
+    if (start.pointerType !== "touch" || drawingIn(target)) return;
+    target.setAttribute("data-pressed", "");
+    return (end) => {
+      target.removeAttribute("data-pressed");
+      if (end.timeStamp - start.timeStamp >= LONG_PRESS_MS) longPressed = target;
+    };
+  });
+
   addEventListener("pageswap", (event) => {
-    const rewinding =
-      header?.hasAttribute("data-hovered") && header.querySelector(".mighty-logo[data-ready]");
-    if (!event.viewTransition || !rewinding) return;
     const held = root.hasAttribute("data-logo-held");
-    const elapsed = held
-      ? FULLY_REWOUND_MS
-      : Math.min(performance.now() - headerHoverStart, FULLY_REWOUND_MS);
+    if (!event.viewTransition || !(held || header?.hasAttribute("data-hovered"))) return;
+    const elapsed = held ? FULLY_REWOUND_MS : performance.now() - headerHoverStart;
     sessionStorage.setItem("mighty-logo-held", String(Math.round(elapsed)));
   });
 
@@ -131,31 +124,12 @@ const titleClassList = {
   });
 
   // The header link isn't draggable: Chrome on Android turns a long press on a link into a
-  // drag, which cancels the press.
-  let pressed: Element | undefined;
-  let pressStart = 0;
+  // drag, which cancels the press. The touch link menu can arrive after the finger lifts, so
+  // the menu check uses the last pointer type.
   let lastPointerType = "";
-  let longPressed: Element | undefined;
-
   document.addEventListener("pointerdown", (event) => {
     lastPointerType = event.pointerType;
-    longPressed = undefined;
-    if (event.pointerType !== "touch") return;
-    pressed = pressTargetOf(event.target);
-    pressed?.setAttribute("data-pressed", "");
-    pressStart = event.timeStamp;
   });
-
-  const release = (event: PointerEvent) => {
-    if (!pressed) return;
-    if (event.timeStamp - pressStart >= LONG_PRESS_MS) longPressed = pressed;
-    pressed.removeAttribute("data-pressed");
-    pressed = undefined;
-  };
-  document.addEventListener("pointerup", release);
-  document.addEventListener("pointercancel", release);
-
-  // The touch link menu can arrive after the finger lifts, so this checks the last pointer type.
   document.addEventListener("contextmenu", (event) => {
     if (lastPointerType === "touch" && pressTargetOf(event.target)) event.preventDefault();
   });
