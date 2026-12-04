@@ -112,28 +112,19 @@
   }
 
   /* Clicking the header logo while it's rewound opens the next page with it still
-   * rewound, until the pointer leaves (SiteTitle.astro). */
+   * rewound, until the pointer moves off the header (astro.config.mjs head script). */
   :root[data-logo-held] .site-title .mighty-logo path {
     stroke-dashoffset: var(--rewind);
     transition: none;
   }
 
-  /* data-ready: the draw-in is over and no hover or press is left over from it
-   * (SiteTitle.astro). Rewind the last-drawn line first. */
-  .site-title[data-pressed] .mighty-logo[data-ready] path,
-  .mighty-logo[data-ready][data-pressed] path {
+  /* SiteTitle.astro sets data-hovered for a mouse hover and data-pressed for a touch press,
+   * on the header link or the hero logo. data-ready: the draw-in is over and no hover or
+   * press is left over from it. Rewind the last-drawn line first. */
+  .site-title:is([data-hovered], [data-pressed]) .mighty-logo[data-ready] path,
+  .mighty-logo[data-ready]:is([data-hovered], [data-pressed]) path {
     stroke-dashoffset: var(--rewind);
     transition-delay: calc((5 - var(--i)) * 50ms);
-  }
-
-  /* `hover: hover` keeps a tap on touch screens from leaving the logo rewound.
-   * Touch screens get the rewind while pressed instead (SiteTitle.astro). */
-  @media (hover: hover) {
-    .site-title:hover .mighty-logo[data-ready] path,
-    .mighty-logo[data-ready]:hover path {
-      stroke-dashoffset: var(--rewind);
-      transition-delay: calc((5 - var(--i)) * 50ms);
-    }
   }
 }
 

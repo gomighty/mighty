@@ -31,14 +31,24 @@ export default defineConfig({
       head: [
         {
           // The header logo draws itself in when visitors arrive from elsewhere, not on every
-          // page change, and stays rewound if it was when the last page left (SiteTitle.astro).
-          // Runs before first paint so neither state flickers.
+          // page change, and stays rewound if it was when the last page left (SiteTitle.astro)
+          // until the pointer moves off the header. Both apply before first paint. The flag is
+          // read on pagereveal: a page prerendered on hover runs this before the flag is set.
           tag: "script",
           content: `(() => {
             const root = document.documentElement;
             if (document.referrer.startsWith(location.origin + "/")) root.dataset.logoDrawn = "";
-            if (sessionStorage.getItem("mighty-logo-held")) root.dataset.logoHeld = "";
-            sessionStorage.removeItem("mighty-logo-held");
+            addEventListener("pagereveal", () => {
+              if (!sessionStorage.getItem("mighty-logo-held")) return;
+              sessionStorage.removeItem("mighty-logo-held");
+              root.dataset.logoHeld = "";
+              const release = (event) => {
+                if (event.target.closest?.(".site-title")) return;
+                delete root.dataset.logoHeld;
+                removeEventListener("pointermove", release);
+              };
+              addEventListener("pointermove", release);
+            });
           })();`,
         },
         {

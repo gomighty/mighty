@@ -49,10 +49,6 @@ const titleClassList = {
 
 <script>
   const LONG_PRESS_MS = 300;
-  const HELD_KEY = "mighty-logo-held";
-
-  const root = document.documentElement;
-  const canHover = matchMedia("(hover: hover)");
 
   // What gets hovered or pressed for a logo: the header link, or the hero logo itself.
   const pressTargetOf = (target: EventTarget | null) =>
@@ -65,7 +61,7 @@ const titleClassList = {
   const readyAfterDrawIn = async (logo: Element, target: Element) => {
     await Promise.allSettled(logo.getAnimations({ subtree: true }).map((a) => a.finished));
     const ready = () => logo.setAttribute("data-ready", "");
-    if (!target.hasAttribute("data-pressed") && !(canHover.matches && target.matches(":hover"))) {
+    if (!target.hasAttribute("data-hovered") && !target.hasAttribute("data-pressed")) {
       ready();
       return;
     }
@@ -77,27 +73,29 @@ const titleClassList = {
     target.addEventListener("pointerup", onEnd);
     target.addEventListener("pointercancel", onEnd);
   };
+
+  // A mouse or pen hover sets data-hovered. This uses pointer events rather than :hover
+  // because Chromium also sets :hover on taps, which would leave the logo rewound after
+  // the finger lifts.
   for (const logo of document.querySelectorAll(".mighty-logo")) {
     const target = pressTargetOf(logo);
-    if (target) void readyAfterDrawIn(logo, target);
+    if (!target) continue;
+    target.addEventListener("pointerenter", (event) => {
+      if ((event as PointerEvent).pointerType !== "touch") target.setAttribute("data-hovered", "");
+    });
+    target.addEventListener("pointerleave", () => target.removeAttribute("data-hovered"));
+    void readyAfterDrawIn(logo, target);
   }
 
   // Clicking the header logo while it's rewound opens the next page with it still rewound.
-  // The head script in astro.config.mjs reads HELD_KEY; the logo draws back in once the
+  // The head script in astro.config.mjs reads the flag and redraws the logo once the
   // pointer moves off the header.
   const header = document.querySelector(".site-title");
   addEventListener("pageswap", (event) => {
-    const rewound = header?.querySelector(".mighty-logo[data-ready]") && header.matches(":hover");
-    if (event.viewTransition && canHover.matches && rewound) sessionStorage.setItem(HELD_KEY, "1");
+    const rewound =
+      header?.hasAttribute("data-hovered") && header.querySelector(".mighty-logo[data-ready]");
+    if (event.viewTransition && rewound) sessionStorage.setItem("mighty-logo-held", "1");
   });
-  if (header && root.hasAttribute("data-logo-held")) {
-    const release = (event: PointerEvent) => {
-      if (event.target instanceof Node && header.contains(event.target)) return;
-      root.removeAttribute("data-logo-held");
-      document.removeEventListener("pointermove", release);
-    };
-    document.addEventListener("pointermove", release);
-  }
 
   // Touch screens have no hover, so pressing the header or hero logo plays the hover
   // rewind instead, from the moment the finger lands. data-pressed holds it until the
