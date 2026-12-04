@@ -31,9 +31,9 @@ export default defineConfig({
       head: [
         {
           // The header logo draws itself in when visitors arrive from elsewhere, not on every
-          // page change, and stays rewound if it was when the last page left (SiteTitle.astro)
-          // until the pointer moves off the header. Both apply before first paint. The flag is
-          // read on pagereveal: a page prerendered on hover runs this before the flag is set.
+          // page change, and keeps rewinding if it was when the last page left. SiteTitle.astro
+          // stores that and later releases it. Both apply before first paint. The flag is read
+          // on pagereveal: a page prerendered on hover runs this before the flag is set.
           tag: "script",
           content: `(() => {
             const root = document.documentElement;
@@ -44,23 +44,6 @@ export default defineConfig({
               sessionStorage.removeItem("mighty-logo-held");
               root.style.setProperty("--logo-held-elapsed", elapsed + "ms");
               root.dataset.logoHeld = "";
-              // Pin each line where the rewind has got to before ending it: Chromium starts no
-              // transition for a property an animation was still driving, so the redraw would
-              // snap. Unpinning after a style flush lets the redraw run from there.
-              const release = (event) => {
-                if (event.target.closest?.(".site-title")) return;
-                removeEventListener("pointermove", release);
-                const paths = [...document.querySelectorAll(".site-title .mighty-logo path")];
-                for (const path of paths) {
-                  path.style.strokeDashoffset = getComputedStyle(path).strokeDashoffset;
-                }
-                delete root.dataset.logoHeld;
-                for (const path of paths) {
-                  getComputedStyle(path).strokeDashoffset;
-                  path.style.removeProperty("stroke-dashoffset");
-                }
-              };
-              addEventListener("pointermove", release);
             });
           })();`,
         },

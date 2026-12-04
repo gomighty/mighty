@@ -136,7 +136,7 @@
 
   /* Clicking the header logo while it's rewinding opens the next page with the rewind
    * carrying on from where it was, held until the pointer moves off the header
-   * (astro.config.mjs head script). --logo-held-elapsed: how far into the hover the old
+   * (SiteTitle.astro). --logo-held-elapsed: how far into the hover the old
    * page was. The animation replays the hover transition from that point. */
   :root[data-logo-held] .site-title .mighty-logo path {
     stroke-dashoffset: var(--rewind);
