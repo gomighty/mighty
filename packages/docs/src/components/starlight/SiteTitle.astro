@@ -93,7 +93,7 @@ const titleClassList = {
 
   // Clicking the header logo while it's rewinding opens the next page with the rewind
   // carrying on from where it was. This stores how far into the hover the page is (a held
-  // logo is already fully rewound); the head script in astro.config.mjs reads it and sets
+  // logo is already fully rewound); Head.astro reads it and sets
   // data-logo-held.
   const root = document.documentElement;
   addEventListener("pageswap", (event) => {
@@ -105,13 +105,14 @@ const titleClassList = {
     sessionStorage.setItem("mighty-logo-held", String(Math.round(elapsed)));
   });
 
-  // The held logo redraws once the pointer moves off the header. The held rewind is a CSS
-  // animation, and Chromium starts no transition for a property an animation was still
-  // driving, so the redraw would snap. Pinning each line's offset, ending the hold, then
-  // unpinning after a style flush lets the redraw transition run from where the lines are.
-  document.addEventListener("pointermove", (event) => {
+  // The held logo redraws once the pointer moves off the header, onto the page or out of
+  // the window (the header sits at the top, next to the browser toolbar). The held rewind
+  // is a CSS animation, and Chromium starts no transition for a property an animation was
+  // still driving, so the redraw would snap. Pinning each line's offset, ending the hold,
+  // then unpinning after a style flush lets the redraw transition run from where the
+  // lines are.
+  const releaseHeld = () => {
     if (!header || !root.hasAttribute("data-logo-held")) return;
-    if (event.target instanceof Node && header.contains(event.target)) return;
     const paths = [...header.querySelectorAll<SVGPathElement>(".mighty-logo path")];
     for (const path of paths) {
       path.style.strokeDashoffset = getComputedStyle(path).strokeDashoffset;
@@ -121,6 +122,12 @@ const titleClassList = {
       void getComputedStyle(path).strokeDashoffset;
       path.style.removeProperty("stroke-dashoffset");
     }
+  };
+  document.addEventListener("pointermove", (event) => {
+    if (!(event.target instanceof Node && header?.contains(event.target))) releaseHeld();
+  });
+  document.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget) releaseHeld();
   });
 
   // Touch screens have no hover, so pressing the header or hero logo plays the hover

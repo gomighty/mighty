@@ -19,6 +19,7 @@ export default defineConfig({
       components: {
         SiteTitle: "@/components/starlight/SiteTitle.astro",
         Hero: "@/components/starlight/Hero.astro",
+        Head: "@/components/starlight/Head.astro",
       },
       customCss: ["@fontsource-variable/geist-mono/index.css", "./src/styles/custom.css"],
       social: [
@@ -29,24 +30,6 @@ export default defineConfig({
         },
       ],
       head: [
-        {
-          // The header logo draws itself in when visitors arrive from elsewhere, not on every
-          // page change, and keeps rewinding if it was when the last page left. SiteTitle.astro
-          // stores that and later releases it. Both apply before first paint. The flag is read
-          // on pagereveal: a page prerendered on hover runs this before the flag is set.
-          tag: "script",
-          content: `(() => {
-            const root = document.documentElement;
-            if (document.referrer.startsWith(location.origin + "/")) root.dataset.logoDrawn = "";
-            addEventListener("pagereveal", () => {
-              const elapsed = sessionStorage.getItem("mighty-logo-held");
-              if (elapsed === null) return;
-              sessionStorage.removeItem("mighty-logo-held");
-              root.style.setProperty("--logo-held-elapsed", elapsed + "ms");
-              root.dataset.logoHeld = "";
-            });
-          })();`,
-        },
         {
           tag: "link",
           attrs: {

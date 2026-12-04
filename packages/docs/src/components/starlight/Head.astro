@@ -1,0 +1,25 @@
+---
+import Default from "@astrojs/starlight/components/Head.astro";
+---
+
+<Default />
+
+<!--
+  The header logo draws itself in when visitors arrive from elsewhere, not on every page
+  change, and keeps rewinding if it was when the last page left (SiteTitle.astro stores that
+  and later releases it). Inline in <head> so both apply before first paint. The flag is read
+  on pagereveal: a page prerendered on hover runs this before the flag is set.
+-->
+<script is:inline>
+  (() => {
+    const root = document.documentElement;
+    if (document.referrer.startsWith(location.origin + "/")) root.dataset.logoDrawn = "";
+    addEventListener("pagereveal", () => {
+      const elapsed = sessionStorage.getItem("mighty-logo-held");
+      if (elapsed === null) return;
+      sessionStorage.removeItem("mighty-logo-held");
+      root.style.setProperty("--logo-held-elapsed", elapsed + "ms");
+      root.dataset.logoHeld = "";
+    });
+  })();
+</script>
