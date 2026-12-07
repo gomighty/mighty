@@ -36,11 +36,11 @@ export async function render(
     if (!config || !renderers || !injectedScripts) {
       throw new Error("Astro did not run the Mighty integration hooks");
     }
-    const ssr = viteServer.environments.ssr;
-    if (!isRunnableDevEnvironment(ssr)) throw new Error("The SSR environment is not runnable");
-    const renderModule = await ssr.runner.import(path.join(devDir, "./render-vite.ts"));
+    const astroEnv = viteServer.environments.ssr;
+    if (!isRunnableDevEnvironment(astroEnv)) throw new Error("The SSR environment is not runnable");
+    const renderModule = await astroEnv.runner.import(path.join(devDir, "./render-vite.ts"));
     const renderComponent: MightyRenderFunction = renderModule.render;
-    const loadedRenderers = await loadRenderers(await renderers, ssr.runner);
+    const loadedRenderers = await loadRenderers(await renderers, astroEnv.runner);
     const { headInlineScriptTags, pageScripts } = toScriptTags(await injectedScripts);
     const { component, props = {}, context = {}, partial = true, address } = request;
 
@@ -64,9 +64,9 @@ export async function render(
         context,
         partial,
         renderers: loadedRenderers,
-        resolve: createResolve(ssr, config.root),
+        resolve: createResolve(astroEnv, config.root),
       }),
-      getDevStyles(ssr, path.relative(config.root.pathname, componentPath)).then(
+      getDevStyles(astroEnv, path.relative(config.root.pathname, componentPath)).then(
         (styles): Element[] =>
           styles.map((style) => ({
             type: "element",
@@ -141,8 +141,11 @@ type DevStyle = { id: string; content: string };
  * `virtual:astro:dev-css:<root-relative component path, `.astro` -> `@_@astro`>`, which exports
  * `css: Set<{ id, url, content }>`. We depend on that internal module ID.
  */
-async function getDevStyles(ssr: RunnableDevEnvironment, component: string): Promise<DevStyle[]> {
-  const mod = await ssr.runner.import(
+async function getDevStyles(
+  astroEnv: RunnableDevEnvironment,
+  component: string,
+): Promise<DevStyle[]> {
+  const mod = await astroEnv.runner.import(
     `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`,
   );
   const css: Set<DevStyle> = mod.css;
