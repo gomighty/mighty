@@ -8,8 +8,9 @@ import type { MightyServerOptions } from "@gomighty/core/types";
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { Hono } from "hono";
+import type { ViteDevServer } from "vite";
 
-import { createDevServer } from "@/dev";
+import { devMiddleware } from "@/dev";
 import { startMiddleware } from "@/start";
 import type { MightyMiddlewareHandler } from "@/types";
 
@@ -78,7 +79,8 @@ export function getFixture(fixtureName: string): {
       return { app, middleware };
     },
     createDevApp: (params) => {
-      const { middleware, stop } = createDevServer({
+      let viteServer: ViteDevServer | undefined;
+      const middleware = devMiddleware({
         ...params,
         config: mergeConfig<AstroInlineConfig>(
           {
@@ -89,6 +91,16 @@ export function getFixture(fixtureName: string): {
                 ws: false,
               },
             },
+            integrations: [
+              {
+                name: "capture-vite-server",
+                hooks: {
+                  "astro:server:setup": ({ server }) => {
+                    viteServer ??= server;
+                  },
+                },
+              },
+            ],
           },
           params?.config ?? {},
         ),
@@ -99,7 +111,7 @@ export function getFixture(fixtureName: string): {
         app,
         middleware,
         stop: async () => {
-          await stop();
+          await viteServer?.close();
           await clean();
         },
       };
