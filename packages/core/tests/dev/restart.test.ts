@@ -29,10 +29,11 @@ describe("dev server restart", () => {
     stop = devServer.stop;
     assert(viteServer);
 
+    const render = () => devServer.render({ component: "index", props: { title: "Hello World" } });
+    await expect(render()).resolves.toEqual({ status: 200, content: "<p>Hello World</p>" });
+
     await viteServer.restart();
 
-    await expect(
-      devServer.render({ component: "index", props: { title: "Hello World" } }),
-    ).resolves.toEqual({ status: 200, content: "<p>Hello World</p>" });
+    await expect(render()).resolves.toEqual({ status: 200, content: "<p>Hello World</p>" });
   });
 });
