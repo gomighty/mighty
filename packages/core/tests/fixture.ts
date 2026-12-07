@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { cpSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -33,28 +35,22 @@ export function getFixture(fixtureName: string): {
   }>;
   clean: () => Promise<void>;
 } {
-  const fixtureRoot = path.join(
-    import.meta.dirname,
-    "..",
-    "fixtures",
-    ...dotStringToPath(fixtureName),
-  );
+  // Astro writes `.astro/`, `node_modules/` and build output into the project
+  // root, and its file watcher reacts to changes there. Each fixture instance
+  // runs in its own copy so that tests running in parallel never share a root.
+  const fixturesDir = path.join(import.meta.dirname, "..", "fixtures");
+  const fixtureRoot = path.join(fixturesDir, ".tmp", `${fixtureName}-${randomUUID()}`);
+  cpSync(path.join(fixturesDir, ...dotStringToPath(fixtureName)), fixtureRoot, {
+    recursive: true,
+  });
+  const outDir = path.join(fixtureRoot, "dist");
 
-  const outDir = path.join(fixtureRoot, `dist-${Math.random().toString(36).substring(2, 15)}`);
+  let stopDevServer: (() => Promise<void>) | undefined;
 
   const clean = async () => {
-    await rm(outDir, {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, ".astro"), {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, "node_modules"), {
-      recursive: true,
-      force: true,
-    });
+    await stopDevServer?.();
+    stopDevServer = undefined;
+    await rm(fixtureRoot, { recursive: true, force: true });
   };
 
   const DEV_TEST_ADDRESS = "http://host-placeholder.test";
@@ -65,7 +61,7 @@ export function getFixture(fixtureName: string): {
     startDevServer: async (params) => {
       const {
         render: rawRender,
-        stop: stopDevServer,
+        stop,
         viteMiddleware,
       } = await dev({
         ...params,
@@ -82,6 +78,8 @@ export function getFixture(fixtureName: string): {
           params?.config ?? {},
         ),
       });
+
+      stopDevServer = stop;
 
       return {
         render: (req) => rawRender({ ...req, address: DEV_TEST_ADDRESS }),
@@ -100,10 +98,7 @@ export function getFixture(fixtureName: string): {
             void toFetchResponse(res).then(resolve);
           });
         },
-        stop: async () => {
-          await stopDevServer();
-          await clean();
-        },
+        stop: clean,
       };
     },
     build: async (params?: MightyServerOptions) => {

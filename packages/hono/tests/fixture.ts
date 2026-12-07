@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { cpSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -7,7 +9,7 @@ import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { Hono } from "hono";
 
-import { devMiddleware } from "@/dev";
+import { createDevServer } from "@/dev";
 import { startMiddleware } from "@/start";
 import type { MightyMiddlewareHandler } from "@/types";
 
@@ -32,25 +34,15 @@ export function getFixture(fixtureName: string): {
   };
   clean: () => Promise<void>;
 } {
-  const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
+  // Astro writes `.astro/`, `node_modules/` and build output into the project
+  // root, and its file watcher reacts to changes there. Each fixture instance
+  // runs in its own copy so that tests running in parallel never share a root.
+  const fixturesDir = path.join(import.meta.dirname, "..", "fixtures");
+  const fixtureRoot = path.join(fixturesDir, ".tmp", `${fixtureName}-${randomUUID()}`);
+  cpSync(path.join(fixturesDir, fixtureName), fixtureRoot, { recursive: true });
+  const outDir = path.join(fixtureRoot, "dist");
 
-  const outDir = path.join(fixtureRoot, `dist-${Math.random().toString(36).substring(2, 15)}`);
-
-  const clean = async (): Promise<void> => {
-    await rm(outDir, { recursive: true, force: true });
-    await rm(path.join(fixtureRoot, "dist"), {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, ".astro"), {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, "node_modules"), {
-      recursive: true,
-      force: true,
-    });
-  };
+  const clean = () => rm(fixtureRoot, { recursive: true, force: true });
 
   return {
     fixtureRoot,
@@ -86,7 +78,7 @@ export function getFixture(fixtureName: string): {
       return { app, middleware };
     },
     createDevApp: (params) => {
-      const middleware = devMiddleware({
+      const { middleware, stop } = createDevServer({
         ...params,
         config: mergeConfig<AstroInlineConfig>(
           {
@@ -103,7 +95,14 @@ export function getFixture(fixtureName: string): {
       });
       const app = new Hono<AppEnv>();
       app.use(middleware);
-      return { app, middleware, stop: clean };
+      return {
+        app,
+        middleware,
+        stop: async () => {
+          await stop();
+          await clean();
+        },
+      };
     },
     clean,
   };

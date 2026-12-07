@@ -8,6 +8,13 @@ import { runConnectMiddleware } from "./utils/runConnectMiddleware.ts";
 const MIGHTY_DEV_ROOT = "/__mighty__";
 
 export function devMiddleware(options?: MightyServerOptions): MightyMiddlewareHandler {
+  return createDevServer(options).middleware;
+}
+
+export function createDevServer(options?: MightyServerOptions): {
+  middleware: MightyMiddlewareHandler;
+  stop: () => Promise<void>;
+} {
   const mightyConfig: MightyServerOptions = {
     ...options,
     config: mergeConfig(
@@ -18,7 +25,7 @@ export function devMiddleware(options?: MightyServerOptions): MightyMiddlewareHa
 
   const setupDevPromise = dev(mightyConfig);
 
-  return createMiddleware(async (c, next) => {
+  const middleware: MightyMiddlewareHandler = createMiddleware(async (c, next) => {
     const { render, viteMiddleware } = await setupDevPromise;
 
     if (
@@ -42,4 +49,12 @@ export function devMiddleware(options?: MightyServerOptions): MightyMiddlewareHa
 
     return next();
   });
+
+  return {
+    middleware,
+    stop: async () => {
+      const { stop } = await setupDevPromise;
+      await stop();
+    },
+  };
 }
