@@ -3,29 +3,41 @@ import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-import { type AstroConfig, type AstroInlineConfig, dev as astroDev } from "astro";
+import {
+  type AstroConfig,
+  type AstroInlineConfig,
+  type AstroRenderer,
+  dev as astroDev,
+} from "astro";
 import { mergeConfig } from "astro/config";
 import type { Element } from "hast";
-import type { ViteDevServer } from "vite";
+import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
 import type { MightyDevMiddleware, MightyRenderDevRequest, MightyServerOptions } from "@/types";
 import { dotStringToPath } from "@/utils/dotStringToPath";
 import { injectTagsIntoHead } from "@/utils/injectTagsIntoHead";
 
 import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
-import type { MightyRenderFunction, MightyStartContainerFunction } from "./render-vite";
-import { loadRenderersFromIntegrations } from "./renderers";
+import type { MightyRenderFunction } from "./render-vite";
+import { collectRenderers, loadRenderers } from "./renderers";
 import { createResolve } from "./resolve";
 import { getInjectedScriptsFromIntegrations } from "./scripts";
 
 const require = createRequire(import.meta.url);
-const devDir = path.join(path.dirname(require.resolve("@gomighty/core/dev")));
+const devDir = path.dirname(require.resolve("@gomighty/core/dev"));
+
+type CapturedAstro = {
+  config?: AstroConfig;
+  server?: ViteDevServer;
+  renderers?: Promise<AstroRenderer[]>;
+  injectedScripts?: ReturnType<typeof getInjectedScriptsFromIntegrations>;
+};
 
 /**
  * Starts the Mighty development server.
  */
 export async function dev(options: MightyServerOptions): Promise<MightyDevMiddleware> {
-  const hooked: { config?: AstroConfig; server?: ViteDevServer } = {};
+  const astro: CapturedAstro = {};
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
@@ -50,7 +62,9 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
         name: "mighty-integration",
         hooks: {
           "astro:config:done": ({ config }) => {
-            hooked.config = config;
+            astro.config = config;
+            astro.renderers = collectRenderers(config.integrations);
+            astro.injectedScripts = getInjectedScriptsFromIntegrations(config.integrations);
           },
           "astro:server:setup": async ({ server }) => {
             server.listen = async () => {
@@ -61,7 +75,9 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
             server.httpServer = createServer();
             server.bindCLIShortcuts = () => {};
 
-            hooked.server = server;
+            // Each restart runs this hook on a replacement server, then Vite copies
+            // the replacement's properties onto the first server. Keep the first one.
+            astro.server ??= server;
           },
         },
       },
@@ -70,56 +86,30 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
 
   await astroDev(mergeConfig(mightyConfig, options.config ?? {}));
 
-  const { config: finalConfig, server: viteServer } = hooked;
-  if (!finalConfig || !viteServer) {
+  const viteServer = astro.server;
+  if (!viteServer) {
     throw new Error("Astro did not run the Mighty integration hooks");
   }
-
-  // We need to import the renderers here and not in the render-vite.ts file. Not sure why...
-  const loadedRenderers = await loadRenderersFromIntegrations(finalConfig.integrations, viteServer);
-
-  const renderModule = await viteServer.ssrLoadModule(path.join(devDir, "./render-vite.ts"));
-  const renderComponent: MightyRenderFunction = renderModule.render;
-  const createContainer: MightyStartContainerFunction = renderModule.createContainer;
-
-  const resolve = createResolve(viteServer.environments.ssr, finalConfig.root);
-
-  await createContainer(loadedRenderers, resolve);
-
-  const injectedScripts = await getInjectedScriptsFromIntegrations(finalConfig.integrations);
-
-  const headInlineScriptTags: Element[] = injectedScripts
-    .filter((script) => script.stage === "head-inline")
-    .map((script) => ({
-      type: "element",
-      tagName: "script",
-      properties: {},
-      children: [{ type: "text", value: script.content }],
-    }));
-
-  const getPageScripts: () => Element[] = injectedScripts.some((script) => script.stage === "page")
-    ? () => [
-        {
-          type: "element",
-          tagName: "script",
-          properties: {
-            type: "module",
-            src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@id/astro:scripts/page.js`,
-          },
-          children: [],
-        },
-      ]
-    : () => [];
 
   return {
     viteMiddleware: viteServer.middlewares,
     stop: () => viteServer.close(),
     render: async (request: MightyRenderDevRequest) => {
       try {
+        const { config, renderers, injectedScripts } = astro;
+        if (!config || !renderers || !injectedScripts) {
+          throw new Error("Astro did not run the Mighty integration hooks");
+        }
+        // A restart replaces the SSR environment and its runner, so read it on each render.
+        const ssr = viteServer.environments.ssr;
+        if (!isRunnableDevEnvironment(ssr)) throw new Error("The SSR environment is not runnable");
+        const renderModule = await ssr.runner.import(path.join(devDir, "./render-vite.ts"));
+        const renderComponent: MightyRenderFunction = renderModule.render;
+        const { headInlineScriptTags, pageScripts } = toScriptTags(await injectedScripts);
         const { component, props = {}, context = {}, partial = true, address } = request;
 
         const componentPath: `${string}.astro` = `${path.join(
-          finalConfig.srcDir.pathname,
+          config.srcDir.pathname,
           "pages",
           ...dotStringToPath(component),
         )}.astro`;
@@ -137,8 +127,12 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
             props,
             context,
             partial,
+            setup: async () => ({
+              renderers: await loadRenderers(await renderers, ssr.runner),
+              resolve: createResolve(ssr, config.root),
+            }),
           }),
-          getDevStyles(viteServer, path.relative(finalConfig.root.pathname, componentPath)).then(
+          getDevStyles(ssr, path.relative(config.root.pathname, componentPath)).then(
             (styles): Element[] =>
               styles.map((style) => ({
                 type: "element",
@@ -170,7 +164,7 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
 
         const content = injectTagsIntoHead(
           renderedComponent,
-          [...styleTags, viteClientScript, ...getPageScripts(), ...headInlineScriptTags],
+          [...styleTags, viteClientScript, ...pageScripts, ...headInlineScriptTags],
           partial,
         ).replaceAll(MIGHTY_DEV_PLACEHOLDER_ADDRESS, address);
 
@@ -179,7 +173,7 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
         const error = thrown instanceof Error ? thrown : new Error(String(thrown));
         viteServer.ssrFixStacktrace(error);
 
-        const hmr = finalConfig.vite.server?.hmr;
+        const hmr = astro.config?.vite.server?.hmr;
         const overlayEnabled = typeof hmr === "object" ? hmr.overlay !== false : hmr !== false;
 
         if (!overlayEnabled) {
@@ -215,10 +209,39 @@ type DevStyle = { id: string; content: string };
  * `virtual:astro:dev-css:<root-relative component path, `.astro` -> `@_@astro`>`, which exports
  * `css: Set<{ id, url, content }>`. We depend on that internal module ID.
  */
-async function getDevStyles(viteServer: ViteDevServer, component: string): Promise<DevStyle[]> {
-  const mod = await viteServer.ssrLoadModule(
+async function getDevStyles(ssr: RunnableDevEnvironment, component: string): Promise<DevStyle[]> {
+  const mod = await ssr.runner.import(
     `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`,
   );
   const css: Set<DevStyle> = mod.css;
   return [...css];
+}
+
+function toScriptTags(
+  injectedScripts: Awaited<ReturnType<typeof getInjectedScriptsFromIntegrations>>,
+): { headInlineScriptTags: Element[]; pageScripts: Element[] } {
+  const headInlineScriptTags: Element[] = injectedScripts
+    .filter((script) => script.stage === "head-inline")
+    .map((script) => ({
+      type: "element",
+      tagName: "script",
+      properties: {},
+      children: [{ type: "text", value: script.content }],
+    }));
+
+  const pageScripts: Element[] = injectedScripts.some((script) => script.stage === "page")
+    ? [
+        {
+          type: "element",
+          tagName: "script",
+          properties: {
+            type: "module",
+            src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@id/astro:scripts/page.js`,
+          },
+          children: [],
+        },
+      ]
+    : [];
+
+  return { headInlineScriptTags, pageScripts };
 }
