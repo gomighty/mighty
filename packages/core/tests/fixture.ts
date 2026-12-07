@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -39,22 +40,20 @@ export function getFixture(fixtureName: string): {
     "fixtures",
     ...dotStringToPath(fixtureName),
   );
+  const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
+  const outDir = path.join(instanceDir, "dist");
+  const instanceConfig: AstroInlineConfig = {
+    outDir,
+    cacheDir: path.join(instanceDir, "cache"),
+    vite: { cacheDir: path.join(instanceDir, "vite") },
+  };
 
-  const outDir = path.join(fixtureRoot, `dist-${Math.random().toString(36).substring(2, 15)}`);
+  let stopDevServer: (() => Promise<void>) | undefined;
 
   const clean = async () => {
-    await rm(outDir, {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, ".astro"), {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, "node_modules"), {
-      recursive: true,
-      force: true,
-    });
+    await stopDevServer?.();
+    stopDevServer = undefined;
+    await rm(instanceDir, { recursive: true, force: true });
   };
 
   const DEV_TEST_ADDRESS = "http://host-placeholder.test";
@@ -65,7 +64,7 @@ export function getFixture(fixtureName: string): {
     startDevServer: async (params) => {
       const {
         render: rawRender,
-        stop: stopDevServer,
+        stop,
         viteMiddleware,
       } = await dev({
         ...params,
@@ -79,9 +78,11 @@ export function getFixture(fixtureName: string): {
               },
             },
           },
-          params?.config ?? {},
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
+
+      stopDevServer = stop;
 
       return {
         render: (req) => rawRender({ ...req, address: DEV_TEST_ADDRESS }),
@@ -100,10 +101,7 @@ export function getFixture(fixtureName: string): {
             void toFetchResponse(res).then(resolve);
           });
         },
-        stop: async () => {
-          await stopDevServer();
-          await clean();
-        },
+        stop: clean,
       };
     },
     build: async (params?: MightyServerOptions) => {
@@ -111,7 +109,6 @@ export function getFixture(fixtureName: string): {
         config: mergeConfig<AstroInlineConfig>(
           {
             root: fixtureRoot,
-            outDir,
             logLevel: "warn",
             vite: {
               build: {
@@ -119,7 +116,7 @@ export function getFixture(fixtureName: string): {
               },
             },
           },
-          params?.config ?? {},
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
     },
@@ -128,10 +125,9 @@ export function getFixture(fixtureName: string): {
         config: mergeConfig<AstroInlineConfig>(
           {
             root: fixtureRoot,
-            outDir,
             logLevel: "warn",
           },
-          params?.config ?? {},
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
 

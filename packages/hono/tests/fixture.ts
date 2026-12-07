@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -6,6 +7,7 @@ import type { MightyServerOptions } from "@gomighty/core/types";
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { Hono } from "hono";
+import type { ViteDevServer } from "vite";
 
 import { devMiddleware } from "@/dev";
 import { startMiddleware } from "@/start";
@@ -33,24 +35,15 @@ export function getFixture(fixtureName: string): {
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
-
-  const outDir = path.join(fixtureRoot, `dist-${Math.random().toString(36).substring(2, 15)}`);
-
-  const clean = async (): Promise<void> => {
-    await rm(outDir, { recursive: true, force: true });
-    await rm(path.join(fixtureRoot, "dist"), {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, ".astro"), {
-      recursive: true,
-      force: true,
-    });
-    await rm(path.join(fixtureRoot, "node_modules"), {
-      recursive: true,
-      force: true,
-    });
+  const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
+  const outDir = path.join(instanceDir, "dist");
+  const instanceConfig: AstroInlineConfig = {
+    outDir,
+    cacheDir: path.join(instanceDir, "cache"),
+    vite: { cacheDir: path.join(instanceDir, "vite") },
   };
+
+  const clean = () => rm(instanceDir, { recursive: true, force: true });
 
   return {
     fixtureRoot,
@@ -60,7 +53,6 @@ export function getFixture(fixtureName: string): {
         config: mergeConfig<AstroInlineConfig>(
           {
             root: fixtureRoot,
-            outDir,
             logLevel: "warn",
             vite: {
               build: {
@@ -70,15 +62,15 @@ export function getFixture(fixtureName: string): {
               },
             },
           },
-          params?.config ?? {},
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
     },
     createStartApp: (params) => {
       const middleware = startMiddleware({
         config: mergeConfig<AstroInlineConfig>(
-          { root: fixtureRoot, outDir, logLevel: "warn" },
-          params?.config ?? {},
+          { root: fixtureRoot, logLevel: "warn" },
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
       const app = new Hono<AppEnv>();
@@ -86,6 +78,7 @@ export function getFixture(fixtureName: string): {
       return { app, middleware };
     },
     createDevApp: (params) => {
+      let viteServer: ViteDevServer | undefined;
       const middleware = devMiddleware({
         ...params,
         config: mergeConfig<AstroInlineConfig>(
@@ -97,13 +90,30 @@ export function getFixture(fixtureName: string): {
                 ws: false,
               },
             },
+            integrations: [
+              {
+                name: "capture-vite-server",
+                hooks: {
+                  "astro:server:setup": ({ server }) => {
+                    viteServer ??= server;
+                  },
+                },
+              },
+            ],
           },
-          params?.config ?? {},
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
       const app = new Hono<AppEnv>();
       app.use(middleware);
-      return { app, middleware, stop: clean };
+      return {
+        app,
+        middleware,
+        stop: async () => {
+          await viteServer?.close();
+          await clean();
+        },
+      };
     },
     clean,
   };

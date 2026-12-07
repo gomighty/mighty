@@ -1,16 +1,13 @@
+import path from "node:path";
+
 import * as astroParser from "astro-eslint-parser";
 import astro from "eslint-plugin-astro";
-import { defineConfig } from "eslint/config";
+import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-  {
-    ignores: [
-      "**/dist/**",
-      "**/.astro/**",
-      "packages/core/fixtures/dev/basic/src/pages/error.astro",
-    ],
-  },
+  includeIgnoreFile(path.join(import.meta.dirname, ".gitignore")),
+  globalIgnores(["packages/core/fixtures/dev/basic/src/pages/error.astro"]),
   ...astro.configs["flat/recommended"],
   {
     files: ["**/*.astro"],

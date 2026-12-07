@@ -110,8 +110,15 @@ describe("start middleware", () => {
   });
 
   describe("error cases", () => {
-    it("cannot start without building first", async () => {
+    beforeEach(() => {
       fixture = getFixture("basic");
+    });
+
+    afterEach(async () => {
+      await fixture.clean();
+    });
+
+    it("cannot start without building first", async () => {
       const startApp = fixture.createStartApp();
       const app = startApp.app.get("/", (c) => c.render({ component: "index" }));
 
