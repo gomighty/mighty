@@ -4,7 +4,6 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "@/*": ["./src/*"],
       "@tests/*": ["./tests/*"]
     },
     "outDir": "./dist"

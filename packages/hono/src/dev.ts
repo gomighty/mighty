@@ -1,4 +1,4 @@
-import { dev, type MightyServerOptions } from "@gomighty/core";
+import { dev, type MightyServerOptions, type SharedContext } from "@gomighty/core";
 import { mergeConfig } from "astro/config";
 import { createMiddleware } from "hono/factory";
 
@@ -29,14 +29,14 @@ export function devMiddleware(options?: MightyServerOptions): MightyMiddlewareHa
     }
 
     const address = new URL(MIGHTY_DEV_ROOT, new URL(c.req.url).origin).toString();
-    const sharedData: Record<string, unknown> = {};
+    const sharedData: Partial<SharedContext> = {};
 
     c.setRenderer(async (req) => {
       const response = await render({ ...req, context: sharedData, address });
       return c.html(response.content, response.status);
     });
 
-    c.set("share", (dataToShare: Record<string, unknown>) => {
+    c.set("share", (dataToShare: Partial<SharedContext>) => {
       Object.assign(sharedData, dataToShare);
     });
 

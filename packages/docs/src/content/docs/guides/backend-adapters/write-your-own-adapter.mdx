@@ -171,7 +171,16 @@ To do so, you can use Mighty's `getContext` helper function:
 import { getContext } from "@gomighty/core";
 
 export function getBackendVersion() {
-  const context = getContext<{ backendVersion: string }>();
-  return context.backendVersion;
+  return getContext().backendVersion;
+}
+```
+
+`getContext` returns the `SharedContext` interface. Declare its shape by augmenting it:
+
+```ts
+declare module "@gomighty/core" {
+  interface SharedContext {
+    backendVersion: string;
+  }
 }
 ```

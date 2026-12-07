@@ -1,6 +1,5 @@
-import type { MightyContext } from "@gomighty/core";
-import { getContext } from "@gomighty/core/context";
+import { getContext, type SharedContext } from "@gomighty/core/context";
 
-export function shared<T extends MightyContext = MightyContext>(): T {
-  return getContext<T>();
+export function shared(): SharedContext {
+  return getContext();
 }

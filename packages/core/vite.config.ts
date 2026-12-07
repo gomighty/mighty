@@ -16,15 +16,11 @@ export default defineConfig({
     platform: "node",
     dts: true,
     clean: true,
-    copy: [
-      { from: "src/build/server-entrypoint.mjs", to: "dist/build" },
-      { from: "src/dev/render-vite.ts", to: "dist/dev" },
-    ],
+    copy: [{ from: "src/build/server-entrypoint.mjs", to: "dist/build" }],
   },
   test: {
     include: ["tests/**/*.test.ts"],
     alias: {
-      "@/": `${path.resolve(import.meta.dirname, "src")}/`,
       "@tests/": `${path.resolve(import.meta.dirname, "tests")}/`,
     },
     testTimeout: 30000,

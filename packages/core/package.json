@@ -20,13 +20,34 @@
     "url": "git+https://github.com/gomighty/mighty.git"
   },
   "type": "module",
+  "imports": {
+    "#/*": "./src/*.ts"
+  },
   "exports": {
-    ".": "./dist/index.mjs",
-    "./context": "./dist/context/index.mjs",
-    "./dev": "./dist/dev/index.mjs",
-    "./start": "./dist/start/index.mjs",
-    "./build": "./dist/build/index.mjs",
-    "./types": "./dist/types.mjs"
+    ".": {
+      "source": "./src/index.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./context": {
+      "source": "./src/context/index.ts",
+      "default": "./dist/context/index.mjs"
+    },
+    "./dev": {
+      "source": "./src/dev/index.ts",
+      "default": "./dist/dev/index.mjs"
+    },
+    "./start": {
+      "source": "./src/start/index.ts",
+      "default": "./dist/start/index.mjs"
+    },
+    "./build": {
+      "source": "./src/build/index.ts",
+      "default": "./dist/build/index.mjs"
+    },
+    "./types": {
+      "source": "./src/types.ts",
+      "default": "./dist/types.mjs"
+    }
   },
   "scripts": {
     "build": "vp pack"

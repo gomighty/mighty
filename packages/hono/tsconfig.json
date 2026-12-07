@@ -3,6 +3,7 @@
   "include": ["src/**/*.ts", "tests/**/*.ts"],
   "compilerOptions": {
     "rootDir": ".",
+    "customConditions": ["source"],
     "paths": {
       "@/*": ["./src/*"]
     },

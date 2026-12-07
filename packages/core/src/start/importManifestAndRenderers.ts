@@ -2,7 +2,7 @@ import path from "node:path";
 
 import type { AstroInlineConfig, SSRLoadedRenderer, SSRManifest } from "astro";
 
-import { getBuildPathsFromInlineConfig } from "@/utils/getBuildPathsFromInlineConfig";
+import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
 
 /**
  * Import the manifest and renderers from the Astro build.

@@ -1,3 +1,4 @@
+import type { SharedContext } from "@gomighty/core";
 import type { MiddlewareHandler } from "hono";
 
 export type MightyHonoRenderRequest = {
@@ -27,6 +28,6 @@ declare module "hono" {
 
 export type MightyMiddlewareHandler = MiddlewareHandler<{
   Variables: {
-    share: (data: Record<string, unknown>) => void;
+    share: (data: Partial<SharedContext>) => void;
   };
 }>;

@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 
-import type { MightyDevMiddleware, MightyServerOptions } from "@/types";
+import type { MightyDevMiddleware, MightyServerOptions } from "#/types";
 
 import { collectRenderers } from "./renderers";
 import { type CapturedAstro, render } from "./runtime";

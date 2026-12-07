@@ -1,4 +1,4 @@
-import { type MightyStartOptions, start } from "@gomighty/core";
+import { type MightyStartOptions, type SharedContext, start } from "@gomighty/core";
 import { mergeConfig } from "astro/config";
 import { createMiddleware } from "hono/factory";
 
@@ -13,7 +13,7 @@ export function startMiddleware(options?: MightyStartOptions): MightyMiddlewareH
 
   return createMiddleware(async (c, next) => {
     const { render } = await setupStartPromise;
-    const sharedData: Record<string, unknown> = {};
+    const sharedData: Partial<SharedContext> = {};
 
     c.setRenderer(async (req) => {
       const response = await render({ ...req, context: sharedData });
@@ -23,7 +23,7 @@ export function startMiddleware(options?: MightyStartOptions): MightyMiddlewareH
       return c.html(response.content, response.status);
     });
 
-    c.set("share", (dataToShare: Record<string, unknown>) => {
+    c.set("share", (dataToShare: Partial<SharedContext>) => {
       Object.assign(sharedData, dataToShare);
     });
 

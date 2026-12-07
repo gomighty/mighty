@@ -1,7 +1,7 @@
 import type { AstroIntegration, AstroRenderer, SSRLoadedRenderer } from "astro";
 import type { ModuleRunner } from "vite/module-runner";
 
-import { executeIntegrationsConfigSetup } from "@/utils/integrations";
+import { executeIntegrationsConfigSetup } from "#/utils/integrations";
 
 export async function loadRenderers(
   renderers: AstroRenderer[],
