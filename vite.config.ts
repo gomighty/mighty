@@ -61,6 +61,24 @@ export default defineConfig({
         files: ["packages/core/src/utils/astroDefaults.ts"],
         rules: { "typescript/no-unsafe-class-instance-assignment": "off" },
       },
+      {
+        files: ["packages/*/src/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              paths: [
+                {
+                  name: "vite",
+                  allowTypeImports: true,
+                  message:
+                    "Astro can load a different copy of Vite than Mighty, so use Vite's types only and reach Vite through the server Astro creates.",
+                },
+              ],
+            },
+          ],
+        },
+      },
     ],
   },
   test: {
