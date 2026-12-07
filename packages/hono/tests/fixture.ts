@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { cpSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -35,15 +34,16 @@ export function getFixture(fixtureName: string): {
   };
   clean: () => Promise<void>;
 } {
-  // Astro writes `.astro/`, `node_modules/` and build output into the project
-  // root, and its file watcher reacts to changes there. Each fixture instance
-  // runs in its own copy so that tests running in parallel never share a root.
-  const fixturesDir = path.join(import.meta.dirname, "..", "fixtures");
-  const fixtureRoot = path.join(fixturesDir, ".tmp", `${fixtureName}-${randomUUID()}`);
-  cpSync(path.join(fixturesDir, fixtureName), fixtureRoot, { recursive: true });
-  const outDir = path.join(fixtureRoot, "dist");
+  const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
+  const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
+  const outDir = path.join(instanceDir, "dist");
+  const instanceConfig: AstroInlineConfig = {
+    outDir,
+    cacheDir: path.join(instanceDir, "cache"),
+    vite: { cacheDir: path.join(instanceDir, "vite") },
+  };
 
-  const clean = () => rm(fixtureRoot, { recursive: true, force: true });
+  const clean = () => rm(instanceDir, { recursive: true, force: true });
 
   return {
     fixtureRoot,
@@ -53,7 +53,6 @@ export function getFixture(fixtureName: string): {
         config: mergeConfig<AstroInlineConfig>(
           {
             root: fixtureRoot,
-            outDir,
             logLevel: "warn",
             vite: {
               build: {
@@ -63,15 +62,15 @@ export function getFixture(fixtureName: string): {
               },
             },
           },
-          params?.config ?? {},
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
     },
     createStartApp: (params) => {
       const middleware = startMiddleware({
         config: mergeConfig<AstroInlineConfig>(
-          { root: fixtureRoot, outDir, logLevel: "warn" },
-          params?.config ?? {},
+          { root: fixtureRoot, logLevel: "warn" },
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
       const app = new Hono<AppEnv>();
@@ -102,7 +101,7 @@ export function getFixture(fixtureName: string): {
               },
             ],
           },
-          params?.config ?? {},
+          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),
       });
       const app = new Hono<AppEnv>();
