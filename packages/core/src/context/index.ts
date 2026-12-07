@@ -17,6 +17,8 @@ export class MightyContextError extends Error {
  *     user: { id: number; name: string } | null;
  *   }
  * }
+ *
+ * export {};
  */
 export interface SharedContext {}
 
