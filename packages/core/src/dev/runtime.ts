@@ -36,7 +36,6 @@ export async function render(
     if (!config || !renderers || !injectedScripts) {
       throw new Error("Astro did not run the Mighty integration hooks");
     }
-    // A restart replaces the SSR environment and its runner, so read it on each render.
     const ssr = viteServer.environments.ssr;
     if (!isRunnableDevEnvironment(ssr)) throw new Error("The SSR environment is not runnable");
     const renderModule = await ssr.runner.import(path.join(devDir, "./render-vite.ts"));
