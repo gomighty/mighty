@@ -105,6 +105,7 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
         if (!isRunnableDevEnvironment(ssr)) throw new Error("The SSR environment is not runnable");
         const renderModule = await ssr.runner.import(path.join(devDir, "./render-vite.ts"));
         const renderComponent: MightyRenderFunction = renderModule.render;
+        const loadedRenderers = await loadRenderers(await renderers, ssr.runner);
         const { headInlineScriptTags, pageScripts } = toScriptTags(await injectedScripts);
         const { component, props = {}, context = {}, partial = true, address } = request;
 
@@ -127,10 +128,8 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
             props,
             context,
             partial,
-            setup: async () => ({
-              renderers: await loadRenderers(await renderers, ssr.runner),
-              resolve: createResolve(ssr, config.root),
-            }),
+            renderers: loadedRenderers,
+            resolve: createResolve(ssr, config.root),
           }),
           getDevStyles(ssr, path.relative(config.root.pathname, componentPath)).then(
             (styles): Element[] =>

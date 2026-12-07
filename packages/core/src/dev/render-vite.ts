@@ -5,33 +5,28 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 
 import type { MightyContext } from "@/types";
 
-// Each Vite module runner loads its own instance of this module, so after a restart
-// the new runner starts with no container and builds one.
-let container: Promise<AstroContainer> | undefined;
-
-export type ContainerSetup = () => Promise<{
-  renderers: SSRLoadedRenderer[];
-  resolve: (s: string) => Promise<string>;
-}>;
-
 export async function render({
   componentPath,
   props,
   context,
   partial,
-  setup,
+  renderers,
+  resolve,
 }: {
   componentPath: `${string}.astro`;
   props: Record<string, unknown>;
   context: MightyContext;
   partial: boolean;
-  setup: ContainerSetup;
+  renderers: SSRLoadedRenderer[];
+  resolve: (s: string) => Promise<string>;
 }): Promise<string> {
-  container ??= setup().then((options) => AstroContainer.create(options));
-  const created = await container;
+  const container = await AstroContainer.create({
+    renderers,
+    resolve,
+  });
   const component: AstroComponentFactory = (await import(/* @vite-ignore */ componentPath)).default;
 
-  return runInContext(context, () => created.renderToString(component, { props, partial }));
+  return runInContext(context, () => container.renderToString(component, { props, partial }));
 }
 
 export type MightyRenderFunction = typeof render;
