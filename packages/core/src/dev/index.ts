@@ -11,7 +11,7 @@ import {
 } from "astro";
 import { mergeConfig } from "astro/config";
 import type { Element } from "hast";
-import type { DevEnvironment, RunnableDevEnvironment, ViteDevServer } from "vite";
+import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
 import type { MightyDevMiddleware, MightyRenderDevRequest, MightyServerOptions } from "@/types";
 import { dotStringToPath } from "@/utils/dotStringToPath";
@@ -102,7 +102,7 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
         }
         // A restart replaces the SSR environment and its runner, so read it on each render.
         const ssr = viteServer.environments.ssr;
-        if (!isRunnable(ssr)) throw new Error("The SSR environment is not runnable");
+        if (!isRunnableDevEnvironment(ssr)) throw new Error("The SSR environment is not runnable");
         const renderModule = await ssr.runner.import(path.join(devDir, "./render-vite.ts"));
         const renderComponent: MightyRenderFunction = renderModule.render;
         const { headInlineScriptTags, pageScripts } = toScriptTags(await injectedScripts);
@@ -200,12 +200,6 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
       }
     },
   };
-}
-
-// Not Vite's `isRunnableDevEnvironment`: its `instanceof` check fails when Astro
-// and Mighty resolve different copies of Vite.
-function isRunnable(environment: DevEnvironment): environment is RunnableDevEnvironment {
-  return "runner" in environment;
 }
 
 type DevStyle = { id: string; content: string };
