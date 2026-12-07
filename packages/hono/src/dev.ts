@@ -1,8 +1,8 @@
-import { dev, type MightyServerOptions, type SharedContext } from "@gomighty/core";
+import { dev, type MightyServerOptions } from "@gomighty/core";
 import { mergeConfig } from "astro/config";
 import { createMiddleware } from "hono/factory";
 
-import type { MightyMiddlewareHandler } from "./types";
+import type { MightyMiddlewareHandler, SharedContext } from "./types";
 import { runConnectMiddleware } from "./utils/runConnectMiddleware.ts";
 
 const MIGHTY_DEV_ROOT = "/__mighty__";

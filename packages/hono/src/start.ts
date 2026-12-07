@@ -1,8 +1,8 @@
-import { type MightyStartOptions, type SharedContext, start } from "@gomighty/core";
+import { type MightyStartOptions, start } from "@gomighty/core";
 import { mergeConfig } from "astro/config";
 import { createMiddleware } from "hono/factory";
 
-import type { MightyMiddlewareHandler } from "./types";
+import type { MightyMiddlewareHandler, SharedContext } from "./types";
 
 export function startMiddleware(options?: MightyStartOptions): MightyMiddlewareHandler {
   const mightyConfig: MightyStartOptions = {

@@ -186,11 +186,10 @@ share(app, async (c) => {
 });
 ```
 
-Declare the type of your shared properties once, in any TypeScript file in your project.
-This augments a type from `@gomighty/core`, so add `@gomighty/core` to your project's dependencies too:
+Declare the type of your shared properties once, in any TypeScript file in your project:
 
 ```ts
-declare module "@gomighty/core" {
+declare module "@gomighty/hono" {
   interface SharedContext {
     user: { id: number; name: string } | undefined;
   }

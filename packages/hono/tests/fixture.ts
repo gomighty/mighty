@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
-import type { MightyServerOptions, SharedContext } from "@gomighty/core";
+import type { MightyServerOptions } from "@gomighty/core";
 import { build } from "@gomighty/core/build";
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
@@ -11,9 +11,9 @@ import { defaultServerConditions, type ViteDevServer } from "vite";
 
 import { devMiddleware } from "@/dev";
 import { startMiddleware } from "@/start";
-import type { MightyMiddlewareHandler } from "@/types";
+import type { MightyMiddlewareHandler, SharedContext } from "@/types";
 
-declare module "@gomighty/core" {
+declare module "@/types" {
   interface SharedContext {
     user?: string;
     reqId?: string;

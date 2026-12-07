@@ -1,5 +1,8 @@
-import { getContext, type SharedContext } from "@gomighty/core/context";
+import { getContext } from "@gomighty/core/context";
+
+import type { SharedContext } from "./types";
 
 export function shared(): SharedContext {
-  return getContext();
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion
+  return getContext() as SharedContext;
 }
