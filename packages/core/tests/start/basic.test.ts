@@ -311,6 +311,13 @@ describe("start basic fixture", () => {
       "nested.index",
       "/nested/index.html",
     ],
+    ["directory format for a status code page", {}, "404.index", "/404.html"],
+    [
+      "preserve format for a status code index page",
+      { build: { format: "preserve" } },
+      "404.index",
+      "/404/index.html",
+    ],
   ] as const)(
     "redirects a prerendered page to its built file with %s",
     async (_, config, component, redirectTo) => {

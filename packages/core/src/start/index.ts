@@ -67,22 +67,17 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
   };
 }
 
-/** Mirrors Astro's `getOutputFilename` (astro/dist/core/output-filename.js). */
+const STATUS_CODE_PAGES = new Set(["/404", "/500", "/3xx"]);
+
+/** Mirrors Astro's `getOutFolder` and `getOutFile` for pages (astro/dist/core/build/common.js). */
 function getPrerenderedPageUrl(route: RouteData, manifest: SSRManifest): string {
   const pathname = route.pathname ?? "/";
-  let fileName: string;
-  if (pathname === "/") {
-    fileName = "/index.html";
-  } else if (
-    manifest.buildFormat === "file" ||
-    (manifest.buildFormat === "preserve" && !route.isIndex) ||
-    pathname === "/404" ||
-    pathname === "/500"
-  ) {
-    fileName = `${pathname}.html`;
-  } else {
-    fileName = `${pathname}/index.html`;
-  }
+  const writesIndexFile =
+    manifest.buildFormat === "directory"
+      ? !STATUS_CODE_PAGES.has(pathname)
+      : manifest.buildFormat === "preserve" && route.isIndex;
+  const fileName =
+    pathname === "/" ? "/index.html" : `${pathname}${writesIndexFile ? "/index.html" : ".html"}`;
   return `${manifest.base.replace(/\/$/, "")}${fileName}`;
 }
 
