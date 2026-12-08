@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 
+import { findDottedPageFiles, getPagesDir } from "#/render-request/pages";
 import type { MightyDevMiddleware, MightyServerOptions } from "#/types";
 
 import { collectRenderers } from "./renderers";
@@ -41,6 +42,25 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
             astro.config = config;
             astro.renderers = collectRenderers(config.integrations);
             astro.injectedScripts = getInjectedScriptsFromIntegrations(config.integrations);
+          },
+          "astro:routes:resolved": ({ routes, logger }) => {
+            astro.routes = routes.map((route) => ({
+              component: route.entrypoint,
+              type: route.type,
+              origin: route.origin,
+              params: route.params,
+              prerender: route.isPrerendered,
+            }));
+            if (!astro.config) return;
+            const dottedPageFiles = findDottedPageFiles(
+              astro.routes,
+              getPagesDir(astro.config.root, astro.config.srcDir),
+            );
+            if (dottedPageFiles.length > 0) {
+              logger.warn(
+                `These files are not pages, because dots in page names separate directories. Rename them to render them: ${dottedPageFiles.join(", ")}`,
+              );
+            }
           },
           "astro:server:setup": async ({ server }) => {
             server.listen = async () => {
