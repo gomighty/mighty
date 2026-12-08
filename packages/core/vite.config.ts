@@ -18,7 +18,6 @@ export default defineConfig({
     clean: true,
     copy: [{ from: "src/build/server-entrypoint.mjs", to: "dist/build" }],
     exports: { devExports: true },
-    publint: true,
   },
   test: {
     include: ["tests/**/*.test.ts"],
