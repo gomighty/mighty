@@ -11,6 +11,7 @@
     "astro-eslint-parser": "^3.2.0",
     "eslint": "^10.16.0",
     "eslint-plugin-astro": "^3.2.3",
+    "publint": "^0.3.25",
     "tsrs": "catalog:",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",

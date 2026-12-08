@@ -7,7 +7,7 @@ import { build } from "@gomighty/core/build";
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { Hono } from "hono";
-import { defaultServerConditions, type ViteDevServer } from "vite";
+import type { ViteDevServer } from "vite";
 
 import { devMiddleware } from "@/dev";
 import { startMiddleware } from "@/start";
@@ -48,10 +48,7 @@ export function getFixture(fixtureName: string): {
   const instanceConfig: AstroInlineConfig = {
     outDir,
     cacheDir: path.join(instanceDir, "cache"),
-    vite: {
-      cacheDir: path.join(instanceDir, "vite"),
-      ssr: { resolve: { conditions: ["source", ...defaultServerConditions] } },
-    },
+    vite: { cacheDir: path.join(instanceDir, "vite") },
   };
 
   const clean = () => rm(instanceDir, { recursive: true, force: true });
