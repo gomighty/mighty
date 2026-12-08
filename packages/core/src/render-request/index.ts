@@ -45,8 +45,9 @@ export async function handleRenderRequest<Route extends PageRoute, PrerenderedOu
   }
 
   const { container, component, headTags } = await mode.loadPage(route);
-  const renderPage = () => container.renderToString(component, { props, partial });
-  const content = await (route.prerender ? renderPage() : runInContext(context, renderPage));
+  const content = await runInContext(route.prerender ? undefined : context, () =>
+    container.renderToString(component, { props, partial }),
+  );
 
   return { status: 200, content: injectTagsIntoHead(content, headTags, partial) };
 }

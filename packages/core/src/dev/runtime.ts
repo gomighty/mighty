@@ -76,6 +76,9 @@ export async function render(
       },
     });
 
+    if (response.status === 404) {
+      return response;
+    }
     return {
       status: response.status,
       content: makeFsUrlsAbsolute(response.content).replaceAll(

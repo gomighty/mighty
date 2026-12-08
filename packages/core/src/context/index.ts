@@ -8,12 +8,14 @@ export class MightyContextError extends Error {
 
 const STORE_KEY = Symbol.for("@gomighty/core/context");
 const globalWithStore = globalThis as typeof globalThis & {
-  [STORE_KEY]?: AsyncLocalStorage<MightyContext>;
+  [STORE_KEY]?: AsyncLocalStorage<MightyContext | undefined>;
 };
-const asyncLocalStorage = (globalWithStore[STORE_KEY] ??= new AsyncLocalStorage<MightyContext>());
+const asyncLocalStorage = (globalWithStore[STORE_KEY] ??= new AsyncLocalStorage<
+  MightyContext | undefined
+>());
 
 export async function runInContext<CallbackReturnType>(
-  context: MightyContext,
+  context: MightyContext | undefined,
   callback: () => Promise<CallbackReturnType>,
 ): Promise<CallbackReturnType> {
   return asyncLocalStorage.run(context, callback);
