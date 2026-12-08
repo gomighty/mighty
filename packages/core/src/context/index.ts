@@ -6,8 +6,6 @@ export class MightyContextError extends Error {
   name = "MightyContextError";
 }
 
-// A render can load this module more than once: from Node, from Vite's SSR runner in dev,
-// and from Astro's server bundle in production. Every copy must use the same store.
 const STORE_KEY = Symbol.for("@gomighty/core/context");
 const globalWithStore = globalThis as typeof globalThis & {
   [STORE_KEY]?: AsyncLocalStorage<MightyContext>;
