@@ -3,6 +3,7 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
 
 import { runInContext } from "#/context/index";
+import { runOutsideContext } from "#/context/store";
 import type { MightyRenderRequest } from "#/types";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 
@@ -42,12 +43,23 @@ export async function handleRenderRequest<Route extends PageRoute, PrerenderedOu
     if (mode.onPrerenderedPage !== "renderWithoutContext") {
       return mode.onPrerenderedPage(route);
     }
+    return runOutsideContext(() =>
+      renderPage(mode.loadPage(route), props, partial, (render) => render()),
+    );
   }
 
-  const { container, component, headTags } = await mode.loadPage(route);
-  const content = await runInContext(route.prerender ? undefined : context, () =>
-    container.renderToString(component, { props, partial }),
+  return renderPage(mode.loadPage(route), props, partial, (render) =>
+    runInContext(context, render),
   );
+}
 
+async function renderPage(
+  loadingPage: Promise<LoadedPage>,
+  props: Record<string, unknown>,
+  partial: boolean,
+  wrapRender: (render: () => Promise<string>) => Promise<string>,
+): Promise<{ status: 200; content: string }> {
+  const { container, component, headTags } = await loadingPage;
+  const content = await wrapRender(() => container.renderToString(component, { props, partial }));
   return { status: 200, content: injectTagsIntoHead(content, headTags, partial) };
 }

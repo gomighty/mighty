@@ -1,21 +1,13 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-
 import type { MightyContext } from "#/types";
+
+import { asyncLocalStorage } from "./store";
 
 export class MightyContextError extends Error {
   name = "MightyContextError";
 }
 
-const STORE_KEY = Symbol.for("@gomighty/core/context");
-const globalWithStore = globalThis as typeof globalThis & {
-  [STORE_KEY]?: AsyncLocalStorage<MightyContext | undefined>;
-};
-const asyncLocalStorage = (globalWithStore[STORE_KEY] ??= new AsyncLocalStorage<
-  MightyContext | undefined
->());
-
 export async function runInContext<CallbackReturnType>(
-  context: MightyContext | undefined,
+  context: MightyContext,
   callback: () => Promise<CallbackReturnType>,
 ): Promise<CallbackReturnType> {
   return asyncLocalStorage.run(context, callback);

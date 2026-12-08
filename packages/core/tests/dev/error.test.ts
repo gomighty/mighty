@@ -1,6 +1,8 @@
 import { getFixture } from "@tests/fixture";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { runInContext } from "#/context/index";
+
 describe("dev error fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
@@ -60,5 +62,15 @@ describe("dev error fixture", () => {
     } finally {
       await prerenderedFixture.clean();
     }
+  });
+
+  it("loads a prerendered page outside the caller's Shared context", async () => {
+    const { render } = await fixture.startDevServer({
+      config: { logLevel: "silent", vite: { server: { hmr: { overlay: false } } } },
+    });
+
+    await expect(
+      runInContext({ user: 1 }, () => render({ component: "prerenderedContextOnImport" })),
+    ).rejects.toMatchObject({ name: "MightyContextError" });
   });
 });
