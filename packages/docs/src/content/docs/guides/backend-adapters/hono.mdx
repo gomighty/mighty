@@ -186,13 +186,25 @@ share(app, async (c) => {
 });
 ```
 
+Declare the type of your shared properties once, in any TypeScript file in your project:
+
+```ts
+declare module "@gomighty/hono" {
+  interface SharedContext {
+    user: { id: number; name: string } | undefined;
+  }
+}
+
+export {};
+```
+
 You can use shared properties in your Astro component by using the `shared` function:
 
 ```astro
 ---
 import { shared } from "@gomighty/hono";
 
-const { user } = shared<{ user: { id: number; name: string } | undefined }>();
+const { user } = shared();
 ---
 
 {user ? `Welcome back, ${user.name}!` : "Please log in!"}

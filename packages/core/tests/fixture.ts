@@ -6,11 +6,11 @@ import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { toFetchResponse, toReqRes } from "fetch-to-node";
 
-import { build } from "@/build";
-import { dev } from "@/dev";
-import { start } from "@/start";
-import type { MightyRenderRequest, MightyServerOptions } from "@/types";
-import { dotStringToPath } from "@/utils/dotStringToPath";
+import { build } from "#/build/index";
+import { dev } from "#/dev/index";
+import { start } from "#/start/index";
+import type { MightyRenderRequest, MightyServerOptions } from "#/types";
+import { dotStringToPath } from "#/utils/dotStringToPath";
 
 export type DevRenderFunction = (
   req: MightyRenderRequest,
@@ -110,11 +110,6 @@ export function getFixture(fixtureName: string): {
           {
             root: fixtureRoot,
             logLevel: "warn",
-            vite: {
-              build: {
-                rolldownOptions: { external: ["@/context"] },
-              },
-            },
           },
           mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),

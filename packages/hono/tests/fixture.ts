@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
+import type { MightyServerOptions } from "@gomighty/core";
 import { build } from "@gomighty/core/build";
-import type { MightyServerOptions } from "@gomighty/core/types";
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 import { Hono } from "hono";
@@ -11,11 +11,19 @@ import type { ViteDevServer } from "vite";
 
 import { devMiddleware } from "@/dev";
 import { startMiddleware } from "@/start";
-import type { MightyMiddlewareHandler } from "@/types";
+import type { MightyMiddlewareHandler, SharedContext } from "@/types";
+
+declare module "@/types" {
+  interface SharedContext {
+    user?: string;
+    reqId?: string;
+    theme?: string;
+  }
+}
 
 type AppEnv = {
   Variables: {
-    share: (data: Record<string, unknown>) => void;
+    share: (data: Partial<SharedContext>) => void;
   };
 };
 
@@ -54,13 +62,6 @@ export function getFixture(fixtureName: string): {
           {
             root: fixtureRoot,
             logLevel: "warn",
-            vite: {
-              build: {
-                rolldownOptions: {
-                  external: ["@gomighty/core/context"],
-                },
-              },
-            },
           },
           mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
         ),

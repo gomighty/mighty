@@ -170,8 +170,22 @@ To do so, you can use Mighty's `getContext` helper function:
 ```ts
 import { getContext } from "@gomighty/core";
 
-export function getBackendVersion() {
-  const context = getContext<{ backendVersion: string }>();
-  return context.backendVersion;
+/** Augment this interface to declare the shape of the shared context. */
+export interface SharedContext {}
+
+export function shared(): SharedContext {
+  return getContext() as SharedContext;
 }
+```
+
+Users can type the context by augmenting your adapter's interface:
+
+```ts
+declare module "@gomighty/your-adapter" {
+  interface SharedContext {
+    backendVersion: string;
+  }
+}
+
+export {};
 ```

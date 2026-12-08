@@ -1,23 +1,21 @@
 import { access } from "node:fs/promises";
-import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { AstroConfig, AstroRenderer } from "astro";
+import type * as AstroContainerModule from "astro/container";
+import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
-import type { MightyDevMiddleware, MightyRenderDevRequest } from "@/types";
-import { dotStringToPath } from "@/utils/dotStringToPath";
-import { injectTagsIntoHead } from "@/utils/injectTagsIntoHead";
+import { runInContext } from "#/context/index";
+import type { MightyDevMiddleware, MightyRenderDevRequest } from "#/types";
+import { dotStringToPath } from "#/utils/dotStringToPath";
+import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 
 import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
-import type { MightyRenderFunction } from "./render-vite";
 import { loadRenderers } from "./renderers";
 import { createResolve } from "./resolve";
 import type { getInjectedScriptsFromIntegrations } from "./scripts";
-
-const require = createRequire(import.meta.url);
-const devDir = path.dirname(require.resolve("@gomighty/core/dev"));
 
 export type CapturedAstro = {
   config?: AstroConfig;
@@ -38,8 +36,6 @@ export async function render(
     }
     const astroEnv = viteServer.environments.ssr;
     if (!isRunnableDevEnvironment(astroEnv)) throw new Error("The SSR environment is not runnable");
-    const renderModule = await astroEnv.runner.import(path.join(devDir, "./render-vite.ts"));
-    const renderComponent: MightyRenderFunction = renderModule.render;
     const loadedRenderers = await loadRenderers(await renderers, astroEnv.runner);
     const { headInlineScriptTags, pageScripts } = toScriptTags(await injectedScripts);
     const { component, props = {}, context = {}, partial = true, address } = request;
@@ -57,15 +53,17 @@ export async function render(
       return { status: 404, content: `Component ${component} not found` };
     }
 
+    const { experimental_AstroContainer: AstroContainer }: typeof AstroContainerModule =
+      await astroEnv.runner.import("astro/container");
+    const container = await AstroContainer.create({
+      renderers: loadedRenderers,
+      resolve: createResolve(astroEnv, config.root),
+    });
+    const componentModule: AstroComponentFactory = (await astroEnv.runner.import(componentPath))
+      .default;
+
     const [rawRenderedComponent, styleTags] = await Promise.all([
-      renderComponent({
-        componentPath,
-        props,
-        context,
-        partial,
-        renderers: loadedRenderers,
-        resolve: createResolve(astroEnv, config.root),
-      }),
+      runInContext(context, () => container.renderToString(componentModule, { props, partial })),
       getDevStyles(astroEnv, path.relative(config.root.pathname, componentPath)).then(
         (styles): Element[] =>
           styles.map((style) => ({

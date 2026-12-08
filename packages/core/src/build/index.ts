@@ -3,7 +3,7 @@ import path from "node:path";
 import { type AstroInlineConfig, build as astroBuild } from "astro";
 import { mergeConfig } from "astro/config";
 
-import type { MightyServerOptions } from "@/types";
+import type { MightyServerOptions } from "#/types";
 
 /**
  * Builds the Astro project.

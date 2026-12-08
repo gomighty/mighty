@@ -5,11 +5,10 @@ export default defineConfig({
     tasks: {
       check: {
         command: ["vp check", "tsrs -b tsconfig.astro.json --noEmit --runExternalCode"],
-        dependsOn: ["@gomighty/core#build", "@gomighty/hono#build", "@gomighty/docs#sync"],
+        dependsOn: ["@gomighty/docs#sync"],
       },
       test: {
         command: "vp test",
-        dependsOn: ["@gomighty/core#build", "@gomighty/hono#build"],
       },
     },
   },
@@ -52,10 +51,6 @@ export default defineConfig({
         files: ["**/*.astro"],
         env: { browser: true },
         globals: { Astro: "readonly" },
-      },
-      {
-        files: ["packages/core/src/context/index.ts", "packages/hono/src/shared.ts"],
-        rules: { "typescript/no-unnecessary-type-parameters": "off" },
       },
       {
         files: ["packages/core/src/utils/astroDefaults.ts"],

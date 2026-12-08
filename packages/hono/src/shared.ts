@@ -1,6 +1,8 @@
-import type { MightyContext } from "@gomighty/core";
 import { getContext } from "@gomighty/core/context";
 
-export function shared<T extends MightyContext = MightyContext>(): T {
-  return getContext<T>();
+import type { SharedContext } from "./types";
+
+export function shared(): SharedContext {
+  // oxlint-disable-next-line typescript/no-unnecessary-type-assertion
+  return getContext() as SharedContext;
 }

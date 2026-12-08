@@ -19,6 +19,22 @@ export type MightyHonoRenderRequest = {
   partial?: boolean;
 };
 
+/**
+ * The shared context your Hono app passes to every component.
+ *
+ * Declare its shape once by augmenting this interface:
+ *
+ * @example
+ * declare module "@gomighty/hono" {
+ *   interface SharedContext {
+ *     user: { id: number; name: string } | null;
+ *   }
+ * }
+ *
+ * export {};
+ */
+export interface SharedContext {}
+
 declare module "hono" {
   interface ContextRenderer {
     (req: MightyHonoRenderRequest): Promise<Response>;
@@ -27,6 +43,6 @@ declare module "hono" {
 
 export type MightyMiddlewareHandler = MiddlewareHandler<{
   Variables: {
-    share: (data: Record<string, unknown>) => void;
+    share: (data: Partial<SharedContext>) => void;
   };
 }>;

@@ -1,12 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import type { MightyContext } from "@/types";
+import type { MightyContext } from "#/types";
 
 export class MightyContextError extends Error {
   name = "MightyContextError";
 }
 
-const asyncLocalStorage = new AsyncLocalStorage<MightyContext>();
+const STORE_KEY = Symbol.for("@gomighty/core/context");
+const globalWithStore = globalThis as typeof globalThis & {
+  [STORE_KEY]?: AsyncLocalStorage<MightyContext>;
+};
+const asyncLocalStorage = (globalWithStore[STORE_KEY] ??= new AsyncLocalStorage<MightyContext>());
 
 export async function runInContext<CallbackReturnType>(
   context: MightyContext,
@@ -16,15 +20,14 @@ export async function runInContext<CallbackReturnType>(
 }
 
 /**
- * Gets the Mighty context for the current request.
+ * Gets the shared context for the current request.
  */
-export function getContext<T extends MightyContext = MightyContext>(): T {
+export function getContext(): MightyContext {
   const store = asyncLocalStorage.getStore();
   if (!store) {
     throw new MightyContextError(
       "No context found. Are you trying to access the context in a prerendered page?",
     );
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  return store as T;
+  return store;
 }

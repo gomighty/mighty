@@ -4,16 +4,16 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
 
-import { runInContext } from "@/context";
+import { runInContext } from "#/context/index";
 import type {
   MightyRenderRequest,
   MightyServerOptions,
   MightyStartMiddleware,
   MightyStartOptions,
-} from "@/types";
-import { dotStringToPath } from "@/utils/dotStringToPath";
-import { getBuildPathsFromInlineConfig } from "@/utils/getBuildPathsFromInlineConfig";
-import { injectTagsIntoHead } from "@/utils/injectTagsIntoHead";
+} from "#/types";
+import { dotStringToPath } from "#/utils/dotStringToPath";
+import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
+import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
 
