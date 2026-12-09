@@ -5,7 +5,8 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
 
-import { handleRenderRequest } from "#/render-request/index";
+import { runInContext } from "#/context/index";
+import { indexPages, resolveRenderRequest } from "#/render-request/index";
 import type {
   MightyRenderRequest,
   MightyServerOptions,
@@ -13,6 +14,7 @@ import type {
   MightyStartOptions,
 } from "#/types";
 import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
+import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
 
@@ -38,32 +40,42 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
     },
   });
 
-  const routes = manifest.routes.map((routeInfo) => ({ ...routeInfo.routeData, routeInfo }));
+  const pages = indexPages(
+    manifest.routes.map((routeInfo) => ({ ...routeInfo.routeData, routeInfo })),
+    manifest.rootDir,
+    manifest.srcDir,
+  );
 
   return {
-    render: (request: MightyRenderRequest) =>
-      handleRenderRequest(request, {
-        root: manifest.rootDir,
-        srcDir: manifest.srcDir,
-        routes,
-        onPrerenderedPage: (route) => ({
-          redirectTo: getPrerenderedPageUrl(route, manifest),
-        }),
-        loadPage: async ({ component, routeInfo }) => {
-          const entryModule =
-            manifest.entryModules[
-              `\u0000virtual:astro:page:${component.replace(/\.astro$/, "@_@astro")}`
-            ];
-          if (!entryModule) {
-            throw new Error(`The build has no entry module for ${component}`);
-          }
-          const page: AstroComponentFactory = await import(
-            path.join(buildServerPath, entryModule)
-          ).then((module) => module.page().default);
+    render: async (request: MightyRenderRequest) => {
+      const resolved = resolveRenderRequest(request, pages);
+      if (resolved.kind === "notFound") {
+        return resolved.response;
+      }
+      if (resolved.kind === "prerendered") {
+        return { redirectTo: getPrerenderedPageUrl(resolved.route, manifest) };
+      }
 
-          return { container, component: page, headTags: routeInfo.styles.map(toStyleTag) };
-        },
-      }),
+      const { route, props, context, partial } = resolved;
+      const entryModule =
+        manifest.entryModules[
+          `\u0000virtual:astro:page:${route.component.replace(/\.astro$/, "@_@astro")}`
+        ];
+      if (!entryModule) {
+        throw new Error(`The build has no entry module for ${route.component}`);
+      }
+      const page: AstroComponentFactory = await import(
+        path.join(buildServerPath, entryModule)
+      ).then((module) => module.page().default);
+
+      const content = await runInContext(context, () =>
+        container.renderToString(page, { props, partial }),
+      );
+      return {
+        status: 200,
+        content: injectTagsIntoHead(content, route.routeInfo.styles.map(toStyleTag), partial),
+      };
+    },
   };
 }
 

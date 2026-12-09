@@ -5,34 +5,35 @@ import type { RouteData } from "astro";
 
 export type PageRoute = Pick<RouteData, "component" | "type" | "origin" | "params" | "prerender">;
 
-/** Returns the pages directory relative to the project root, in the form Astro uses in `RouteData.component`. */
-export function getPagesDir(root: URL, srcDir: URL): string {
-  return path
+export type PageIndex<Route extends PageRoute> = {
+  find: (pageName: string) => Route | undefined;
+  /** Page files whose own name contains a dot, which no Page name can reach. */
+  dottedFiles: string[];
+};
+
+export function indexPages<Route extends PageRoute>(
+  routes: readonly Route[],
+  root: URL,
+  srcDir: URL,
+): PageIndex<Route> {
+  const pagesDir = path
     .relative(fileURLToPath(root), fileURLToPath(new URL("pages/", srcDir)))
     .split(path.sep)
     .join("/");
-}
 
-export function findPage<Route extends PageRoute>(
-  routes: readonly Route[],
-  pagesDir: string,
-  pageName: string,
-): Route | undefined {
-  return routes.find((route) => getPageName(route, pagesDir) === pageName);
-}
-
-export function getPageName(route: PageRoute, pagesDir: string): string | undefined {
-  const segments = getAstroPageSegments(route, pagesDir);
-  if (!segments || route.params.length > 0 || segments.at(-1)?.includes(".")) {
-    return undefined;
+  const pages = new Map<string, Route>();
+  const dottedFiles: string[] = [];
+  for (const route of routes) {
+    const segments = getAstroPageSegments(route, pagesDir);
+    if (!segments) continue;
+    if (segments.at(-1)?.includes(".")) {
+      dottedFiles.push(route.component);
+    } else if (route.params.length === 0 && !pages.has(segments.join("."))) {
+      pages.set(segments.join("."), route);
+    }
   }
-  return segments.join(".");
-}
 
-export function findDottedPageFiles(routes: readonly PageRoute[], pagesDir: string): string[] {
-  return routes
-    .filter((route) => getAstroPageSegments(route, pagesDir)?.at(-1)?.includes("."))
-    .map((route) => route.component);
+  return { find: (pageName) => pages.get(pageName), dottedFiles };
 }
 
 function getAstroPageSegments(route: PageRoute, pagesDir: string): string[] | undefined {

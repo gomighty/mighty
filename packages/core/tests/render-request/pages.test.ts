@@ -1,31 +1,37 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { findDottedPageFiles, findPage, getPagesDir, type PageRoute } from "#/render-request/pages";
+import { indexPages, type PageRoute } from "#/render-request/index";
 
 function route(component: string, overrides: Partial<PageRoute> = {}): PageRoute {
   return { component, type: "page", origin: "project", params: [], prerender: false, ...overrides };
 }
 
-describe("findPage", () => {
-  const pagesDir = "src/pages";
+const root = new URL("file:///project/");
+const srcDir = new URL("file:///project/src/");
 
+describe("indexPages", () => {
   it.each([
     ["index", "src/pages/index.astro"],
     ["posts", "src/pages/posts.astro"],
     ["posts.index", "src/pages/posts/index.astro"],
     ["posts.drafts.edit", "src/pages/posts/drafts/edit.astro"],
-  ])("matches %s to %s", (pageName, component) => {
-    const routes = [
-      route("src/pages/index.astro"),
-      route("src/pages/posts.astro"),
-      route("src/pages/posts/index.astro"),
-      route("src/pages/posts/drafts/edit.astro"),
-    ];
-    expect(findPage(routes, pagesDir, pageName)?.component).toBe(component);
+  ])("finds %s at %s", (pageName, component) => {
+    const pages = indexPages(
+      [
+        route("src/pages/index.astro"),
+        route("src/pages/posts.astro"),
+        route("src/pages/posts/index.astro"),
+        route("src/pages/posts/drafts/edit.astro"),
+      ],
+      root,
+      srcDir,
+    );
+    expect(pages.find(pageName)?.component).toBe(component);
   });
 
   it("does not match a directory name to its index page", () => {
-    expect(findPage([route("src/pages/posts/index.astro")], pagesDir, "posts")).toBeUndefined();
+    const pages = indexPages([route("src/pages/posts/index.astro")], root, srcDir);
+    expect(pages.find("posts")).toBeUndefined();
   });
 
   it.each([
@@ -38,32 +44,26 @@ describe("findPage", () => {
     ["a file with a dot in its name", route("src/pages/a.b.astro"), "a.b"],
     ["a route outside the pages directory", route("src/other/page.astro"), "page"],
   ])("ignores %s", (_, pageRoute, pageName) => {
-    expect(findPage([pageRoute], pagesDir, pageName)).toBeUndefined();
+    expect(indexPages([pageRoute], root, srcDir).find(pageName)).toBeUndefined();
   });
 
-  it("uses the given pages directory", () => {
+  it("uses the pages directory inside srcDir", () => {
     const routes = [route("app/pages/index.astro")];
-    expect(findPage(routes, "app/pages", "index")).toBe(routes[0]);
-    expect(findPage(routes, "src/pages", "index")).toBeUndefined();
+    expect(indexPages(routes, root, new URL("file:///project/app/")).find("index")).toBe(routes[0]);
+    expect(indexPages(routes, root, srcDir).find("index")).toBeUndefined();
   });
-});
 
-describe("findDottedPageFiles", () => {
   it("lists project .astro pages whose own file name contains a dot", () => {
-    const routes = [
-      route("src/pages/a.b.astro"),
-      route("src/pages/dir.with.dots/page.astro"),
-      route("src/pages/c.d.md"),
-      route("src/pages/index.astro"),
-    ];
-    expect(findDottedPageFiles(routes, "src/pages")).toEqual(["src/pages/a.b.astro"]);
-  });
-});
-
-describe("getPagesDir", () => {
-  it("returns the pages directory relative to the root", () => {
-    expect(getPagesDir(new URL("file:///project/"), new URL("file:///project/app/"))).toBe(
-      "app/pages",
+    const pages = indexPages(
+      [
+        route("src/pages/a.b.astro"),
+        route("src/pages/dir.with.dots/page.astro"),
+        route("src/pages/c.d.md"),
+        route("src/pages/index.astro"),
+      ],
+      root,
+      srcDir,
     );
+    expect(pages.dottedFiles).toEqual(["src/pages/a.b.astro"]);
   });
 });

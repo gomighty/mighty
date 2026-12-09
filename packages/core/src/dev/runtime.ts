@@ -5,9 +5,11 @@ import type * as AstroContainerModule from "astro/container";
 import type { Element } from "hast";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
-import { handleRenderRequest } from "#/render-request/index";
-import type { PageRoute } from "#/render-request/pages";
+import { runInContext } from "#/context/index";
+import { runOutsideContext } from "#/context/store";
+import { type PageIndex, type PageRoute, resolveRenderRequest } from "#/render-request/index";
 import type { MightyDevMiddleware, MightyRenderDevRequest } from "#/types";
+import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 
 import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
 import { loadRenderers } from "./renderers";
@@ -19,7 +21,7 @@ export type CapturedAstro = {
   server?: ViteDevServer;
   renderers?: Promise<AstroRenderer[]>;
   injectedScripts?: ReturnType<typeof getInjectedScriptsFromIntegrations>;
-  routes?: PageRoute[];
+  pages?: PageIndex<PageRoute>;
 };
 
 export async function render(
@@ -28,60 +30,69 @@ export async function render(
   request: MightyRenderDevRequest,
 ): ReturnType<MightyDevMiddleware["render"]> {
   try {
-    const { config, renderers, injectedScripts, routes } = astro;
-    if (!config || !renderers || !injectedScripts || !routes) {
+    const { config, renderers, injectedScripts, pages } = astro;
+    if (!config || !renderers || !injectedScripts || !pages) {
       throw new Error("Astro did not run the Mighty integration hooks");
     }
     const astroEnv = viteServer.environments.ssr;
     if (!isRunnableDevEnvironment(astroEnv)) throw new Error("The SSR environment is not runnable");
 
-    const response = await handleRenderRequest(request, {
-      root: config.root,
-      srcDir: config.srcDir,
-      routes,
-      onPrerenderedPage: "renderWithoutContext",
-      loadPage: async (route) => {
-        const [loadedRenderers, { headInlineScriptTags, pageScripts }, astroContainerModule] =
-          await Promise.all([
-            renderers.then((astroRenderers) => loadRenderers(astroRenderers, astroEnv.runner)),
-            injectedScripts.then(toScriptTags),
-            astroEnv.runner.import<typeof AstroContainerModule>("astro/container"),
-          ]);
-        const [container, component, styleTags] = await Promise.all([
-          astroContainerModule.experimental_AstroContainer.create({
-            renderers: loadedRenderers,
-            resolve: createResolve(astroEnv, config.root),
-          }),
-          astroEnv.runner
-            .import(fileURLToPath(new URL(route.component, config.root)))
-            .then((module) => module.default),
-          getDevStyles(astroEnv, route.component).then((styles) => styles.map(toStyleTag)),
-        ]);
-
-        const viteClientScript: Element = {
-          type: "element",
-          tagName: "script",
-          properties: {
-            type: "module",
-            src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@vite/client`,
-          },
-          children: [],
-        };
-
-        return {
-          container,
-          component,
-          headTags: [...styleTags, viteClientScript, ...pageScripts, ...headInlineScriptTags],
-        };
-      },
-    });
-
-    if (response.status === 404) {
-      return response;
+    const resolved = resolveRenderRequest(request, pages);
+    if (resolved.kind === "notFound") {
+      return resolved.response;
     }
+
+    const loadPage = async (route: PageRoute) => {
+      const [loadedRenderers, { headInlineScriptTags, pageScripts }, astroContainerModule] =
+        await Promise.all([
+          renderers.then((astroRenderers) => loadRenderers(astroRenderers, astroEnv.runner)),
+          injectedScripts.then(toScriptTags),
+          astroEnv.runner.import<typeof AstroContainerModule>("astro/container"),
+        ]);
+      const [container, component, styleTags] = await Promise.all([
+        astroContainerModule.experimental_AstroContainer.create({
+          renderers: loadedRenderers,
+          resolve: createResolve(astroEnv, config.root),
+        }),
+        astroEnv.runner
+          .import(fileURLToPath(new URL(route.component, config.root)))
+          .then((module) => module.default),
+        getDevStyles(astroEnv, route.component).then((styles) => styles.map(toStyleTag)),
+      ]);
+
+      const viteClientScript: Element = {
+        type: "element",
+        tagName: "script",
+        properties: {
+          type: "module",
+          src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@vite/client`,
+        },
+        children: [],
+      };
+      const headTags = [...styleTags, viteClientScript, ...pageScripts, ...headInlineScriptTags];
+
+      return async (props: Record<string, unknown>, partial: boolean) =>
+        injectTagsIntoHead(
+          await container.renderToString(component, { props, partial }),
+          headTags,
+          partial,
+        );
+    };
+
+    // Dev renders Prerendered pages on demand, without the caller's Shared context, as the build would.
+    const content =
+      resolved.kind === "prerendered"
+        ? await runOutsideContext(async () => {
+            const renderPage = await loadPage(resolved.route);
+            return renderPage({}, resolved.partial);
+          })
+        : await loadPage(resolved.route).then((renderPage) =>
+            runInContext(resolved.context, () => renderPage(resolved.props, resolved.partial)),
+          );
+
     return {
-      status: response.status,
-      content: makeFsUrlsAbsolute(response.content).replaceAll(
+      status: 200,
+      content: makeFsUrlsAbsolute(content).replaceAll(
         MIGHTY_DEV_PLACEHOLDER_ADDRESS,
         request.address,
       ),
