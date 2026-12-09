@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { RouteData, SSRManifest } from "astro";
+import type { SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
@@ -15,6 +15,7 @@ import type {
 } from "#/types";
 import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
+import { PRERENDERED_PAGES_MODULE } from "#/utils/prerenderedPages";
 
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
 
@@ -40,6 +41,10 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
     },
   });
 
+  const prerenderedPages: Record<string, string> = await import(
+    path.join(buildServerPath, PRERENDERED_PAGES_MODULE)
+  ).then((module) => module.default);
+
   const pages = indexPages(
     manifest.routes.map((routeInfo) => ({ ...routeInfo.routeData, routeInfo })),
     manifest.rootDir,
@@ -53,7 +58,11 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
         return resolved.response;
       }
       if (resolved.kind === "prerendered") {
-        return { redirectTo: getPrerenderedPageUrl(resolved.route, manifest) };
+        const outputFile = prerenderedPages[resolved.route.route];
+        if (!outputFile) {
+          throw new Error(`The build has no output file for ${resolved.route.component}`);
+        }
+        return { redirectTo: `${manifest.base.replace(/\/$/, "")}/${outputFile}` };
       }
 
       const { route, props, context, partial } = resolved;
@@ -77,20 +86,6 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
       };
     },
   };
-}
-
-const STATUS_CODE_PAGES = new Set(["/404", "/500", "/3xx"]);
-
-/** Mirrors Astro's `getOutFolder` and `getOutFile` for pages (astro/dist/core/build/common.js). */
-function getPrerenderedPageUrl(route: RouteData, manifest: SSRManifest): string {
-  const pathname = route.pathname ?? "/";
-  const writesIndexFile =
-    manifest.buildFormat === "directory"
-      ? !STATUS_CODE_PAGES.has(pathname)
-      : manifest.buildFormat === "preserve" && route.isIndex;
-  const fileName =
-    pathname === "/" ? "/index.html" : `${pathname}${writesIndexFile ? "/index.html" : ".html"}`;
-  return `${manifest.base.replace(/\/$/, "")}${fileName}`;
 }
 
 function toStyleTag(style: RouteInfo["styles"][number]): Element {

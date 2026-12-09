@@ -21,7 +21,7 @@ export function resolveRenderRequest<Route extends PageRoute>(
 ): ResolvedRenderRequest<Route> {
   const { component: pageName, props = {}, context = {}, partial = true } = request;
 
-  const route = pages.find(pageName);
+  const route = pages.byName.get(pageName);
   if (!route) {
     return { kind: "notFound", response: { status: 404, content: `Page ${pageName} not found` } };
   }

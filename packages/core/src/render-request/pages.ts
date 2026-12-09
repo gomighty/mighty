@@ -6,9 +6,9 @@ import type { RouteData } from "astro";
 export type PageRoute = Pick<RouteData, "component" | "type" | "origin" | "params" | "prerender">;
 
 export type PageIndex<Route extends PageRoute> = {
-  find: (pageName: string) => Route | undefined;
-  /** Page files whose own name contains a dot, which no Page name can reach. */
-  dottedFiles: string[];
+  byName: ReadonlyMap<string, Route>;
+  /** Page files whose own name contains a dot, which no Page name can reach. Dev warns about them. */
+  dottedFiles: readonly string[];
 };
 
 export function indexPages<Route extends PageRoute>(
@@ -33,7 +33,7 @@ export function indexPages<Route extends PageRoute>(
     }
   }
 
-  return { find: (pageName) => pages.get(pageName), dottedFiles };
+  return { byName: pages, dottedFiles };
 }
 
 function getAstroPageSegments(route: PageRoute, pagesDir: string): string[] | undefined {
