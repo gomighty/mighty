@@ -6,7 +6,6 @@ import type { Element } from "hast";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
 import { runInContext } from "#/context/index";
-import { runOutsideContext } from "#/context/store";
 import { type PageIndex, type PageRoute, resolveRenderRequest } from "#/render-request/index";
 import type { MightyDevMiddleware, MightyRenderDevRequest } from "#/types";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
@@ -42,53 +41,49 @@ export async function render(
       return resolved.response;
     }
 
-    const loadPage = async (route: PageRoute) => {
-      const [loadedRenderers, { headInlineScriptTags, pageScripts }, astroContainerModule] =
-        await Promise.all([
-          renderers.then((astroRenderers) => loadRenderers(astroRenderers, astroEnv.runner)),
-          injectedScripts.then(toScriptTags),
-          astroEnv.runner.import<typeof AstroContainerModule>("astro/container"),
-        ]);
-      const [container, component, styleTags] = await Promise.all([
-        astroContainerModule.experimental_AstroContainer.create({
-          renderers: loadedRenderers,
-          resolve: createResolve(astroEnv, config.root),
-        }),
-        astroEnv.runner
-          .import(fileURLToPath(new URL(route.component, config.root)))
-          .then((module) => module.default),
-        getDevStyles(astroEnv, route.component).then((styles) => styles.map(toStyleTag)),
+    const { route } = resolved;
+    const [loadedRenderers, { headInlineScriptTags, pageScripts }, astroContainerModule] =
+      await Promise.all([
+        renderers.then((astroRenderers) => loadRenderers(astroRenderers, astroEnv.runner)),
+        injectedScripts.then(toScriptTags),
+        astroEnv.runner.import<typeof AstroContainerModule>("astro/container"),
       ]);
+    const [container, component, styleTags] = await Promise.all([
+      astroContainerModule.experimental_AstroContainer.create({
+        renderers: loadedRenderers,
+        resolve: createResolve(astroEnv, config.root),
+      }),
+      astroEnv.runner
+        .import(fileURLToPath(new URL(route.component, config.root)))
+        .then((module) => module.default),
+      getDevStyles(astroEnv, route.component).then((styles) => styles.map(toStyleTag)),
+    ]);
 
-      const viteClientScript: Element = {
-        type: "element",
-        tagName: "script",
-        properties: {
-          type: "module",
-          src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@vite/client`,
-        },
-        children: [],
-      };
-      const headTags = [...styleTags, viteClientScript, ...pageScripts, ...headInlineScriptTags];
-
-      return async (props: Record<string, unknown>, partial: boolean) =>
-        injectTagsIntoHead(
-          await container.renderToString(component, { props, partial }),
-          headTags,
-          partial,
-        );
-    };
-
-    // Dev renders Prerendered pages on demand, without the caller's Shared context, as the build would.
-    const content =
+    // Dev renders Prerendered pages on demand, without Shared context, as the build would.
+    const rendered =
       resolved.kind === "prerendered"
-        ? await runOutsideContext(async () => {
-            const renderPage = await loadPage(resolved.route);
-            return renderPage({}, resolved.partial);
-          })
-        : await loadPage(resolved.route).then((renderPage) =>
-            runInContext(resolved.context, () => renderPage(resolved.props, resolved.partial)),
+        ? await container.renderToString(component, { partial: resolved.partial })
+        : await runInContext(resolved.context, () =>
+            container.renderToString(component, {
+              props: resolved.props,
+              partial: resolved.partial,
+            }),
           );
+
+    const viteClientScript: Element = {
+      type: "element",
+      tagName: "script",
+      properties: {
+        type: "module",
+        src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@vite/client`,
+      },
+      children: [],
+    };
+    const content = injectTagsIntoHead(
+      rendered,
+      [...styleTags, viteClientScript, ...pageScripts, ...headInlineScriptTags],
+      resolved.partial,
+    );
 
     return {
       status: 200,

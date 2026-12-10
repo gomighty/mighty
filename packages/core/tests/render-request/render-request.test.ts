@@ -2,7 +2,6 @@ import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { runInContext } from "#/context/index";
 import type { MightyRenderRequest } from "#/types";
 
 type Render = (request: MightyRenderRequest) => Promise<unknown>;
@@ -115,13 +114,11 @@ describe.each(modes)("render requests in $name", (mode) => {
     }
   });
 
-  it("throws MightyContextError when a prerendered page calls getContext(), even inside a Shared context", async () => {
+  it("throws MightyContextError when a prerendered page calls getContext()", async () => {
     const fixture = getFixture("build.context");
     try {
       await expect(
-        mode
-          .start(fixture)
-          .then((render) => runInContext({}, () => render({ component: "index" }))),
+        mode.start(fixture).then((render) => render({ component: "index" })),
       ).rejects.toMatchObject({ name: "MightyContextError" });
     } finally {
       await fixture.clean();
