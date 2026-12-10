@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import type { AstroConfig, AstroRenderer } from "astro";
 import type * as AstroContainerModule from "astro/container";
+import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
@@ -41,56 +42,23 @@ export async function render(
       return resolved.response;
     }
 
-    const { route } = resolved;
-    const [loadedRenderers, { headInlineScriptTags, pageScripts }, astroContainerModule] =
-      await Promise.all([
-        renderers.then((astroRenderers) => loadRenderers(astroRenderers, astroEnv.runner)),
-        injectedScripts.then(toScriptTags),
-        astroEnv.runner.import<typeof AstroContainerModule>("astro/container"),
-      ]);
-    const [container, component, styleTags] = await Promise.all([
-      astroContainerModule.experimental_AstroContainer.create({
-        renderers: loadedRenderers,
-        resolve: createResolve(astroEnv, config.root),
-      }),
-      astroEnv.runner
-        .import(fileURLToPath(new URL(route.component, config.root)))
-        .then((module) => module.default),
-      getDevStyles(astroEnv, route.component).then((styles) => styles.map(toStyleTag)),
+    const { route, partial } = resolved;
+    const [container, page, headTags] = await Promise.all([
+      createContainer(astroEnv, renderers, config.root),
+      importPage(astroEnv, config.root, route.component),
+      getHeadTags(astroEnv, injectedScripts, route.component),
     ]);
 
-    // Dev renders Prerendered pages on demand, without Shared context, as the build would.
-    const rendered =
+    const html =
       resolved.kind === "prerendered"
-        ? await container.renderToString(component, { partial: resolved.partial })
+        ? await container.renderToString(page, { partial })
         : await runInContext(resolved.context, () =>
-            container.renderToString(component, {
-              props: resolved.props,
-              partial: resolved.partial,
-            }),
+            container.renderToString(page, { props: resolved.props, partial }),
           );
-
-    const viteClientScript: Element = {
-      type: "element",
-      tagName: "script",
-      properties: {
-        type: "module",
-        src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@vite/client`,
-      },
-      children: [],
-    };
-    const content = injectTagsIntoHead(
-      rendered,
-      [...styleTags, viteClientScript, ...pageScripts, ...headInlineScriptTags],
-      resolved.partial,
-    );
 
     return {
       status: 200,
-      content: makeFsUrlsAbsolute(content).replaceAll(
-        MIGHTY_DEV_PLACEHOLDER_ADDRESS,
-        request.address,
-      ),
+      content: pointUrlsAtDevServer(injectTagsIntoHead(html, headTags, partial), request.address),
     };
   } catch (thrown) {
     const error = thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -123,8 +91,55 @@ export async function render(
   }
 }
 
-function makeFsUrlsAbsolute(html: string): string {
-  return html.replace(/(["'(])\/@fs\//g, `$1${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@fs/`);
+async function createContainer(
+  astroEnv: RunnableDevEnvironment,
+  renderers: Promise<AstroRenderer[]>,
+  root: URL,
+): Promise<AstroContainerModule.experimental_AstroContainer> {
+  const [loadedRenderers, { experimental_AstroContainer }] = await Promise.all([
+    renderers.then((astroRenderers) => loadRenderers(astroRenderers, astroEnv.runner)),
+    astroEnv.runner.import<typeof AstroContainerModule>("astro/container"),
+  ]);
+  return experimental_AstroContainer.create({
+    renderers: loadedRenderers,
+    resolve: createResolve(astroEnv, root),
+  });
+}
+
+async function importPage(
+  astroEnv: RunnableDevEnvironment,
+  root: URL,
+  component: string,
+): Promise<AstroComponentFactory> {
+  const module = await astroEnv.runner.import(fileURLToPath(new URL(component, root)));
+  return module.default;
+}
+
+async function getHeadTags(
+  astroEnv: RunnableDevEnvironment,
+  injectedScripts: NonNullable<CapturedAstro["injectedScripts"]>,
+  component: string,
+): Promise<Element[]> {
+  const [styleTags, scriptTags] = await Promise.all([
+    getDevStyleTags(astroEnv, component),
+    injectedScripts.then(toScriptTags),
+  ]);
+  const viteClientScript: Element = {
+    type: "element",
+    tagName: "script",
+    properties: {
+      type: "module",
+      src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@vite/client`,
+    },
+    children: [],
+  };
+  return [...styleTags, viteClientScript, ...scriptTags];
+}
+
+function pointUrlsAtDevServer(html: string, address: string): string {
+  return html
+    .replace(/(["'(])\/@fs\//g, `$1${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@fs/`)
+    .replaceAll(MIGHTY_DEV_PLACEHOLDER_ADDRESS, address);
 }
 
 type DevStyle = { id: string; content: string };
@@ -134,19 +149,15 @@ type DevStyle = { id: string; content: string };
  * `virtual:astro:dev-css:<root-relative component path, `.astro` -> `@_@astro`>`, which exports
  * `css: Set<{ id, url, content }>`. We depend on that internal module ID.
  */
-async function getDevStyles(
+async function getDevStyleTags(
   astroEnv: RunnableDevEnvironment,
   component: string,
-): Promise<DevStyle[]> {
+): Promise<Element[]> {
   const mod = await astroEnv.runner.import(
     `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`,
   );
   const css: Set<DevStyle> = mod.css;
-  return [...css];
-}
-
-function toStyleTag(style: DevStyle): Element {
-  return {
+  return [...css].map((style) => ({
     type: "element",
     tagName: "style",
     properties: {
@@ -154,21 +165,12 @@ function toStyleTag(style: DevStyle): Element {
       "data-vite-dev-id": style.id,
     },
     children: [{ type: "text", value: style.content }],
-  };
+  }));
 }
 
 function toScriptTags(
   injectedScripts: Awaited<ReturnType<typeof getInjectedScriptsFromIntegrations>>,
-): { headInlineScriptTags: Element[]; pageScripts: Element[] } {
-  const headInlineScriptTags: Element[] = injectedScripts
-    .filter((script) => script.stage === "head-inline")
-    .map((script) => ({
-      type: "element",
-      tagName: "script",
-      properties: {},
-      children: [{ type: "text", value: script.content }],
-    }));
-
+): Element[] {
   const pageScripts: Element[] = injectedScripts.some((script) => script.stage === "page")
     ? [
         {
@@ -183,5 +185,14 @@ function toScriptTags(
       ]
     : [];
 
-  return { headInlineScriptTags, pageScripts };
+  const headInlineScriptTags: Element[] = injectedScripts
+    .filter((script) => script.stage === "head-inline")
+    .map((script) => ({
+      type: "element",
+      tagName: "script",
+      properties: {},
+      children: [{ type: "text", value: script.content }],
+    }));
+
+  return [...pageScripts, ...headInlineScriptTags];
 }
