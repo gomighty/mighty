@@ -33,7 +33,7 @@ const modes: Mode[] = [
 
 describe.each(modes)("render requests in $name", (mode) => {
   describe("render-request.basic fixture", () => {
-    const fixture = getFixture("render-request.basic");
+    const fixture = getFixture("render-request/basic");
     let render: Render;
 
     beforeAll(async () => {
@@ -99,7 +99,7 @@ describe.each(modes)("render requests in $name", (mode) => {
   });
 
   it("finds pages in a custom srcDir", async () => {
-    const fixture = getFixture("render-request.basic");
+    const fixture = getFixture("render-request/basic");
     try {
       const render = await mode.start(fixture, { srcDir: `${fixture.fixtureRoot}/app` });
       await expect(render({ component: "custom" })).resolves.toEqual({
@@ -113,7 +113,7 @@ describe.each(modes)("render requests in $name", (mode) => {
   });
 
   it("throws MightyContextError when a prerendered page calls getContext()", async () => {
-    const fixture = getFixture("build.context");
+    const fixture = getFixture("build/context");
     try {
       await expect(
         mode.start(fixture).then((render) => render({ component: "index" })),

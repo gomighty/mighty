@@ -10,7 +10,7 @@ describe("dev basic fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(async () => {
-    fixture = getFixture("dev.basic");
+    fixture = getFixture("dev/basic");
     ({ render, stop } = await fixture.startDevServer());
   });
 

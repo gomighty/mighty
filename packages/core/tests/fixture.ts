@@ -33,7 +33,7 @@ export function getFixture(fixtureName: string): {
   }>;
   clean: () => Promise<void>;
 } {
-  const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", ...fixtureName.split("."));
+  const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
   const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
   const outDir = path.join(instanceDir, "dist");
   const instanceConfig: AstroInlineConfig = {

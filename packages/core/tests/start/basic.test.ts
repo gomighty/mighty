@@ -9,7 +9,7 @@ describe("start basic fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
-    fixture = getFixture("start.basic");
+    fixture = getFixture("start/basic");
   });
 
   afterEach(async () => {

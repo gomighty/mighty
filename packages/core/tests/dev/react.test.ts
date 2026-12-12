@@ -14,7 +14,7 @@ describe("dev react fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(async () => {
-    fixture = getFixture("dev.react-renderer");
+    fixture = getFixture("dev/react-renderer");
     ({ render, getFromViteMiddleware, stop } = await fixture.startDevServer());
   });
 

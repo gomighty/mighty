@@ -5,7 +5,7 @@ describe("build context fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
-    fixture = getFixture("build.context");
+    fixture = getFixture("build/context");
   });
 
   afterEach(async () => {
