@@ -18,20 +18,19 @@ import { loadRenderers } from "./renderers";
 import { createResolve } from "./resolve";
 import type { getInjectedScriptsFromIntegrations } from "./scripts";
 
-export type DevAstro = {
-  readonly config: AstroConfig;
-  readonly server: ViteDevServer;
-  readonly renderers: Promise<AstroRenderer[]>;
-  readonly injectedScripts: ReturnType<typeof getInjectedScriptsFromIntegrations>;
-  /** Astro resolves routes again when page files change. */
-  readonly pages: ReadonlyMap<string, PageRoute>;
+export type AstroData = {
+  config: AstroConfig;
+  server: ViteDevServer;
+  renderers: Promise<AstroRenderer[]>;
+  injectedScripts: ReturnType<typeof getInjectedScriptsFromIntegrations>;
+  pages: ReadonlyMap<string, PageRoute>;
 };
 
 export async function render(
-  astro: DevAstro,
+  astroData: AstroData,
   request: MightyRenderDevRequest,
 ): ReturnType<MightyDevMiddleware["render"]> {
-  const { config, server: viteServer, renderers, injectedScripts, pages } = astro;
+  const { config, server: viteServer, renderers, injectedScripts, pages } = astroData;
   try {
     const astroEnv = viteServer.environments.ssr;
     if (!isRunnableDevEnvironment(astroEnv)) throw new Error("The SSR environment is not runnable");
@@ -44,7 +43,11 @@ export async function render(
     const { route, partial } = resolved;
     const [container, page, headTags] = await Promise.all([
       createContainer(astroEnv, renderers, config.root),
-      importPage(astroEnv, config.root, route.component),
+      astroEnv.runner
+        .import<{ default: AstroComponentFactory }>(
+          fileURLToPath(new URL(route.component, config.root)),
+        )
+        .then((module) => module.default),
       getHeadTags(astroEnv, injectedScripts, route.component),
     ]);
 
@@ -105,18 +108,9 @@ async function createContainer(
   });
 }
 
-async function importPage(
-  astroEnv: RunnableDevEnvironment,
-  root: URL,
-  component: string,
-): Promise<AstroComponentFactory> {
-  const module = await astroEnv.runner.import(fileURLToPath(new URL(component, root)));
-  return module.default;
-}
-
 async function getHeadTags(
   astroEnv: RunnableDevEnvironment,
-  injectedScripts: DevAstro["injectedScripts"],
+  injectedScripts: AstroData["injectedScripts"],
   component: string,
 ): Promise<Element[]> {
   const [styleTags, scriptTags] = await Promise.all([
@@ -147,9 +141,10 @@ async function getDevStyleTags(
   astroEnv: RunnableDevEnvironment,
   component: string,
 ): Promise<Element[]> {
-  const mod = await astroEnv.runner.import(getDevCssModuleId(component));
-  const css: Set<DevStyle> = mod.css;
-  return [...css].map((style) => ({
+  const { css } = await astroEnv.runner.import<{ css: Set<DevStyle> }>(
+    getDevCssModuleId(component),
+  );
+  return Array.from(css, (style) => ({
     type: "element",
     tagName: "style",
     properties: {

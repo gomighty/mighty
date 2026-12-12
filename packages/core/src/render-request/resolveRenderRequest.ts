@@ -26,9 +26,7 @@ export function resolveRenderRequest<Route extends PageRoute>(
 
   if (route.prerender) {
     if (Object.keys(props).length > 0) {
-      throw new Error(
-        `Page ${pageName} is prerendered, so a render request cannot pass it props. Opt it out of prerendering with \`export const prerender = false\`.`,
-      );
+      throw new Error(`Page ${pageName} is prerendered, so a render request cannot pass it props.`);
     }
     return { kind: "prerendered", route, partial };
   }

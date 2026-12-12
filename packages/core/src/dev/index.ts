@@ -2,39 +2,29 @@ import { createServer } from "node:http";
 
 import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
-import type { ViteDevServer } from "vite";
 
-import { indexPages, type PageRoute } from "#/render-request/pages";
+import { indexPages } from "#/render-request/pages";
 import type { MightyDevMiddleware, MightyServerOptions } from "#/types";
 
 import { collectRenderers } from "./renderers";
-import { type DevAstro, render } from "./runtime";
+import { type AstroData, render } from "./runtime";
 import { getInjectedScriptsFromIntegrations } from "./scripts";
 
 /**
  * Starts the Mighty development server.
  */
 export async function dev(options: MightyServerOptions): Promise<MightyDevMiddleware> {
-  const astro = await startAstroDev(options.config ?? {});
+  const astroData = await startAstroDev(options.config ?? {});
 
   return {
-    viteMiddleware: astro.server.middlewares,
-    stop: () => astro.server.close(),
-    render: (request) => render(astro, request),
+    viteMiddleware: astroData.server.middlewares,
+    stop: () => astroData.server.close(),
+    render: (request) => render(astroData, request),
   };
 }
 
-async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
-  // Astro reruns astro:config:done and astro:routes:resolved when the config file changes.
-  let configured: Pick<DevAstro, "config" | "renderers" | "injectedScripts"> | undefined;
-  const getConfigured = () => {
-    if (!configured) {
-      throw new Error("Astro did not run astro:config:done");
-    }
-    return configured;
-  };
-  let server: ViteDevServer | undefined;
-  let pages: ReadonlyMap<string, PageRoute> = new Map();
+async function startAstroDev(userConfig: AstroInlineConfig): Promise<AstroData> {
+  const astroData: Partial<AstroData> = { pages: new Map() };
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
@@ -59,15 +49,16 @@ async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
         name: "mighty-integration",
         hooks: {
           "astro:config:done": ({ config }) => {
-            configured = {
-              config,
-              renderers: collectRenderers(config.integrations),
-              injectedScripts: getInjectedScriptsFromIntegrations(config.integrations),
-            };
+            astroData.config = config;
+            astroData.renderers = collectRenderers(config.integrations);
+            astroData.injectedScripts = getInjectedScriptsFromIntegrations(config.integrations);
           },
           "astro:routes:resolved": ({ routes }) => {
-            const { config } = getConfigured();
-            pages = indexPages(
+            const { config } = astroData;
+            if (!config) {
+              throw new Error("Astro resolved routes before running astro:config:done");
+            }
+            astroData.pages = indexPages(
               routes.map((route) => ({
                 component: route.entrypoint,
                 type: route.type,
@@ -79,17 +70,16 @@ async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
               config.srcDir,
             );
           },
-          "astro:server:setup": (options) => {
-            const viteServer = options.server;
-            viteServer.listen = async () => {
-              return viteServer;
+          "astro:server:setup": ({ server }) => {
+            server.listen = async () => {
+              return server;
             };
             // HACK: Astro reads httpServer.address() after listen(), and Astro 7's
             // fonts plugin calls httpServer.on(). Neither exists in middleware mode.
-            viteServer.httpServer = createServer();
-            viteServer.bindCLIShortcuts = () => {};
+            server.httpServer = createServer();
+            server.bindCLIShortcuts = () => {};
 
-            server = viteServer;
+            astroData.server = server;
           },
         },
       },
@@ -98,24 +88,18 @@ async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
 
   await astroDev(mergeConfig(mightyConfig, userConfig));
 
-  getConfigured();
-  if (!server) {
-    throw new Error("Astro did not run astro:server:setup");
+  if (!isComplete(astroData)) {
+    throw new Error("Astro did not run the Mighty integration hooks");
   }
+  return astroData;
+}
 
-  return {
-    server,
-    get config() {
-      return getConfigured().config;
-    },
-    get renderers() {
-      return getConfigured().renderers;
-    },
-    get injectedScripts() {
-      return getConfigured().injectedScripts;
-    },
-    get pages() {
-      return pages;
-    },
-  };
+function isComplete(astroData: Partial<AstroData>): astroData is AstroData {
+  return Boolean(
+    astroData.config &&
+    astroData.server &&
+    astroData.renderers &&
+    astroData.injectedScripts &&
+    astroData.pages,
+  );
 }

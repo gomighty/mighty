@@ -36,15 +36,15 @@ export async function build(options?: MightyServerOptions): Promise<void> {
             throw new Error("Astro did not run the Mighty adapter hooks");
           }
           const clientPath = fileURLToPath(dir);
-          const outputFiles = [...assets]
-            .filter((entry): entry is [string, [URL, ...URL[]]] => entry[1].length > 0)
-            .reduce<Record<string, string>>((files, [route, [file]]) => {
-              files[route] = path
-                .relative(clientPath, fileURLToPath(file))
-                .split(path.sep)
-                .join("/");
-              return files;
-            }, {});
+          const outputFiles = Object.fromEntries(
+            assets
+              .entries()
+              .filter((entry): entry is [string, [URL, ...URL[]]] => entry[1].length > 0)
+              .map(([route, [file]]) => [
+                route,
+                path.relative(clientPath, fileURLToPath(file)).split(path.sep).join("/"),
+              ]),
+          );
           await writeFile(
             new URL(PRERENDERED_PAGES_FILE, serverDir),
             `export default ${JSON.stringify(outputFiles)};\n`,

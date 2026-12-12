@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { SSRManifest } from "astro";
+import type { RouteInfo } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
@@ -19,8 +19,6 @@ import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 import { getPageEntryModuleId, PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
 
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
-
-type RouteInfo = SSRManifest["routes"][number];
 
 /**
  * Returns a render function that can be used to render Astro components in production.
