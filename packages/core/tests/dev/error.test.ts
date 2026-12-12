@@ -5,7 +5,7 @@ describe("dev error fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
-    fixture = getFixture("dev.basic");
+    fixture = getFixture("dev/basic");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
@@ -43,5 +43,22 @@ describe("dev error fixture", () => {
         partial: false,
       }),
     ).rejects.toThrow("Unexpected token");
+  });
+
+  it("renders the Astro error overlay for props passed to a prerendered page", async () => {
+    const prerenderedFixture = getFixture("render-request/basic");
+    try {
+      const { render } = await prerenderedFixture.startDevServer({
+        config: { logLevel: "silent" },
+      });
+
+      const response = await render({ component: "prerendered", props: { title: "Hello" } });
+      expect(response.status).toBe(500);
+      expect(response.content).toContain(
+        '<script type="module" src="http://host-placeholder.test/@vite/client"></script>',
+      );
+    } finally {
+      await prerenderedFixture.clean();
+    }
   });
 });

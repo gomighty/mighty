@@ -116,7 +116,7 @@ const res = await fetch("http://localhost:4321", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    component: "posts.index",
+    component: "posts/index",
     props: { id: 1 },
     context: { backendVersion: "v1.2.0" },
   }),
@@ -136,9 +136,9 @@ export type MightyRenderRequest = {
 
 ### `component` option
 
-The name of the Astro component to render, in dot notation.
+The path of the page to render, relative to the pages directory and without the `.astro` extension.
 
-`posts.index` refers to the following path:
+`posts/index` refers to the following path:
 
 <FileTree>
 

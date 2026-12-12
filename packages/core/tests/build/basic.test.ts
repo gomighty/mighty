@@ -8,7 +8,7 @@ describe("build basic fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
-    fixture = getFixture("build.basic");
+    fixture = getFixture("build/basic");
   });
 
   afterEach(async () => {

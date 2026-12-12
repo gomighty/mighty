@@ -1,19 +1,25 @@
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { type AstroInlineConfig, build as astroBuild } from "astro";
 import { mergeConfig } from "astro/config";
 
 import type { MightyServerOptions } from "#/types";
+import { PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
 
 /**
  * Builds the Astro project.
  */
 export async function build(options?: MightyServerOptions): Promise<void> {
+  let serverDir: URL | undefined;
+
   const mightyConfig: AstroInlineConfig = {
     adapter: {
       name: "mighty-adapter",
       hooks: {
-        "astro:config:done": ({ setAdapter }) => {
+        "astro:config:done": ({ config, setAdapter }) => {
+          serverDir = config.build.server;
           setAdapter({
             name: "mighty-adapter",
             entrypointResolution: "auto",
@@ -24,6 +30,25 @@ export async function build(options?: MightyServerOptions): Promise<void> {
               hybridOutput: "stable",
             },
           });
+        },
+        "astro:build:done": async ({ dir, assets }) => {
+          if (!serverDir) {
+            throw new Error("Astro did not run the Mighty adapter hooks");
+          }
+          const clientPath = fileURLToPath(dir);
+          const outputFiles = [...assets]
+            .filter((entry): entry is [string, [URL, ...URL[]]] => entry[1].length > 0)
+            .reduce<Record<string, string>>((files, [route, [file]]) => {
+              files[route] = path
+                .relative(clientPath, fileURLToPath(file))
+                .split(path.sep)
+                .join("/");
+              return files;
+            }, {});
+          await writeFile(
+            new URL(PRERENDERED_PAGES_FILE, serverDir),
+            `export default ${JSON.stringify(outputFiles)};\n`,
+          );
         },
       },
     },

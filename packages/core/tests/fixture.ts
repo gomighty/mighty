@@ -10,7 +10,6 @@ import { build } from "#/build/index";
 import { dev } from "#/dev/index";
 import { start } from "#/start/index";
 import type { MightyRenderRequest, MightyServerOptions } from "#/types";
-import { dotStringToPath } from "#/utils/dotStringToPath";
 
 export type DevRenderFunction = (
   req: MightyRenderRequest,
@@ -34,12 +33,7 @@ export function getFixture(fixtureName: string): {
   }>;
   clean: () => Promise<void>;
 } {
-  const fixtureRoot = path.join(
-    import.meta.dirname,
-    "..",
-    "fixtures",
-    ...dotStringToPath(fixtureName),
-  );
+  const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
   const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
   const outDir = path.join(instanceDir, "dist");
   const instanceConfig: AstroInlineConfig = {

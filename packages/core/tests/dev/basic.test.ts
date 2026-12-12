@@ -10,56 +10,12 @@ describe("dev basic fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(async () => {
-    fixture = getFixture("dev.basic");
+    fixture = getFixture("dev/basic");
     ({ render, stop } = await fixture.startDevServer());
   });
 
   afterEach(async () => {
     await stop();
-  });
-
-  it("can render a partial", async () => {
-    const response = await render({
-      component: "index",
-      props: {
-        title: "Hello World",
-      },
-      partial: true,
-    });
-    expect(response.status).toBe(200);
-    expect(response.content).toBe("<p>Hello World</p>");
-  });
-
-  it("renders a partial by default", async () => {
-    const response = await render({
-      component: "index",
-      props: {
-        title: "Hello World",
-      },
-    });
-    expect(response.status).toBe(200);
-    expect(response.content).toBe("<p>Hello World</p>");
-  });
-
-  it("can render a partial with dot notation", async () => {
-    const response = await render({
-      component: "nested.index",
-      props: {
-        title: "Hello World",
-      },
-      partial: true,
-    });
-    expect(response.status).toBe(200);
-    expect(response.content).toBe("<p>Hello World</p>");
-  });
-
-  it("returns 404 for a non-existent component", async () => {
-    const response = await render({
-      component: "non-existent",
-      partial: true,
-    });
-    expect(response.status).toBe(404);
-    expect(response.content).toBe("Component non-existent not found");
   });
 
   it("can render a page", async () => {
@@ -132,22 +88,5 @@ describe("dev basic fixture", () => {
     expect(imageSrc).toMatch(/^http:\/\/host-placeholder\.test\/@fs\/.+sample\.png/);
     // Verify it's not a bare /@fs/ URL (which would cause a 404).
     expect(imageSrc).not.toMatch(/^"?\/@fs\//);
-  });
-
-  it("can render a component with context", async () => {
-    const response = await render({
-      component: "context",
-      context: {
-        notifications: ["Hello World"],
-        user: {
-          id: 1,
-        },
-      },
-      partial: true,
-    });
-    expect(response.status).toBe(200);
-    expect(response.content).toContain(
-      "<p>Context: {&quot;notifications&quot;:[&quot;Hello World&quot;],&quot;user&quot;:{&quot;id&quot;:1}}</p>",
-    );
   });
 });

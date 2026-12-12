@@ -9,7 +9,7 @@ describe("start basic fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
-    fixture = getFixture("start.basic");
+    fixture = getFixture("start/basic");
   });
 
   afterEach(async () => {
@@ -30,27 +30,6 @@ describe("start basic fixture", () => {
     );
   });
 
-  it("can render an on-demand component", async () => {
-    await fixture.build({ config: { output: "server" } });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      component: "index",
-      partial: true,
-    });
-    expect(response).toEqual({ status: 200, content: "<p>Hello World!</p>" });
-  });
-
-  it("renders a partial by default", async () => {
-    await fixture.build({ config: { output: "server" } });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      component: "index",
-    });
-    expect(response).toEqual({ status: 200, content: "<p>Hello World!</p>" });
-  });
-
   it("can render an on-demand page", async () => {
     await fixture.build({ config: { output: "server" } });
     const { render } = await fixture.startProdServer();
@@ -63,23 +42,6 @@ describe("start basic fixture", () => {
       status: 200,
       content:
         '<!DOCTYPE html><html lang="en"><head></head><body><p>Hello World!</p></body></html>',
-    });
-  });
-
-  it("can render a component with props", async () => {
-    await fixture.build({ config: { output: "server" } });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      component: "props",
-      props: {
-        title: "This is a prop!",
-      },
-      partial: true,
-    });
-    expect(response).toEqual({
-      status: 200,
-      content: "<p>This is a prop!</p>",
     });
   });
 
@@ -330,6 +292,47 @@ describe("start basic fixture", () => {
     expect(scriptContent).toContain("Hello World!");
     expect(scriptContent).toContain("console.log");
   });
+
+  it.each([
+    [
+      "directory format with base",
+      { base: "/app" },
+      [
+        ["page", "/app/page/index.html"],
+        ["404/index", "/app/404.html"],
+      ],
+    ],
+    [
+      "file format with base",
+      { base: "/app/", build: { format: "file" } },
+      [["page", "/app/page.html"]],
+    ],
+    [
+      "preserve format",
+      { build: { format: "preserve" } },
+      [
+        ["page", "/page.html"],
+        ["nested/index", "/nested/index.html"],
+        ["404/index", "/404/index.html"],
+      ],
+    ],
+  ] as const)(
+    "redirects prerendered pages to their built files with %s",
+    async (_, config, cases) => {
+      await fixture.build({ config });
+      const { render } = await fixture.startProdServer();
+      const base = "base" in config ? config.base : "/";
+
+      await Promise.all(
+        cases.map(async ([component, redirectTo]) => {
+          await expect(render({ component })).resolves.toEqual({ redirectTo });
+          await expect(
+            readFile(path.join(fixture.outDir, "client", redirectTo.slice(base.length)), "utf-8"),
+          ).resolves.toContain("<p>");
+        }),
+      );
+    },
+  );
 
   it("cannot start a prod server without building", async () => {
     await expect(fixture.startProdServer()).rejects.toThrow("Did you build your project?");

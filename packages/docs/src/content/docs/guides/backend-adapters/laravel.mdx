@@ -93,7 +93,7 @@ class PostController extends Controller
 {
     public function index(): MightyResponse
     {
-        return mighty('posts.index', [
+        return mighty('posts/index', [
             'posts' => Post:all(),
         ]);
     }

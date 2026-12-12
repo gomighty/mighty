@@ -13,7 +13,7 @@ describe("dev alpinejs fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(async () => {
-    fixture = getFixture("dev.alpinejs");
+    fixture = getFixture("dev/alpinejs");
     ({ render, getFromViteMiddleware, stop } = await fixture.startDevServer());
   });
 

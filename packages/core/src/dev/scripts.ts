@@ -2,7 +2,7 @@ import type { AstroIntegration, InjectedScriptStage } from "astro";
 
 import { executeIntegrationsConfigSetup } from "#/utils/integrations";
 
-type InjectedScript = {
+export type InjectedScript = {
   stage: InjectedScriptStage;
   content: string;
 };

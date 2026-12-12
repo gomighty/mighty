@@ -3,17 +3,28 @@ import { createServer } from "node:http";
 import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 
+import { indexPages } from "#/render-request/pages";
 import type { MightyDevMiddleware, MightyServerOptions } from "#/types";
 
 import { collectRenderers } from "./renderers";
-import { type CapturedAstro, render } from "./runtime";
+import { type AstroData, render } from "./runtime";
 import { getInjectedScriptsFromIntegrations } from "./scripts";
 
 /**
  * Starts the Mighty development server.
  */
 export async function dev(options: MightyServerOptions): Promise<MightyDevMiddleware> {
-  const astro: CapturedAstro = {};
+  const astroData = await startAstroDev(options.config ?? {});
+
+  return {
+    viteMiddleware: astroData.server.middlewares,
+    stop: () => astroData.server.close(),
+    render: (request) => render(astroData, request),
+  };
+}
+
+async function startAstroDev(userConfig: AstroInlineConfig): Promise<AstroData> {
+  const astroData: Partial<AstroData> = { pages: new Map() };
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
@@ -37,12 +48,31 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
       {
         name: "mighty-integration",
         hooks: {
-          "astro:config:done": ({ config }) => {
-            astro.config = config;
-            astro.renderers = collectRenderers(config.integrations);
-            astro.injectedScripts = getInjectedScriptsFromIntegrations(config.integrations);
+          "astro:config:done": async ({ config }) => {
+            [astroData.renderers, astroData.injectedScripts] = await Promise.all([
+              collectRenderers(config.integrations),
+              getInjectedScriptsFromIntegrations(config.integrations),
+            ]);
+            astroData.config = config;
           },
-          "astro:server:setup": async ({ server }) => {
+          "astro:routes:resolved": ({ routes }) => {
+            const { config } = astroData;
+            if (!config) {
+              throw new Error("Astro resolved routes before running astro:config:done");
+            }
+            astroData.pages = indexPages(
+              routes.map((route) => ({
+                component: route.entrypoint,
+                type: route.type,
+                origin: route.origin,
+                params: route.params,
+                prerender: route.isPrerendered,
+              })),
+              config.root,
+              config.srcDir,
+            );
+          },
+          "astro:server:setup": ({ server }) => {
             server.listen = async () => {
               return server;
             };
@@ -51,23 +81,27 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
             server.httpServer = createServer();
             server.bindCLIShortcuts = () => {};
 
-            astro.server = server;
+            astroData.server = server;
           },
         },
       },
     ],
   };
 
-  await astroDev(mergeConfig(mightyConfig, options.config ?? {}));
+  await astroDev(mergeConfig(mightyConfig, userConfig));
 
-  const viteServer = astro.server;
-  if (!viteServer) {
+  if (!isComplete(astroData)) {
     throw new Error("Astro did not run the Mighty integration hooks");
   }
+  return astroData;
+}
 
-  return {
-    viteMiddleware: viteServer.middlewares,
-    stop: () => viteServer.close(),
-    render: (request) => render(astro, viteServer, request),
-  };
+function isComplete(astroData: Partial<AstroData>): astroData is AstroData {
+  return Boolean(
+    astroData.config &&
+    astroData.server &&
+    astroData.renderers &&
+    astroData.injectedScripts &&
+    astroData.pages,
+  );
 }

@@ -1,19 +1,22 @@
 import path from "node:path";
 
+import type { RouteInfo } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
 
 import { runInContext } from "#/context/index";
+import { indexPages } from "#/render-request/pages";
+import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
 import type {
   MightyRenderRequest,
   MightyServerOptions,
   MightyStartMiddleware,
   MightyStartOptions,
 } from "#/types";
-import { dotStringToPath } from "#/utils/dotStringToPath";
 import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
+import { getPageEntryModuleId, PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
 
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
 
@@ -37,69 +40,73 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
     },
   });
 
+  const prerenderedPages: Record<string, string> = await import(
+    path.join(buildServerPath, PRERENDERED_PAGES_FILE)
+  ).then((module) => module.default);
+
+  const pages = indexPages(
+    manifest.routes.map((routeInfo) => ({ ...routeInfo.routeData, routeInfo })),
+    manifest.rootDir,
+    manifest.srcDir,
+  );
+
   return {
     render: async (request: MightyRenderRequest) => {
-      const { component, props = {}, context = {}, partial = true } = request;
-
-      const componentPath = path.join("src", "pages", ...dotStringToPath(component));
-
-      const routeInfo = manifest.routes.find(
-        (route) => route.routeData.component === `${componentPath}.astro`,
-      );
-      if (!routeInfo) {
-        return { status: 404, content: `Component ${component} not found` };
+      const resolved = resolveRenderRequest(request, pages);
+      if (resolved.kind === "notFound") {
+        return resolved.response;
       }
-
-      if (routeInfo.routeData.prerender) {
-        return {
-          redirectTo: path.join(routeInfo.routeData.pathname ?? "/", "index.html"),
-        };
-      }
-
-      const entryModule =
-        manifest.entryModules[`\u0000virtual:astro:page:${componentPath}@_@astro`];
-      if (!entryModule) {
-        return { status: 404, content: `Component ${component} not found` };
-      }
-
-      const styleTags: Element[] = routeInfo.styles.map((style) => {
-        switch (style.type) {
-          case "inline":
-            return {
-              type: "element",
-              tagName: "style",
-              properties: {
-                type: "text/css",
-              },
-              children: [{ type: "text", value: style.content }],
-            };
-          case "external":
-            return {
-              type: "element",
-              tagName: "link",
-              properties: {
-                rel: ["stylesheet"],
-                href: style.src,
-              },
-              children: [],
-            };
-          default:
-            style satisfies never;
-            throw new Error(`Unknown style type in manifest: ${JSON.stringify(style)}`);
+      if (resolved.kind === "prerendered") {
+        const outputFile = prerenderedPages[resolved.route.route];
+        if (!outputFile) {
+          throw new Error(`The build has no output file for ${resolved.route.component}`);
         }
-      });
+        return { redirectTo: `${manifest.base.replace(/\/$/, "")}/${outputFile}` };
+      }
 
-      const componentModule: AstroComponentFactory = await import(
+      const { route, props, context, partial } = resolved;
+      const entryModule = manifest.entryModules[getPageEntryModuleId(route.component)];
+      if (!entryModule) {
+        throw new Error(`The build has no entry module for ${route.component}`);
+      }
+      const page: AstroComponentFactory = await import(
         path.join(buildServerPath, entryModule)
       ).then((module) => module.page().default);
-      const renderedComponent = await runInContext(context, () =>
-        container.renderToString(componentModule, { props, partial }),
-      );
 
+      const content = await runInContext(context, () =>
+        container.renderToString(page, { props, partial }),
+      );
       return {
         status: 200,
-        content: injectTagsIntoHead(renderedComponent, styleTags, partial),
+        content: injectTagsIntoHead(content, route.routeInfo.styles.map(toStyleTag), partial),
       };
     },
   };
+}
+
+function toStyleTag(style: RouteInfo["styles"][number]): Element {
+  switch (style.type) {
+    case "inline":
+      return {
+        type: "element",
+        tagName: "style",
+        properties: {
+          type: "text/css",
+        },
+        children: [{ type: "text", value: style.content }],
+      };
+    case "external":
+      return {
+        type: "element",
+        tagName: "link",
+        properties: {
+          rel: ["stylesheet"],
+          href: style.src,
+        },
+        children: [],
+      };
+    default:
+      style satisfies never;
+      throw new Error(`Unknown style type in manifest: ${JSON.stringify(style)}`);
+  }
 }
