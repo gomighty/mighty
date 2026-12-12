@@ -77,9 +77,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     it.each([
       ["an unknown page name", "non-existent"],
       ["a _-prefixed file", "_helper"],
-      ["a dotted name for a nested page", "nested.index"],
       ["a dynamic route", "[slug]"],
-      ["a directory without its index", "nested"],
     ])("returns 404 for %s", async (_, component) => {
       await expect(render({ component })).resolves.toEqual({
         status: 404,

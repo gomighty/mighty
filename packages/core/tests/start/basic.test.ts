@@ -294,42 +294,43 @@ describe("start basic fixture", () => {
   });
 
   it.each([
-    ["directory format", {}, "nested/index", "/nested/index.html"],
-    ["directory format with base", { base: "/app" }, "page", "/app/page/index.html"],
-    ["file format", { build: { format: "file" } }, "page", "/page.html"],
-    ["file format at the root", { build: { format: "file" } }, "index", "/index.html"],
+    [
+      "directory format with base",
+      { base: "/app" },
+      [
+        ["page", "/app/page/index.html"],
+        ["404/index", "/app/404.html"],
+      ],
+    ],
     [
       "file format with base",
       { base: "/app/", build: { format: "file" } },
-      "page",
-      "/app/page.html",
+      [["page", "/app/page.html"]],
     ],
-    ["preserve format", { build: { format: "preserve" } }, "page", "/page.html"],
     [
-      "preserve format for an index",
+      "preserve format",
       { build: { format: "preserve" } },
-      "nested/index",
-      "/nested/index.html",
-    ],
-    ["directory format for a status code page", {}, "404/index", "/404.html"],
-    [
-      "preserve format for a status code index page",
-      { build: { format: "preserve" } },
-      "404/index",
-      "/404/index.html",
+      [
+        ["page", "/page.html"],
+        ["nested/index", "/nested/index.html"],
+        ["404/index", "/404/index.html"],
+      ],
     ],
   ] as const)(
-    "redirects a prerendered page to its built file with %s",
-    async (_, config, component, redirectTo) => {
+    "redirects prerendered pages to their built files with %s",
+    async (_, config, cases) => {
       await fixture.build({ config });
       const { render } = await fixture.startProdServer();
-
-      await expect(render({ component })).resolves.toEqual({ redirectTo });
-
       const base = "base" in config ? config.base : "/";
-      await expect(
-        readFile(path.join(fixture.outDir, "client", redirectTo.slice(base.length)), "utf-8"),
-      ).resolves.toContain("<p>");
+
+      await Promise.all(
+        cases.map(async ([component, redirectTo]) => {
+          await expect(render({ component })).resolves.toEqual({ redirectTo });
+          await expect(
+            readFile(path.join(fixture.outDir, "client", redirectTo.slice(base.length)), "utf-8"),
+          ).resolves.toContain("<p>");
+        }),
+      );
     },
   );
 

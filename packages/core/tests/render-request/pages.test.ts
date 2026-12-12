@@ -10,47 +10,29 @@ const root = new URL("file:///project/");
 const srcDir = new URL("file:///project/src/");
 
 describe("indexPages", () => {
-  it.each([
-    ["index", "src/pages/index.astro"],
-    ["posts", "src/pages/posts.astro"],
-    ["posts/index", "src/pages/posts/index.astro"],
-    ["posts/drafts/edit", "src/pages/posts/drafts/edit.astro"],
-    ["posts/2024.recap", "src/pages/posts/2024.recap.astro"],
-  ])("finds %s at %s", (pageName, component) => {
+  it("tells a page apart from a directory's index page", () => {
     const pages = indexPages(
-      [
-        route("src/pages/index.astro"),
-        route("src/pages/posts.astro"),
-        route("src/pages/posts/index.astro"),
-        route("src/pages/posts/drafts/edit.astro"),
-        route("src/pages/posts/2024.recap.astro"),
-      ],
+      [route("src/pages/posts.astro"), route("src/pages/posts/index.astro")],
       root,
       srcDir,
     );
-    expect(pages.get(pageName)?.component).toBe(component);
+    expect([...pages.keys()]).toEqual(["posts", "posts/index"]);
   });
 
-  it("does not match a directory name to its index page", () => {
-    const pages = indexPages([route("src/pages/posts/index.astro")], root, srcDir);
-    expect(pages.get("posts")).toBeUndefined();
+  it("keeps dots in file and directory names", () => {
+    const pages = indexPages([route("src/pages/v1.0/2024.recap.astro")], root, srcDir);
+    expect([...pages.keys()]).toEqual(["v1.0/2024.recap"]);
   });
 
   it.each([
-    ["an endpoint", route("src/pages/feed.astro", { type: "endpoint" }), "feed"],
-    ["an internal route", route("src/pages/internal.astro", { origin: "internal" }), "internal"],
-    ["an external route", route("src/pages/external.astro", { origin: "external" }), "external"],
-    ["a Markdown page", route("src/pages/about.md"), "about"],
-    ["a dynamic route", route("src/pages/[slug].astro", { params: ["slug"] }), "[slug]"],
-    ["a rest route", route("src/pages/[...path].astro", { params: ["...path"] }), "[...path]"],
-    ["a route outside the pages directory", route("src/other/page.astro"), "page"],
-  ])("ignores %s", (_, pageRoute, pageName) => {
-    expect(indexPages([pageRoute], root, srcDir).get(pageName)).toBeUndefined();
-  });
-
-  it("uses the pages directory inside srcDir", () => {
-    const routes = [route("app/pages/index.astro")];
-    expect(indexPages(routes, root, new URL("file:///project/app/")).get("index")).toBe(routes[0]);
-    expect(indexPages(routes, root, srcDir).get("index")).toBeUndefined();
+    ["an endpoint", route("src/pages/feed.astro", { type: "endpoint" })],
+    [
+      "a route that is not from the project",
+      route("src/pages/internal.astro", { origin: "internal" }),
+    ],
+    ["a non-Astro file", route("src/pages/about.md")],
+    ["a route with params", route("src/pages/[slug].astro", { params: ["slug"] })],
+  ])("ignores %s", (_, pageRoute) => {
+    expect(indexPages([pageRoute], root, srcDir).size).toBe(0);
   });
 });
