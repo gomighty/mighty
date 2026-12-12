@@ -68,7 +68,7 @@ class PostController extends Controller
     public function index(): MightyResponse
     {
         session()->put(['isThisWorking' => true])
-        return mighty('posts.index', [
+        return mighty('posts/index', [
             'posts' => Post:all(),
         ]);
     }

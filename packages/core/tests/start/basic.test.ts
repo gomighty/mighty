@@ -294,7 +294,7 @@ describe("start basic fixture", () => {
   });
 
   it.each([
-    ["directory format", {}, "nested.index", "/nested/index.html"],
+    ["directory format", {}, "nested/index", "/nested/index.html"],
     ["directory format with base", { base: "/app" }, "page", "/app/page/index.html"],
     ["file format", { build: { format: "file" } }, "page", "/page.html"],
     ["file format at the root", { build: { format: "file" } }, "index", "/index.html"],
@@ -308,14 +308,14 @@ describe("start basic fixture", () => {
     [
       "preserve format for an index",
       { build: { format: "preserve" } },
-      "nested.index",
+      "nested/index",
       "/nested/index.html",
     ],
-    ["directory format for a status code page", {}, "404.index", "/404.html"],
+    ["directory format for a status code page", {}, "404/index", "/404.html"],
     [
       "preserve format for a status code index page",
       { build: { format: "preserve" } },
-      "404.index",
+      "404/index",
       "/404/index.html",
     ],
   ] as const)(

@@ -18,7 +18,7 @@ export function indexPages<Route extends PageRoute>(
   const pages = new Map<string, Route>();
   for (const route of routes) {
     const pageName = getPageName(route, pagesDir);
-    if (pageName && !pages.has(pageName)) {
+    if (pageName) {
       pages.set(pageName, route);
     }
   }
@@ -31,8 +31,8 @@ function getPageName(route: PageRoute, pagesDir: string): string | undefined {
   }
   const relativePath = path.posix.relative(pagesDir, route.component);
   const { dir, name, ext } = path.posix.parse(relativePath);
-  if (ext !== ".astro" || name.includes(".") || relativePath.startsWith("../")) {
+  if (ext !== ".astro" || relativePath.startsWith("../")) {
     return undefined;
   }
-  return dir ? `${dir.replaceAll("/", ".")}.${name}` : name;
+  return path.posix.join(dir, name);
 }

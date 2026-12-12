@@ -2,9 +2,9 @@ import type { MiddlewareHandler } from "hono";
 
 export type MightyHonoRenderRequest = {
   /**
-   * The path of the Astro component to render, in dot notation.
+   * The path of the page to render, relative to the pages directory and without the `.astro` extension.
    *
-   * @example "posts.index"
+   * @example "posts/index"
    */
   component: string;
   /**

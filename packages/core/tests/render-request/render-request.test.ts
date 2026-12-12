@@ -51,10 +51,17 @@ describe.each(modes)("render requests in $name", (mode) => {
       });
     });
 
-    it("renders a nested page by its dotted page name", async () => {
-      await expect(render({ component: "nested.index" })).resolves.toEqual({
+    it("renders a nested page by its path", async () => {
+      await expect(render({ component: "nested/index" })).resolves.toEqual({
         status: 200,
         content: "<p>Nested</p>",
+      });
+    });
+
+    it("renders a page whose file name contains a dot", async () => {
+      await expect(render({ component: "dotted.name" })).resolves.toEqual({
+        status: 200,
+        content: "<p>Dotted</p>",
       });
     });
 
@@ -70,7 +77,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     it.each([
       ["an unknown page name", "non-existent"],
       ["a _-prefixed file", "_helper"],
-      ["a file with a dot in its name", "dotted.name"],
+      ["a dotted name for a nested page", "nested.index"],
       ["a dynamic route", "[slug]"],
       ["a directory without its index", "nested"],
     ])("returns 404 for %s", async (_, component) => {

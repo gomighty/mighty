@@ -13,8 +13,9 @@ describe("indexPages", () => {
   it.each([
     ["index", "src/pages/index.astro"],
     ["posts", "src/pages/posts.astro"],
-    ["posts.index", "src/pages/posts/index.astro"],
-    ["posts.drafts.edit", "src/pages/posts/drafts/edit.astro"],
+    ["posts/index", "src/pages/posts/index.astro"],
+    ["posts/drafts/edit", "src/pages/posts/drafts/edit.astro"],
+    ["posts/2024.recap", "src/pages/posts/2024.recap.astro"],
   ])("finds %s at %s", (pageName, component) => {
     const pages = indexPages(
       [
@@ -22,6 +23,7 @@ describe("indexPages", () => {
         route("src/pages/posts.astro"),
         route("src/pages/posts/index.astro"),
         route("src/pages/posts/drafts/edit.astro"),
+        route("src/pages/posts/2024.recap.astro"),
       ],
       root,
       srcDir,
@@ -41,7 +43,6 @@ describe("indexPages", () => {
     ["a Markdown page", route("src/pages/about.md"), "about"],
     ["a dynamic route", route("src/pages/[slug].astro", { params: ["slug"] }), "[slug]"],
     ["a rest route", route("src/pages/[...path].astro", { params: ["...path"] }), "[...path]"],
-    ["a file with a dot in its name", route("src/pages/a.b.astro"), "a.b"],
     ["a route outside the pages directory", route("src/other/page.astro"), "page"],
   ])("ignores %s", (_, pageRoute, pageName) => {
     expect(indexPages([pageRoute], root, srcDir).get(pageName)).toBeUndefined();

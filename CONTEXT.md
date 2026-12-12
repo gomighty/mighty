@@ -17,7 +17,7 @@ A page Astro renders to static HTML at build time. A render request for it carri
 _Avoid_: Static page
 
 **Page name**:
-The dot-notation identifier of a page, relative to the pages directory: `posts.index` names `posts/index.astro`, and `posts` names only `posts.astro`. Dots separate directories, so a file whose own name contains a dot is not a page.
+The path of a page relative to the pages directory, without the `.astro` extension: `posts/index` names `posts/index.astro`, and `posts` names only `posts.astro`.
 _Avoid_: Component name, component path
 
 **Render request**:
