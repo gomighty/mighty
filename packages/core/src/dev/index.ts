@@ -1,20 +1,33 @@
 import { createServer } from "node:http";
 
-import { type AstroInlineConfig, dev as astroDev } from "astro";
+import { type AstroConfig, type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
+import type { ViteDevServer } from "vite";
 
-import { indexPages } from "#/render-request/index";
+import { indexPages, type PageRoute } from "#/render-request/pages";
 import type { MightyDevMiddleware, MightyServerOptions } from "#/types";
 
 import { collectRenderers } from "./renderers";
-import { type CapturedAstro, render } from "./runtime";
+import { type DevAstro, render } from "./runtime";
 import { getInjectedScriptsFromIntegrations } from "./scripts";
 
 /**
  * Starts the Mighty development server.
  */
 export async function dev(options: MightyServerOptions): Promise<MightyDevMiddleware> {
-  const astro: CapturedAstro = {};
+  const astro = await startAstroDev(options.config ?? {});
+
+  return {
+    viteMiddleware: astro.server.middlewares,
+    stop: () => astro.server.close(),
+    render: (request) => render(astro, request),
+  };
+}
+
+async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
+  let config: AstroConfig | undefined;
+  let server: ViteDevServer | undefined;
+  let pages: ReadonlyMap<string, PageRoute> = new Map();
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
@@ -38,14 +51,14 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
       {
         name: "mighty-integration",
         hooks: {
-          "astro:config:done": ({ config }) => {
-            astro.config = config;
-            astro.renderers = collectRenderers(config.integrations);
-            astro.injectedScripts = getInjectedScriptsFromIntegrations(config.integrations);
+          "astro:config:done": (options) => {
+            config = options.config;
           },
-          "astro:routes:resolved": ({ routes, logger }) => {
-            if (!astro.config) return;
-            astro.pages = indexPages(
+          "astro:routes:resolved": ({ routes }) => {
+            if (!config) {
+              throw new Error("Astro resolved routes before running astro:config:done");
+            }
+            pages = indexPages(
               routes.map((route) => ({
                 component: route.entrypoint,
                 type: route.type,
@@ -53,41 +66,40 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
                 params: route.params,
                 prerender: route.isPrerendered,
               })),
-              astro.config.root,
-              astro.config.srcDir,
+              config.root,
+              config.srcDir,
             );
-            if (astro.pages.dottedFiles.length > 0) {
-              logger.warn(
-                `These files are not pages, because dots in page names separate directories. Rename them to render them: ${astro.pages.dottedFiles.join(", ")}`,
-              );
-            }
           },
-          "astro:server:setup": async ({ server }) => {
-            server.listen = async () => {
-              return server;
+          "astro:server:setup": (options) => {
+            const viteServer = options.server;
+            viteServer.listen = async () => {
+              return viteServer;
             };
             // HACK: Astro reads httpServer.address() after listen(), and Astro 7's
             // fonts plugin calls httpServer.on(). Neither exists in middleware mode.
-            server.httpServer = createServer();
-            server.bindCLIShortcuts = () => {};
+            viteServer.httpServer = createServer();
+            viteServer.bindCLIShortcuts = () => {};
 
-            astro.server = server;
+            server = viteServer;
           },
         },
       },
     ],
   };
 
-  await astroDev(mergeConfig(mightyConfig, options.config ?? {}));
+  await astroDev(mergeConfig(mightyConfig, userConfig));
 
-  const viteServer = astro.server;
-  if (!viteServer) {
+  if (!config || !server) {
     throw new Error("Astro did not run the Mighty integration hooks");
   }
 
   return {
-    viteMiddleware: viteServer.middlewares,
-    stop: () => viteServer.close(),
-    render: (request) => render(astro, viteServer, request),
+    config,
+    server,
+    renderers: collectRenderers(config.integrations),
+    injectedScripts: getInjectedScriptsFromIntegrations(config.integrations),
+    get pages() {
+      return pages;
+    },
   };
 }

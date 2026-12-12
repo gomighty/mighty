@@ -6,7 +6,8 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
 
 import { runInContext } from "#/context/index";
-import { indexPages, resolveRenderRequest } from "#/render-request/index";
+import { indexPages } from "#/render-request/pages";
+import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
 import type {
   MightyRenderRequest,
   MightyServerOptions,
@@ -15,7 +16,7 @@ import type {
 } from "#/types";
 import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
-import { PRERENDERED_PAGES_MODULE } from "#/utils/prerenderedPages";
+import { getPageEntryModuleId, PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
 
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
 
@@ -42,7 +43,7 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
   });
 
   const prerenderedPages: Record<string, string> = await import(
-    path.join(buildServerPath, PRERENDERED_PAGES_MODULE)
+    path.join(buildServerPath, PRERENDERED_PAGES_FILE)
   ).then((module) => module.default);
 
   const pages = indexPages(
@@ -66,10 +67,7 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
       }
 
       const { route, props, context, partial } = resolved;
-      const entryModule =
-        manifest.entryModules[
-          `\u0000virtual:astro:page:${route.component.replace(/\.astro$/, "@_@astro")}`
-        ];
+      const entryModule = manifest.entryModules[getPageEntryModuleId(route.component)];
       if (!entryModule) {
         throw new Error(`The build has no entry module for ${route.component}`);
       }

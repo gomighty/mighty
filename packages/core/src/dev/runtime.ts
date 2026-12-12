@@ -7,33 +7,32 @@ import type { Element } from "hast";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
 import { runInContext } from "#/context/index";
-import { type PageIndex, type PageRoute, resolveRenderRequest } from "#/render-request/index";
+import type { PageRoute } from "#/render-request/pages";
+import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
 import type { MightyDevMiddleware, MightyRenderDevRequest } from "#/types";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
+import { getDevCssModuleId, PAGE_SCRIPT_ID } from "#/utils/moduleIds";
 
 import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
 import { loadRenderers } from "./renderers";
 import { createResolve } from "./resolve";
 import type { getInjectedScriptsFromIntegrations } from "./scripts";
 
-export type CapturedAstro = {
-  config?: AstroConfig;
-  server?: ViteDevServer;
-  renderers?: Promise<AstroRenderer[]>;
-  injectedScripts?: ReturnType<typeof getInjectedScriptsFromIntegrations>;
-  pages?: PageIndex<PageRoute>;
+export type DevAstro = {
+  readonly config: AstroConfig;
+  readonly server: ViteDevServer;
+  readonly renderers: Promise<AstroRenderer[]>;
+  readonly injectedScripts: ReturnType<typeof getInjectedScriptsFromIntegrations>;
+  /** Astro resolves routes again when page files change. */
+  readonly pages: ReadonlyMap<string, PageRoute>;
 };
 
 export async function render(
-  astro: CapturedAstro,
-  viteServer: ViteDevServer,
+  astro: DevAstro,
   request: MightyRenderDevRequest,
 ): ReturnType<MightyDevMiddleware["render"]> {
+  const { config, server: viteServer, renderers, injectedScripts, pages } = astro;
   try {
-    const { config, renderers, injectedScripts, pages } = astro;
-    if (!config || !renderers || !injectedScripts || !pages) {
-      throw new Error("Astro did not run the Mighty integration hooks");
-    }
     const astroEnv = viteServer.environments.ssr;
     if (!isRunnableDevEnvironment(astroEnv)) throw new Error("The SSR environment is not runnable");
 
@@ -64,7 +63,7 @@ export async function render(
     const error = thrown instanceof Error ? thrown : new Error(String(thrown));
     viteServer.ssrFixStacktrace(error);
 
-    const hmr = astro.config?.vite.server?.hmr;
+    const hmr = config.vite.server?.hmr;
     const overlayEnabled = typeof hmr === "object" ? hmr.overlay !== false : hmr !== false;
 
     if (!overlayEnabled) {
@@ -117,7 +116,7 @@ async function importPage(
 
 async function getHeadTags(
   astroEnv: RunnableDevEnvironment,
-  injectedScripts: NonNullable<CapturedAstro["injectedScripts"]>,
+  injectedScripts: DevAstro["injectedScripts"],
   component: string,
 ): Promise<Element[]> {
   const [styleTags, scriptTags] = await Promise.all([
@@ -144,18 +143,11 @@ function pointUrlsAtDevServer(html: string, address: string): string {
 
 type DevStyle = { id: string; content: string };
 
-/**
- * Astro's `astroDevCssPlugin` (astro/dist/vite-plugin-css) serves them from the internal virtual module
- * `virtual:astro:dev-css:<root-relative component path, `.astro` -> `@_@astro`>`, which exports
- * `css: Set<{ id, url, content }>`. We depend on that internal module ID.
- */
 async function getDevStyleTags(
   astroEnv: RunnableDevEnvironment,
   component: string,
 ): Promise<Element[]> {
-  const mod = await astroEnv.runner.import(
-    `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`,
-  );
+  const mod = await astroEnv.runner.import(getDevCssModuleId(component));
   const css: Set<DevStyle> = mod.css;
   return [...css].map((style) => ({
     type: "element",
@@ -178,7 +170,7 @@ function toScriptTags(
           tagName: "script",
           properties: {
             type: "module",
-            src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@id/astro:scripts/page.js`,
+            src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@id/${PAGE_SCRIPT_ID}`,
           },
           children: [],
         },

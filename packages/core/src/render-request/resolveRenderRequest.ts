@@ -1,10 +1,8 @@
 import type { MightyRenderRequest } from "#/types";
 
-import type { PageIndex, PageRoute } from "./pages";
+import type { PageRoute } from "./pages";
 
-export { indexPages, type PageIndex, type PageRoute } from "./pages";
-
-export type ResolvedRenderRequest<Route extends PageRoute> =
+type ResolvedRenderRequest<Route extends PageRoute> =
   | { kind: "notFound"; response: { status: 404; content: string } }
   | { kind: "prerendered"; route: Route; partial: boolean }
   | {
@@ -17,11 +15,11 @@ export type ResolvedRenderRequest<Route extends PageRoute> =
 
 export function resolveRenderRequest<Route extends PageRoute>(
   request: MightyRenderRequest,
-  pages: PageIndex<Route>,
+  pages: ReadonlyMap<string, Route>,
 ): ResolvedRenderRequest<Route> {
   const { component: pageName, props = {}, context = {}, partial = true } = request;
 
-  const route = pages.byName.get(pageName);
+  const route = pages.get(pageName);
   if (!route) {
     return { kind: "notFound", response: { status: 404, content: `Page ${pageName} not found` } };
   }
