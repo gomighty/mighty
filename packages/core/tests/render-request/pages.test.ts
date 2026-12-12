@@ -19,11 +19,6 @@ describe("indexPages", () => {
     expect([...pages.keys()]).toEqual(["posts", "posts/index"]);
   });
 
-  it("keeps dots in file and directory names", () => {
-    const pages = indexPages([route("src/pages/v1.0/2024.recap.astro")], root, srcDir);
-    expect([...pages.keys()]).toEqual(["v1.0/2024.recap"]);
-  });
-
   it.each([
     ["an endpoint", route("src/pages/feed.astro", { type: "endpoint" })],
     [

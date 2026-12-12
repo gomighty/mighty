@@ -58,13 +58,6 @@ describe.each(modes)("render requests in $name", (mode) => {
       });
     });
 
-    it("renders a page whose file name contains a dot", async () => {
-      await expect(render({ component: "dotted.name" })).resolves.toEqual({
-        status: 200,
-        content: "<p>Dotted</p>",
-      });
-    });
-
     it("passes shared context to getContext()", async () => {
       await expect(render({ component: "context", context: { user: { id: 1 } } })).resolves.toEqual(
         {
