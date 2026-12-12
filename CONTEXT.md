@@ -9,11 +9,11 @@ The integration between one backend framework (Hono, Laravel) and Mighty. An ada
 _Avoid_: Integration, plugin, driver
 
 **Page**:
-An `.astro` file in the project's pages directory that Astro routes at a fixed path, and that a render request can therefore name. Files Astro leaves out of routing (`_`-prefixed helpers), dynamic routes (`[slug].astro`), endpoints, and Markdown pages are not pages: the backend owns routing, and props replace route params.
+An `.astro` file in the project's pages directory that Astro routes at a fixed path. `_`-prefixed files and dynamic routes (`[slug].astro`) are not pages: the backend owns routing, and props replace route params.
 _Avoid_: Component, view, template
 
 **Prerendered page**:
-A page Astro renders to static HTML at build time. A render request for it carries no props, and its components cannot read shared context; asking for either is an error, not something Mighty silently drops.
+A page Astro renders to static HTML at build time. A render request for it carries no props, and its components cannot read shared context; asking for either is an error.
 _Avoid_: Static page
 
 **Page name**:

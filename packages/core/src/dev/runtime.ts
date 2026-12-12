@@ -16,13 +16,13 @@ import { getDevCssModuleId, PAGE_SCRIPT_ID } from "#/utils/moduleIds";
 import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
 import { loadRenderers } from "./renderers";
 import { createResolve } from "./resolve";
-import type { getInjectedScriptsFromIntegrations } from "./scripts";
+import type { InjectedScript } from "./scripts";
 
 export type AstroData = {
   config: AstroConfig;
   server: ViteDevServer;
-  renderers: Promise<AstroRenderer[]>;
-  injectedScripts: ReturnType<typeof getInjectedScriptsFromIntegrations>;
+  renderers: AstroRenderer[];
+  injectedScripts: InjectedScript[];
   pages: ReadonlyMap<string, PageRoute>;
 };
 
@@ -95,11 +95,11 @@ export async function render(
 
 async function createContainer(
   astroEnv: RunnableDevEnvironment,
-  renderers: Promise<AstroRenderer[]>,
+  renderers: AstroRenderer[],
   root: URL,
 ): Promise<AstroContainerModule.experimental_AstroContainer> {
   const [loadedRenderers, { experimental_AstroContainer }] = await Promise.all([
-    renderers.then((astroRenderers) => loadRenderers(astroRenderers, astroEnv.runner)),
+    loadRenderers(renderers, astroEnv.runner),
     astroEnv.runner.import<typeof AstroContainerModule>("astro/container"),
   ]);
   return experimental_AstroContainer.create({
@@ -110,13 +110,10 @@ async function createContainer(
 
 async function getHeadTags(
   astroEnv: RunnableDevEnvironment,
-  injectedScripts: AstroData["injectedScripts"],
+  injectedScripts: InjectedScript[],
   component: string,
 ): Promise<Element[]> {
-  const [styleTags, scriptTags] = await Promise.all([
-    getDevStyleTags(astroEnv, component),
-    injectedScripts.then(toScriptTags),
-  ]);
+  const styleTags = await getDevStyleTags(astroEnv, component);
   const viteClientScript: Element = {
     type: "element",
     tagName: "script",
@@ -126,7 +123,7 @@ async function getHeadTags(
     },
     children: [],
   };
-  return [...styleTags, viteClientScript, ...scriptTags];
+  return [...styleTags, viteClientScript, ...toScriptTags(injectedScripts)];
 }
 
 function pointUrlsAtDevServer(html: string, address: string): string {
@@ -155,9 +152,7 @@ async function getDevStyleTags(
   }));
 }
 
-function toScriptTags(
-  injectedScripts: Awaited<ReturnType<typeof getInjectedScriptsFromIntegrations>>,
-): Element[] {
+function toScriptTags(injectedScripts: InjectedScript[]): Element[] {
   const pageScripts: Element[] = injectedScripts.some((script) => script.stage === "page")
     ? [
         {

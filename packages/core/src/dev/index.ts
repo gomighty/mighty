@@ -48,10 +48,12 @@ async function startAstroDev(userConfig: AstroInlineConfig): Promise<AstroData> 
       {
         name: "mighty-integration",
         hooks: {
-          "astro:config:done": ({ config }) => {
+          "astro:config:done": async ({ config }) => {
+            [astroData.renderers, astroData.injectedScripts] = await Promise.all([
+              collectRenderers(config.integrations),
+              getInjectedScriptsFromIntegrations(config.integrations),
+            ]);
             astroData.config = config;
-            astroData.renderers = collectRenderers(config.integrations);
-            astroData.injectedScripts = getInjectedScriptsFromIntegrations(config.integrations);
           },
           "astro:routes:resolved": ({ routes }) => {
             const { config } = astroData;
