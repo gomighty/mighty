@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 
-import { type AstroConfig, type AstroInlineConfig, dev as astroDev } from "astro";
+import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 import type { ViteDevServer } from "vite";
 
@@ -25,7 +25,14 @@ export async function dev(options: MightyServerOptions): Promise<MightyDevMiddle
 }
 
 async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
-  let config: AstroConfig | undefined;
+  // Astro reruns astro:config:done and astro:routes:resolved when the config file changes.
+  let configured: Pick<DevAstro, "config" | "renderers" | "injectedScripts"> | undefined;
+  const getConfigured = () => {
+    if (!configured) {
+      throw new Error("Astro did not run astro:config:done");
+    }
+    return configured;
+  };
   let server: ViteDevServer | undefined;
   let pages: ReadonlyMap<string, PageRoute> = new Map();
 
@@ -51,13 +58,15 @@ async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
       {
         name: "mighty-integration",
         hooks: {
-          "astro:config:done": (options) => {
-            config = options.config;
+          "astro:config:done": ({ config }) => {
+            configured = {
+              config,
+              renderers: collectRenderers(config.integrations),
+              injectedScripts: getInjectedScriptsFromIntegrations(config.integrations),
+            };
           },
           "astro:routes:resolved": ({ routes }) => {
-            if (!config) {
-              throw new Error("Astro resolved routes before running astro:config:done");
-            }
+            const { config } = getConfigured();
             pages = indexPages(
               routes.map((route) => ({
                 component: route.entrypoint,
@@ -89,15 +98,22 @@ async function startAstroDev(userConfig: AstroInlineConfig): Promise<DevAstro> {
 
   await astroDev(mergeConfig(mightyConfig, userConfig));
 
-  if (!config || !server) {
-    throw new Error("Astro did not run the Mighty integration hooks");
+  getConfigured();
+  if (!server) {
+    throw new Error("Astro did not run astro:server:setup");
   }
 
   return {
-    config,
     server,
-    renderers: collectRenderers(config.integrations),
-    injectedScripts: getInjectedScriptsFromIntegrations(config.integrations),
+    get config() {
+      return getConfigured().config;
+    },
+    get renderers() {
+      return getConfigured().renderers;
+    },
+    get injectedScripts() {
+      return getConfigured().injectedScripts;
+    },
     get pages() {
       return pages;
     },
