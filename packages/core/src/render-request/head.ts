@@ -1,7 +1,5 @@
 import type { RouteInfo } from "astro";
-import type { Element } from "hast";
-import { toHtml } from "hast-util-to-html";
-import { parse, defaultTreeAdapter } from "parse5";
+import { defaultTreeAdapter, html, parse, parseFragment, serialize, serializeOuter } from "parse5";
 
 import type { MightyPartialResult } from "#/types";
 
@@ -10,20 +8,18 @@ export function renderHead(...partials: MightyPartialResult[]): string {
   return [...new Set(partials.flatMap(({ head }) => head))].join("");
 }
 
-export function tag(tagName: string, properties: Element["properties"], content = ""): string {
-  return toHtml({
-    type: "element",
-    tagName,
-    properties,
-    children: content ? [{ type: "text", value: content }] : [],
-  });
+export function tag(tagName: string, properties: Record<string, string>, content = ""): string {
+  const attrs = Object.entries(properties).map(([name, value]) => ({ name, value }));
+  const element = defaultTreeAdapter.createElement(tagName, html.NS.HTML, attrs);
+  if (content) defaultTreeAdapter.insertText(element, content);
+  return serializeOuter(element);
 }
 
 export function headAssets(route: RouteInfo, assetUrl: (path: string) => string): string[] {
   const tags = route.styles.map((style) =>
     style.type === "inline"
       ? tag("style", { type: "text/css" }, style.content)
-      : tag("link", { rel: ["stylesheet"], href: assetUrl(style.src) }),
+      : tag("link", { rel: "stylesheet", href: assetUrl(style.src) }),
   );
   for (const script of route.scripts) {
     if ("stage" in script) {
@@ -37,36 +33,14 @@ export function headAssets(route: RouteInfo, assetUrl: (path: string) => string)
   return tags;
 }
 
-export function renderDocument(html: string, assets: string): string {
-  const tree = parse(html, { sourceCodeLocationInfo: true });
-  const doctype = tree.childNodes.find((node) =>
-    defaultTreeAdapter.isDocumentTypeNode(node),
-  )?.sourceCodeLocation;
-  const root = tree.childNodes.find((node) => defaultTreeAdapter.isElementNode(node));
-  const elements = root?.childNodes.filter((node) => defaultTreeAdapter.isElementNode(node));
-  const head = elements?.find((node) => node.tagName === "head");
-  const body = elements?.find((node) => node.tagName === "body")?.sourceCodeLocation;
-  const document = root?.sourceCodeLocation;
+export function renderDocument(result: MightyPartialResult): string {
+  const document = parse(result.content);
+  const root = document.childNodes.find((node) => "tagName" in node);
+  const head = root?.childNodes.find((node) => "tagName" in node);
+  if (head?.tagName !== "head") throw new Error("Missing document head");
 
-  const start = doctype?.endOffset ?? 0;
-  const end = document?.endTag?.startOffset ?? html.length;
-  const headStart = document?.startTag?.endOffset ?? start;
-  const headEnd =
-    head?.sourceCodeLocation?.endTag?.startOffset ??
-    head?.childNodes.at(-1)?.sourceCodeLocation?.endOffset ??
-    head?.sourceCodeLocation?.startTag?.endOffset ??
-    headStart;
-  const bodyStart = head?.sourceCodeLocation?.endTag?.endOffset ?? headEnd;
-  return [
-    doctype ? html.slice(0, start) : "<!DOCTYPE html>",
-    document ? html.slice(start, headStart) : "<html>",
-    head?.sourceCodeLocation ? "" : "<head>",
-    html.slice(headStart, headEnd),
-    assets,
-    "</head>",
-    body ? "" : "<body>",
-    html.slice(bodyStart, end),
-    body?.endTag ? "" : "</body>",
-    document?.endTag ? html.slice(end) : "</html>",
-  ].join("");
+  const assets = parseFragment(renderHead(result));
+  for (const asset of assets.childNodes) defaultTreeAdapter.appendChild(head, asset);
+  const hasDoctype = document.childNodes.some((node) => node.nodeName === "#documentType");
+  return (hasDoctype ? "" : "<!DOCTYPE html>") + serialize(document);
 }

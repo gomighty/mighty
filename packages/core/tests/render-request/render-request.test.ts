@@ -1,6 +1,6 @@
 import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { renderHead, type MightyServer } from "#/index";
 
@@ -53,6 +53,14 @@ describe.each(modes)("render requests in $name", (mode) => {
       });
     });
 
+    it("keeps the authored title and script in the implied head", async () => {
+      const result = await render({ component: "form" });
+      assert("content" in result && result.status === 200);
+      expect(result.content).toContain("<head><title>Draft</title>");
+      expect(result.content).toContain('window.marker = "</head>";');
+      expect(result.content).toContain('</head><body><form><input name="draft"></form></body>');
+    });
+
     it("returns head assets separately for an explicit partial", async () => {
       const result = await render({ component: "index", props: { title: "Hello" }, partial: true });
       expect(result).toEqual({
@@ -97,9 +105,7 @@ describe.each(modes)("render requests in $name", (mode) => {
       await expect(render({ component: "context", context: { user: { id: 1 } } })).resolves.toEqual(
         {
           status: 200,
-          content: expect.stringContaining(
-            "<body><p>Context: {&quot;user&quot;:{&quot;id&quot;:1}}</p></body>",
-          ),
+          content: expect.stringContaining('<body><p>Context: {"user":{"id":1}}</p></body>'),
         },
       );
     });

@@ -70,9 +70,6 @@ importers:
       fetch-to-node:
         specifier: ^2.1.0
         version: 2.1.0
-      hast-util-to-html:
-        specifier: ^9.0.0
-        version: 9.0.7
       parse5:
         specifier: ^7.3.0
         version: 7.3.0

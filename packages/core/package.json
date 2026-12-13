@@ -43,7 +43,6 @@
   "dependencies": {
     "@shikijs/transformers": "^4.6.0",
     "fetch-to-node": "^2.1.0",
-    "hast-util-to-html": "^9.0.0",
     "parse5": "^7.3.0"
   },
   "devDependencies": {

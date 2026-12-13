@@ -10,7 +10,7 @@ import type {
   MightyServer,
 } from "#/types";
 
-import { headAssets, renderDocument, renderHead } from "./head";
+import { headAssets, renderDocument } from "./head";
 import type { ResolvedRenderRequest } from "./resolveRenderRequest";
 
 export type ServerImplementation<Mode extends MightyServer["mode"]> = Omit<
@@ -58,5 +58,5 @@ export async function renderPage(
     content,
     head: [...devAssets, ...headAssets(route, assetUrl)],
   };
-  return partial ? result : { status: 200, content: renderDocument(content, renderHead(result)) };
+  return partial ? result : { status: 200, content: renderDocument(result) };
 }
