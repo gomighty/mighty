@@ -16,13 +16,7 @@ While Mighty's [development server](/guides/core-concepts/development-server) an
 
 Mighty does not support Astro middleware, including middleware registered by Astro integrations.
 
-Astro may still run middleware with a synthetic request when Mighty renders a page or partial in either mode.
-
-Astro can also run middleware at build time, so prerendered HTML may differ from the development preview.
-
 Use your backend middleware for authentication, redirects and other request handling.
-
-Since `Astro.request` does not carry the original backend request, pass the values an on-demand page needs through props or shared context.
 
 ## Available adapters
 

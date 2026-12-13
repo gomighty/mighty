@@ -171,8 +171,6 @@ return c.render({ component: "posts/index", props: { posts }, partial: true });
 
 Hono returns only the fragment HTML and status, so the surrounding document must supply the styles and scripts.
 
-Hono’s error handler receives partial render errors, including requests to render prerendered pages as partials.
-
 ### Shared properties
 
 You might want to pass properties to every Astro component, such as the current user or notification content.
@@ -221,11 +219,38 @@ const { user } = shared();
 
 Use Hono middleware to handle incoming requests.
 
+<Aside type="caution">
+
 Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
 
-Since `Astro.request` does not carry the original Hono request, read headers from `c.req` in your route handler.
+`Astro.request` does not carry the original Hono request.
 
-Pass the values an on-demand page needs through props or [shared context](#shared-properties).
+</Aside>
+
+Read the `Save-Data` header from `c.req` and pass the preference to your page as a prop.
+
+```ts
+app.get("/", (c) => {
+  const saveData = c.req.header("Save-Data") === "on";
+  return c.render({ component: "index", props: { saveData } });
+});
+```
+
+Your on-demand page can then skip loading a large image when the visitor wants to use less data.
+
+```astro title="astro/pages/index.astro"
+---
+export const prerender = false;
+
+interface Props {
+  saveData: boolean;
+}
+
+const { saveData } = Astro.props;
+---
+
+{!saveData && <img src="/banner.jpg" alt="" />}
+```
 
 ### Hono-specific utilities
 

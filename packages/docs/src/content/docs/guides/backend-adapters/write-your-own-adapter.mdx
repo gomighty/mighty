@@ -102,25 +102,32 @@ Asset URLs are root-relative by default. To serve them from another origin, pass
 
 By default, `server.render()` returns a complete HTML document with the page’s styles and scripts in both modes.
 
-If your adapter relied on the previous default, set [`partial: true`](#partial-option) to keep rendering on-demand pages as fragments.
+Return the HTML and status from `server.render()`, or redirect to the built file for a prerendered page in production.
 
 ```ts
-const result = await server.render({
-  component: "posts/index",
-  props: { id: 1 },
-  context: { backendVersion: "v1.2.0" },
-});
+async function renderPage(request: Request, component: string) {
+  const result = await server.render({ component });
+
+  if ("redirectTo" in result) {
+    return Response.redirect(new URL(result.redirectTo, request.url));
+  }
+
+  if (result.status === 404) {
+    return new Response(result.content, { status: 404 });
+  }
+
+  return new Response(result.content, {
+    status: result.status,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
 ```
 
-Return `result.content` as HTML with `result.status`.
+Configure your backend or static host to serve Astro’s client output.
 
-For prerendered pages in production, redirect to `result.redirectTo` and serve the original HTML files from Astro’s client output directory.
+In development, the same handler returns the Vite error overlay with status 500 when rendering fails.
 
-An unknown page returns a 404 in either mode.
-
-In development, a full-page render failure returns a 500 with the Vite error overlay.
-
-The promise rejects if you disable the overlay or run in production.
+In production or with the overlay disabled, let your backend handle the rejected promise.
 
 The render request accepts the following options.
 
@@ -166,45 +173,11 @@ Prerendered pages cannot read shared context.
 
 ### `partial` option
 
-`partial` defaults to `false`.
+Set `partial: true` to embed an on-demand page in another document.
 
-Set it to `true` to embed an on-demand page in another document.
+Place the fragment from `result.content` in the body and use `renderHead()` from `@gomighty/core` to include its styles and scripts in the head.
 
-Write the page as a fragment without document wrappers.
-
-Mighty keeps authored markup, scripts and Astro islands in `content`.
-
-A successful partial has status 200 and a read-only `head` array with one serialized tag per head asset.
-
-Pass successful results to `renderHead()` in the order they appear in the surrounding document.
-
-```ts
-import { renderHead } from "@gomighty/core";
-
-const [nav, posts] = await Promise.all([
-  server.render({ component: "nav", partial: true }),
-  server.render({ component: "posts/index", props: { posts: [] }, partial: true }),
-]);
-if (nav.status === 404 || posts.status === 404) {
-  return new Response("Page not found", { status: 404 });
-}
-
-const head = renderHead(nav, posts);
-return new Response(
-  `<!DOCTYPE html><html><head>${head}</head><body>${nav.content}${posts.content}</body></html>`,
-  { headers: { "Content-Type": "text/html; charset=utf-8" } },
-);
-```
-
-`renderHead()` keeps the first copy of each identical tag, including its attributes and inline content.
-
-Each call is independent.
-
-If you choose `partial` at runtime, check for `"head" in result` before passing the result to `renderHead()`.
-
-Requesting a partial for a prerendered page is an error.
-
-Partial render errors reject the promise in both modes, even with the development overlay enabled.
+When combining partials, pass them to `renderHead()` in document order to avoid duplicate tags.
 
 ## Provide helper functions
 

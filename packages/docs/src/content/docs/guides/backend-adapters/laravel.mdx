@@ -94,7 +94,7 @@ class PostController extends Controller
     public function index(): MightyResponse
     {
         return mighty('posts/index', [
-            'posts' => Post:all(),
+            'posts' => Post::all(),
         ]);
     }
 }
@@ -246,11 +246,49 @@ In the meantime, you can use [Ziggy](https://github.com/tighten/ziggy) or [Larav
 
 Use Laravel middleware to handle incoming requests.
 
+<Aside type="caution">
+
 Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
 
-Since `Astro.request` does not carry the original Laravel request, read headers from the incoming request in your controller.
+`Astro.request` does not carry the original Laravel request.
 
-Pass the values an on-demand page needs through props or [shared context](#shared-properties).
+</Aside>
+
+Read the `Save-Data` header in your controller and pass the preference to your page as a prop.
+
+```php title="app/Http/Controllers/HomeController.php"
+<?php
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Mighty\MightyResponse;
+
+class HomeController extends Controller
+{
+    public function index(Request $request): MightyResponse
+    {
+        return mighty('index', [
+            'saveData' => $request->header('Save-Data') === 'on',
+        ]);
+    }
+}
+```
+
+Your on-demand page can then skip loading a large image when the visitor wants to use less data.
+
+```astro title="resources/astro/pages/index.astro"
+---
+export const prerender = false;
+
+interface Props {
+  saveData: boolean;
+}
+
+const { saveData } = Astro.props;
+---
+
+{!saveData && <img src="/banner.jpg" alt="" />}
+```
 
 ### Laravel-specific utilities
 
