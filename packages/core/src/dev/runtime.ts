@@ -4,21 +4,15 @@ import type { AstroConfig, RouteInfo, SSRManifest } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { isRunnableDevEnvironment, type ViteDevServer } from "vite";
 
-import { serializeHeadTag } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
 import { renderPage } from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
-import { getDevCssModuleId } from "#/utils/moduleIds";
-
-import { createResolve } from "./resolve";
 
 export type AstroData = {
   config: AstroConfig;
   server: ViteDevServer;
 };
-
-type DevStyle = { id: string; content: string };
 
 export async function render(
   { config, server: viteServer }: AstroData,
@@ -40,22 +34,7 @@ export async function render(
     const page = await runner.import<{ default: AstroComponentFactory }>(
       fileURLToPath(new URL(component, config.root)),
     );
-    // Editing a newly added page can leave Astro’s virtual CSS module serving the old styles.
-    const id = getDevCssModuleId(component);
-    const cached = env.moduleGraph.getModuleById("\0" + id);
-    if (cached) env.moduleGraph.invalidateModule(cached);
-    const { css } = await runner.import<{ css: Set<DevStyle> }>(id);
-    const assetUrl = (path: string) => assetBase + path;
-    const devAssets = Array.from(css, (style) =>
-      serializeHeadTag("style", { type: "text/css", "data-vite-dev-id": style.id }, style.content),
-    );
-    devAssets.push(serializeHeadTag("script", { type: "module", src: assetUrl("/@vite/client") }));
-    const result = await renderPage(resolved, page.default, {
-      manifest,
-      resolve: createResolve(env, config.root, assetBase),
-      assetUrl,
-      devAssets,
-    });
+    const result = await renderPage(resolved, page.default, manifest, { env, assetBase });
     result.content = result.content.replace(/(["'(])\/@fs\//g, `$1${assetBase}/@fs/`);
     return result;
   } catch (thrown) {

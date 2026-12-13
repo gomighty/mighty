@@ -1,4 +1,4 @@
-import type { RouteInfo } from "astro";
+import type { SSRElement } from "astro";
 import { defaultTreeAdapter, html, parse, parseFragment, serialize, serializeOuter } from "parse5";
 
 import type { MightyPartialResult } from "#/types";
@@ -8,34 +8,12 @@ export function renderHead(...partials: MightyPartialResult[]): string {
   return [...new Set(partials.flatMap(({ head }) => head))].join("");
 }
 
-export function serializeHeadTag(
-  tagName: "link" | "script" | "style",
-  attributes: Record<string, string>,
-  content = "",
-): string {
-  const attrs = Object.entries(attributes).map(([name, value]) => ({ name, value }));
+export function serializeStylesheet({ props, children }: SSRElement): string {
+  const tagName = props.rel === "stylesheet" ? "link" : "style";
+  const attrs = Object.entries(props).map(([name, value]) => ({ name, value }));
   const element = defaultTreeAdapter.createElement(tagName, html.NS.HTML, attrs);
-  if (content) defaultTreeAdapter.insertText(element, content);
+  if (children) defaultTreeAdapter.insertText(element, children);
   return serializeOuter(element);
-}
-
-export function headAssets(route: RouteInfo, assetUrl: (path: string) => string): string[] {
-  const tags = route.styles.map((style) =>
-    style.type === "inline"
-      ? serializeHeadTag("style", { type: "text/css" }, style.content)
-      : serializeHeadTag("link", { rel: "stylesheet", href: assetUrl(style.src) }),
-  );
-  for (const script of route.scripts) {
-    if ("stage" in script) {
-      if (script.stage === "head-inline")
-        tags.push(serializeHeadTag("script", {}, script.children));
-    } else if (script.type === "external") {
-      tags.push(serializeHeadTag("script", { type: "module", src: assetUrl(script.value) }));
-    } else {
-      tags.push(serializeHeadTag("script", { type: "module" }, script.value));
-    }
-  }
-  return tags;
 }
 
 export function renderDocument(result: MightyPartialResult): string {

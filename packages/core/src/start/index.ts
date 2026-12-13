@@ -28,23 +28,6 @@ export async function createProductionServer(
   ).then((module) => module.default);
   const pages = indexPages(manifest.routes, manifest.rootDir, manifest.srcDir);
 
-  function assetUrl(file: string) {
-    if (!file || file.startsWith("data:")) return file;
-    const { base, assetsPrefix } = manifest;
-    const ext = path.posix.extname(new URL(file, "https://astro.build").pathname).slice(1);
-    const prefix =
-      typeof assetsPrefix === "object"
-        ? assetsPrefix[ext] || assetsPrefix.fallback
-        : assetsPrefix || base;
-    return `${prefix.replace(/\/$/, "")}/${file.replace(/^\//, "")}`;
-  }
-
-  async function resolve(id: string) {
-    const file = manifest.entryModules[id];
-    if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
-    return assetUrl(file);
-  }
-
   return {
     mode: "production",
     stop: async () => {},
@@ -61,11 +44,7 @@ export async function createProductionServer(
       const load = manifest.pageMap?.get(component);
       if (!load) throw new Error(`The build has no entry module for ${component}`);
       const page = await (await load()).page();
-      return renderPage(resolved, page.default, {
-        manifest,
-        resolve,
-        assetUrl,
-      });
+      return renderPage(resolved, page.default, manifest);
     },
   };
 }

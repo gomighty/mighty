@@ -109,30 +109,34 @@ it.each(["dev", "base", "cdn"])(
     const pageUrl = scripts.at(-1)?.properties.src;
     const beforeUrl = island?.properties["before-hydration-url"];
     assert(typeof pageUrl === "string" && typeof beforeUrl === "string");
-    for (const url of [
-      pageUrl,
-      beforeUrl,
-      island?.properties["renderer-url"],
-      island?.properties["component-url"],
-    ]) {
-      assert(typeof url === "string");
+    const componentUrl = island?.properties["component-url"];
+    const rendererUrl = island?.properties["renderer-url"];
+    assert(typeof componentUrl === "string" && typeof rendererUrl === "string");
+    for (const url of [pageUrl, beforeUrl, rendererUrl, componentUrl]) {
       expect(new URL(url, "https://backend.example.com/posts/42").href).toBe(
         new URL(url, "https://backend.example.com/").href,
       );
       expect(url.startsWith(prefix)).toBe(true);
     }
     async function readAsset(url: string) {
-      if (server.mode === "development")
-        return (await server.handleAssetRequest(new Request(url)))?.text();
+      if (server.mode === "development") {
+        const response = await server.handleAssetRequest(new Request(url));
+        assert(response?.ok, `Unable to load ${url}`);
+        return response.text();
+      }
       return readFile(
         path.join(fixture.outDir, "client", "_astro", url.slice(prefix.length)),
         "utf8",
       );
     }
-    const page = await readAsset(pageUrl);
+    const [page, before, renderer, component] = await Promise.all(
+      [pageUrl, beforeUrl, rendererUrl, componentUrl].map(readAsset),
+    );
     expect(page).toContain("Alpine");
     expect(page).toContain("pageMarker");
-    expect(await readAsset(beforeUrl)).toContain("beforeMarker");
+    expect(before).toContain("beforeMarker");
+    expect(renderer).toBeTruthy();
+    expect(component).toContain("Counter");
     const style =
       mode === "dev"
         ? "data-vite-dev-id"
