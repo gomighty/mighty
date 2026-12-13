@@ -1,5 +1,17 @@
+import { join } from "node:path";
+
 import { getFixture } from "@tests/fixture";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { getMatchingTags } from "@tests/utils";
+import {
+  afterAll,
+  assert,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 
 describe("development asset routing", () => {
   const fixture = getFixture("dev/basic");
@@ -67,10 +79,21 @@ it("uses the startup origin for the client and imported images", async () => {
   try {
     const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
     const { content } = await render({ component: "imgTag", partial: false });
+    expect(content).toContain("See the example (/@fs/example.png)");
     expect(content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
     expect(content).toContain('src="http://localhost:4321/__mighty__/@fs/');
     expect(content).toContain('src="http://localhost:4321/__mighty__/src/assets/sample.png"');
-    expect(content).toContain('url("http://localhost:4321/__mighty__/src/assets/sample.png")');
+    const cssUrl = 'url("http://localhost:4321/__mighty__/src/assets/sample.png")';
+    expect(content).toContain(cssUrl);
+
+    const partial = await render({ component: "imgTag", partial: true });
+    assert(partial.status === 200);
+    expect(partial.content).toContain("See the example (/@fs/example.png)");
+    expect(partial.content).toContain('src="http://localhost:4321/__mighty__/@fs/');
+    const head = partial.head.join("");
+    expect(head).toContain('data-vite-dev-id="');
+    expect(head).toContain(cssUrl);
+    expect(head).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
   } finally {
     await fixture.clean();
   }
@@ -85,4 +108,45 @@ it("applies the development asset origin and mount once to page scripts", async 
   } finally {
     await fixture.clean();
   }
+});
+
+it("mounts SVG and PNG imports while keeping optimizer inputs local", async () => {
+  const fixture = getFixture("dev/basic");
+  onTestFinished(fixture.clean);
+  const assetOrigin = "http://localhost:4321";
+  const { render } = await fixture.startDevServer({ assetOrigin });
+  const { content } = await render({ component: "images", partial: true });
+  expect(content).toContain("<circle");
+  const sources = getMatchingTags({ html: content, tag: "img", fragment: true }).map((img) =>
+    String(img.properties.src),
+  );
+  const [icon, copy, original, spread, override] = sources;
+  assert(copy && original && spread && override);
+  expect(icon).toMatch(/^http:\/\/localhost:4321\/__mighty__\/@fs\/.+icon\.svg\?/);
+  expect(copy).toMatch(/^http:\/\/localhost:4321\/__mighty__\/@fs\/.+sample\.png\?origWidth=/);
+  const href = (src: string) => new URL(src, assetOrigin).searchParams.get("href");
+  expect(href(original)).toBe(copy.slice((assetOrigin + "/__mighty__").length));
+  expect(href(spread)).toBe(href(original));
+  expect(href(override)).toBe("/other.png");
+});
+
+it("delegates validation and URL generation to Astro's configured development service", async () => {
+  const fixture = getFixture("dev/basic");
+  onTestFinished(fixture.clean);
+  const { render } = await fixture.startDevServer({
+    config: {
+      image: {
+        service: {
+          build: {
+            entrypoint: join(fixture.fixtureRoot, "image-service.ts"),
+            config: { prefix: "/custom" },
+          },
+          runtime: { entrypoint: "astro/assets/services/noop" },
+        },
+      },
+    },
+  });
+  const { content } = await render({ component: "images", partial: true });
+  expect(content.match(/src="\/custom\/@fs\//g)).toHaveLength(2);
+  expect(content).toContain('src="/custom/other.png"');
 });

@@ -6,6 +6,7 @@ import { mergeConfig } from "astro/config";
 import type { MightyRenderRequest } from "#/types";
 
 import { assetMiddleware, handleAssetRequest, ASSET_MOUNT } from "./assets";
+import { devImages } from "./images";
 import { type AstroData, render } from "./runtime";
 
 type DevelopmentServer = {
@@ -27,7 +28,7 @@ export async function createDevelopmentServer(
     vite: {
       base: ASSET_MOUNT,
       server: { middlewareMode: true, ...(origin && { origin }) },
-      plugins: [assetMiddleware],
+      plugins: [assetMiddleware, devImages(assetBase)],
     },
     integrations: [
       {

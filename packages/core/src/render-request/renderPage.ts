@@ -5,7 +5,6 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { runInContext } from "#/context/index";
 import type { MightyPartialResult, MightyRenderResult } from "#/types";
 
-import { type DevAssets, pageAssets } from "./assets";
 import { renderDocument } from "./head";
 import type { ResolvedRenderRequest } from "./resolveRenderRequest";
 
@@ -13,10 +12,9 @@ export async function renderPage(
   request: Exclude<ResolvedRenderRequest, { kind: "notFound" }>,
   page: AstroComponentFactory,
   manifest: SSRManifest,
-  dev?: DevAssets,
+  { resolve, head }: { resolve: (id: string) => Promise<string>; head: string[] },
 ): Promise<Extract<MightyRenderResult, { status: 200 }>> {
-  const { partial, route } = request;
-  const { resolve, head } = await pageAssets(manifest, route, dev);
+  const { partial } = request;
   const container = await AstroContainer.create({
     manifest: {
       ...manifest,
