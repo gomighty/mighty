@@ -1,10 +1,24 @@
+import type { AstroIntegration } from "astro";
 import type { Plugin } from "vite";
 
 const imageImport = /^[^?#]+\.(?:jpe?g|a?png|tiff|webp|gif|svg|avif)$/i;
-const imageService = "virtual:image-service";
+const imageService = "virtual:mighty:image-service";
 const wrapper = "\0mighty:image:";
 
-export function devImages(assetBase: string): Plugin {
+export function setupDevImages(assetBase: string): AstroIntegration["hooks"]["astro:config:setup"] {
+  return ({ config, updateConfig }) => {
+    const service = config.image.service;
+    const split = "build" in service;
+    const dev = split ? service.build : service;
+    const entry = { entrypoint: imageService };
+    updateConfig({
+      image: { service: split ? { build: entry } : entry },
+      vite: { plugins: [imagePlugin(assetBase, dev.entrypoint)] },
+    });
+  };
+}
+
+function imagePlugin(assetBase: string, serviceEntrypoint: string): Plugin {
   const base = JSON.stringify(assetBase);
   return {
     name: "mighty:images",
@@ -27,7 +41,7 @@ export function devImages(assetBase: string): Plugin {
       if (id === wrapper + imageService) {
         // Astro's optimizer needs the local /@fs/ URL even when a page spreads the metadata.
         return `
-          import service from "${imageService}";
+          import service from ${JSON.stringify(serviceEntrypoint)};
           const base = ${base};
           export default {
             __proto__: service,

@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import { getFixture } from "@tests/fixture";
 import { getMatchingTags } from "@tests/utils";
 import {
@@ -130,31 +128,32 @@ it("mounts SVG and PNG imports while keeping optimizer inputs local", async () =
   expect(href(override)).toBe("/other.png");
 });
 
-it("delegates validation and URL generation to Astro's configured development service", async () => {
-  const fixture = getFixture("dev/basic");
-  onTestFinished(fixture.clean);
-  const { render } = await fixture.startDevServer({
-    config: {
-      image: {
-        service: {
-          build: {
-            entrypoint: join(fixture.fixtureRoot, "image-service.ts"),
-            config: { prefix: "/custom" },
-          },
-          runtime: { entrypoint: "astro/assets/services/noop" },
-        },
-      },
-    },
-  });
-  const { content } = await render({ component: "images", partial: true });
-  expect(content.match(/src="\/custom\/@fs\//g)).toHaveLength(2);
-  expect(content).toContain('src="/custom/other.png"');
-});
+it.each(["single", "split"])(
+  "delegates to the configured %s image service with its options",
+  async (mode) => {
+    const fixture = getFixture("dev/basic");
+    onTestFinished(fixture.clean);
+    const service = {
+      entrypoint: "./image-service.ts",
+      config: { prefix: ["/custom"] },
+    };
+    const split = { build: service, runtime: { entrypoint: "astro/assets/services/noop" } };
+    const { render } = await fixture.startDevServer({
+      config: { image: { service: mode === "single" ? service : split } },
+    });
+    const { content } = await render({ component: "images", partial: true });
+    expect(content.match(/src="\/custom\/@fs\//g)).toHaveLength(2);
+    expect(content).toContain('src="/custom/other.png"');
+  },
+);
 
 it("mounts collection image metadata and keeps Markdown images local to Astro", async () => {
-  const fixture = getFixture("dev/basic");
+  const fixture = getFixture("dev/content");
   onTestFinished(fixture.clean);
-  const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
+  const { render } = await fixture.startDevServer({
+    assetOrigin: "http://localhost:4321",
+    config: { output: "server" },
+  });
   const { content } = await render({ component: "post", partial: true });
   expect(content).toContain('src="http://localhost:4321/__mighty__/@fs/');
   expect(content).toContain("href=%2F%40fs%2F");
