@@ -1,16 +1,22 @@
 import path from "node:path";
 
 import type { AstroInlineConfig, SSRManifest } from "astro";
-import { experimental_AstroContainer as AstroContainer } from "astro/container";
 
 import { indexPages } from "#/render-request/pages";
-import { renderPage, type ServerImplementation } from "#/render-request/renderPage";
+import { renderPage } from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
+import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 import { PRERENDERED_PAGES_FILE, SERVER_ENTRY_FILE } from "#/utils/moduleIds";
+
+type ProductionServer = {
+  mode: "production";
+  stop: () => Promise<void>;
+  render: (request: MightyRenderRequest) => Promise<Exclude<MightyRenderResult, { status: 500 }>>;
+};
 
 export async function createProductionServer(
   config: AstroInlineConfig = {},
-): Promise<ServerImplementation<"production">> {
+): Promise<ProductionServer> {
   const buildServerPath = path.resolve(
     config.root ?? ".",
     config.outDir ?? "dist",
@@ -57,7 +63,6 @@ export async function createProductionServer(
       const page = await (await load()).page();
       return renderPage(resolved, page.default, {
         manifest,
-        Container: AstroContainer,
         resolve,
         assetUrl,
       });

@@ -157,9 +157,21 @@ const { posts } = Astro.props;
 
 ### Full pages and partials
 
-`c.render()` returns a complete HTML document by default. In production it redirects to the built file for a prerendered page. Unknown pages return 404.
+By default, `c.render()` returns a complete HTML document.
 
-For a fragment, call `c.render({ component: "posts/index", props: { posts }, partial: true })` with an on-demand page. Hono returns only the fragment HTML and status. The surrounding document must already supply the required styles and scripts. Partial render errors, including requests for prerendered partials, go to Hono’s error handler.
+In production, Hono redirects requests for prerendered pages to the files Astro built.
+
+Unknown pages return 404.
+
+To render an on-demand page as a fragment, pass `partial: true` to `c.render()`.
+
+```ts
+return c.render({ component: "posts/index", props: { posts }, partial: true });
+```
+
+Hono returns only the fragment HTML and status, so the surrounding document must supply the styles and scripts.
+
+Hono’s error handler receives partial render errors, including requests to render prerendered pages as partials.
 
 ### Shared properties
 
@@ -207,9 +219,13 @@ const { user } = shared();
 
 ### Request data and middleware
 
-Use Hono middleware for request handling. [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware) is unsupported, and `Astro.request` does not carry the original Hono request.
+Use Hono middleware to handle incoming requests.
 
-Read headers from `c.req` in your route handler. Pass the values an on-demand page needs through props or [shared context](#shared-properties).
+Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
+
+Since `Astro.request` does not carry the original Hono request, read headers from `c.req` in your route handler.
+
+Pass the values an on-demand page needs through props or [shared context](#shared-properties).
 
 ### Hono-specific utilities
 

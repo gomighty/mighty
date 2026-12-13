@@ -8,8 +8,12 @@ export function renderHead(...partials: MightyPartialResult[]): string {
   return [...new Set(partials.flatMap(({ head }) => head))].join("");
 }
 
-export function tag(tagName: string, properties: Record<string, string>, content = ""): string {
-  const attrs = Object.entries(properties).map(([name, value]) => ({ name, value }));
+export function serializeHeadTag(
+  tagName: "link" | "script" | "style",
+  attributes: Record<string, string>,
+  content = "",
+): string {
+  const attrs = Object.entries(attributes).map(([name, value]) => ({ name, value }));
   const element = defaultTreeAdapter.createElement(tagName, html.NS.HTML, attrs);
   if (content) defaultTreeAdapter.insertText(element, content);
   return serializeOuter(element);
@@ -18,16 +22,17 @@ export function tag(tagName: string, properties: Record<string, string>, content
 export function headAssets(route: RouteInfo, assetUrl: (path: string) => string): string[] {
   const tags = route.styles.map((style) =>
     style.type === "inline"
-      ? tag("style", { type: "text/css" }, style.content)
-      : tag("link", { rel: "stylesheet", href: assetUrl(style.src) }),
+      ? serializeHeadTag("style", { type: "text/css" }, style.content)
+      : serializeHeadTag("link", { rel: "stylesheet", href: assetUrl(style.src) }),
   );
   for (const script of route.scripts) {
     if ("stage" in script) {
-      if (script.stage === "head-inline") tags.push(tag("script", {}, script.children));
+      if (script.stage === "head-inline")
+        tags.push(serializeHeadTag("script", {}, script.children));
     } else if (script.type === "external") {
-      tags.push(tag("script", { type: "module", src: assetUrl(script.value) }));
+      tags.push(serializeHeadTag("script", { type: "module", src: assetUrl(script.value) }));
     } else {
-      tags.push(tag("script", { type: "module" }, script.value));
+      tags.push(serializeHeadTag("script", { type: "module" }, script.value));
     }
   }
   return tags;

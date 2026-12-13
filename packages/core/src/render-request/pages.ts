@@ -1,21 +1,19 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { RouteData } from "astro";
+import type { RouteData, RouteInfo } from "astro";
 
-export type PageRoute = Pick<RouteData, "component" | "type" | "origin" | "params" | "prerender">;
-
-export function indexPages<Route extends { routeData: PageRoute }>(
-  routes: readonly Route[],
+export function indexPages(
+  routes: readonly RouteInfo[],
   root: URL,
   srcDir: URL,
-): ReadonlyMap<string, Route> {
+): ReadonlyMap<string, RouteInfo> {
   const pagesDir = path
     .relative(fileURLToPath(root), fileURLToPath(new URL("pages/", srcDir)))
     .split(path.sep)
     .join("/");
 
-  const pages = new Map<string, Route>();
+  const pages = new Map<string, RouteInfo>();
   for (const route of routes) {
     const pageName = getPageName(route.routeData, pagesDir);
     if (pageName) {
@@ -25,7 +23,7 @@ export function indexPages<Route extends { routeData: PageRoute }>(
   return pages;
 }
 
-function getPageName(route: PageRoute, pagesDir: string): string | undefined {
+function getPageName(route: RouteData, pagesDir: string): string | undefined {
   if (route.type !== "page" || route.origin !== "project" || route.params.length > 0) {
     return undefined;
   }

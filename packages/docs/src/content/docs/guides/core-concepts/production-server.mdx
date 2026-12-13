@@ -17,9 +17,15 @@ In this case, there is no need to run a separate server.
 
 ## How it works
 
-Mighty reads Astro’s build manifest to find pages, renderers, styles and scripts. It renders on-demand pages as complete HTML documents by default. An adapter can also request a [partial](/guides/backend-adapters/write-your-own-adapter#partial-option) and place its head assets in another document.
+Mighty reads Astro’s build manifest to find pages, renderers, styles and scripts.
 
-For a prerendered page, the adapter redirects to the HTML file Astro built. Your backend or static host must serve the client output, including these files and the assets referenced by on-demand pages.
+It renders on-demand pages as complete HTML documents by default.
+
+An adapter can also request a [partial](/guides/backend-adapters/write-your-own-adapter#partial-option) and place its head assets in another document.
+
+For a prerendered page, the adapter redirects to the HTML file Astro built.
+
+Your backend or static host must serve the client output, including these files and the assets referenced by on-demand pages.
 
 ## Run the production server
 

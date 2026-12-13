@@ -7,7 +7,9 @@ export * from "./context";
 export { renderHead } from "./render-request/head";
 export type * from "./types";
 
-export function createMighty(options: MightyServerOptions): Promise<MightyServer>;
+export function createMighty<Mode extends MightyServerOptions["mode"]>(
+  options: MightyServerOptions & { mode: Mode },
+): Promise<Extract<MightyServer, { mode: Mode }>>;
 export async function createMighty(options: MightyServerOptions) {
   return options.mode === "development"
     ? createDevelopmentServer(options.config, options.assetOrigin)

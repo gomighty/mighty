@@ -244,9 +244,13 @@ In the meantime, you can use [Ziggy](https://github.com/tighten/ziggy) or [Larav
 
 ### Request data and middleware
 
-Use Laravel middleware for request handling. [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware) is unsupported, and `Astro.request` does not carry the original Laravel request.
+Use Laravel middleware to handle incoming requests.
 
-Read headers from the incoming request in your controller. Pass the values an on-demand page needs through props or [shared context](#shared-properties).
+Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
+
+Since `Astro.request` does not carry the original Laravel request, read headers from the incoming request in your controller.
+
+Pass the values an on-demand page needs through props or [shared context](#shared-properties).
 
 ### Laravel-specific utilities
 

@@ -3,15 +3,22 @@ import { createServer } from "node:http";
 import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 
-import type { ServerImplementation } from "#/render-request/renderPage";
+import type { MightyRenderRequest } from "#/types";
 
 import { assetMiddleware, handleAssetRequest, ASSET_MOUNT } from "./assets";
 import { type AstroData, render } from "./runtime";
 
+type DevelopmentServer = {
+  mode: "development";
+  stop: () => Promise<void>;
+  render: (request: MightyRenderRequest) => ReturnType<typeof render>;
+  handleAssetRequest: (request: Request) => Promise<Response | undefined>;
+};
+
 export async function createDevelopmentServer(
   userConfig: AstroInlineConfig = {},
   assetOrigin?: string,
-): Promise<ServerImplementation<"development">> {
+): Promise<DevelopmentServer> {
   const origin = assetOrigin ? new URL(assetOrigin).origin : "";
   const assetBase = origin + ASSET_MOUNT;
   const astroData: Partial<AstroData> = {};

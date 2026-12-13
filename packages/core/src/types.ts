@@ -41,7 +41,11 @@ export type MightyRenderRequest = {
    * This can be used to pass shared data that you want to pass to all components, or backend-related info (e.g. user data).
    */
   context?: Record<string, unknown>;
-  /** Render an on-demand page as a fragment with separate head assets. Defaults to false. */
+  /**
+   * Render an on-demand page as a fragment with separate head assets.
+   *
+   * @default false
+   */
   partial?: boolean;
 };
 
@@ -59,10 +63,10 @@ type Redirect = { redirectTo: string };
 
 export type MightyRenderResult = Page | MightyPartialResult | NotFound | Overlay | Redirect;
 
-type Render<FullOnly> = {
+type Render<FullPageResult> = {
   (request: MightyRenderRequest & { partial: true }): Promise<MightyPartialResult | NotFound>;
-  (request: MightyRenderRequest & { partial?: false }): Promise<Page | NotFound | FullOnly>;
-  (request: MightyRenderRequest): Promise<Page | MightyPartialResult | NotFound | FullOnly>;
+  (request: MightyRenderRequest & { partial?: false }): Promise<FullPageResult>;
+  (request: MightyRenderRequest): Promise<FullPageResult | MightyPartialResult>;
 };
 
 /**
@@ -80,7 +84,7 @@ export type MightyServer = {
        * Partial requests reject on failure. For full pages, failures return a 500 with the development overlay
        * or reject when the overlay is disabled.
        */
-      render: Render<Overlay>;
+      render: Render<Page | NotFound | Overlay>;
       /**
        * Handles GET requests under `/__mighty__` and at `/__open-in-editor`.
        * Return the response directly, including 404s for missing assets. Continue
@@ -95,7 +99,7 @@ export type MightyServer = {
        * For a prerendered page, redirect the browser to the built file at `redirectTo`.
        * Render errors reject the promise.
        */
-      render: Render<Redirect>;
+      render: Render<Page | NotFound | Redirect>;
     }
 );
 

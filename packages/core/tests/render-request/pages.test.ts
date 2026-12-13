@@ -1,17 +1,28 @@
+import type { RouteData, RouteInfo } from "astro";
 import { describe, expect, it } from "vite-plus/test";
 
-import { indexPages, type PageRoute } from "#/render-request/pages";
+import { indexPages } from "#/render-request/pages";
 
-function route(component: string, overrides: Partial<PageRoute> = {}) {
+function route(component: string, overrides: Partial<RouteData> = {}): RouteInfo {
   return {
+    file: "",
+    links: [],
+    scripts: [],
+    styles: [],
     routeData: {
+      route: "/",
+      pattern: /^\/$/,
+      distURL: [],
+      segments: [],
+      fallbackRoutes: [],
+      isIndex: false,
       component,
       type: "page",
       origin: "project",
       params: [],
       prerender: false,
       ...overrides,
-    } satisfies PageRoute,
+    },
   };
 }
 

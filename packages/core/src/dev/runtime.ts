@@ -1,15 +1,14 @@
 import { fileURLToPath } from "node:url";
 
 import type { AstroConfig, RouteInfo, SSRManifest } from "astro";
-import type * as AstroContainerModule from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import { isRunnableDevEnvironment, type ViteDevServer } from "vite";
 
-import { tag } from "#/render-request/head";
+import { serializeHeadTag } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
-import { renderPage, type ServerImplementation } from "#/render-request/renderPage";
+import { renderPage } from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
-import type { MightyRenderRequest } from "#/types";
+import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 import { getDevCssModuleId } from "#/utils/moduleIds";
 
 import { createResolve } from "./resolve";
@@ -25,7 +24,7 @@ export async function render(
   { config, server: viteServer }: AstroData,
   request: MightyRenderRequest,
   assetBase: string,
-): ReturnType<ServerImplementation<"development">["render"]> {
+): Promise<Extract<MightyRenderResult, { content: string }>> {
   try {
     const env = viteServer.environments.ssr;
     if (!isRunnableDevEnvironment(env)) throw new Error("The SSR environment is not runnable");
@@ -38,12 +37,9 @@ export async function render(
 
     const { component } = resolved.route.routeData;
     const { manifest } = await runner.import<{ manifest: SSRManifest }>("virtual:astro:manifest");
-    const [{ experimental_AstroContainer }, page] = await Promise.all([
-      runner.import<typeof AstroContainerModule>("astro/container"),
-      runner.import<{ default: AstroComponentFactory }>(
-        fileURLToPath(new URL(component, config.root)),
-      ),
-    ]);
+    const page = await runner.import<{ default: AstroComponentFactory }>(
+      fileURLToPath(new URL(component, config.root)),
+    );
     // Editing a newly added page can leave Astro’s virtual CSS module serving the old styles.
     const id = getDevCssModuleId(component);
     const cached = env.moduleGraph.getModuleById("\0" + id);
@@ -51,12 +47,11 @@ export async function render(
     const { css } = await runner.import<{ css: Set<DevStyle> }>(id);
     const assetUrl = (path: string) => assetBase + path;
     const devAssets = Array.from(css, (style) =>
-      tag("style", { type: "text/css", "data-vite-dev-id": style.id }, style.content),
+      serializeHeadTag("style", { type: "text/css", "data-vite-dev-id": style.id }, style.content),
     );
-    devAssets.push(tag("script", { type: "module", src: assetUrl("/@vite/client") }));
+    devAssets.push(serializeHeadTag("script", { type: "module", src: assetUrl("/@vite/client") }));
     const result = await renderPage(resolved, page.default, {
       manifest,
-      Container: experimental_AstroContainer,
       resolve: createResolve(env, config.root, assetBase),
       assetUrl,
       devAssets,
