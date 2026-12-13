@@ -1,23 +1,8 @@
+import type { MightyRenderRequest, MightyServerOptions } from "@gomighty/core";
 import type { MiddlewareHandler } from "hono";
 
-export type MightyHonoRenderRequest = {
-  /**
-   * The path of the page to render, relative to the pages directory and without the `.astro` extension.
-   *
-   * @example "posts/index"
-   */
-  component: string;
-  /**
-   * An object containing the props to pass to the Astro component.
-   */
-  props?: Record<string, unknown>;
-  /**
-   * Whether to render the component as a partial (fragment) or a full page.
-   *
-   * @default true
-   */
-  partial?: boolean;
-};
+export type MightyHonoOptions = Partial<MightyServerOptions>;
+export type MightyHonoRenderRequest = Omit<MightyRenderRequest, "context">;
 
 /**
  * The shared context your Hono app passes to every component.

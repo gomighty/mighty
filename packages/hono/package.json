@@ -19,8 +19,7 @@
     "build": "vp pack"
   },
   "dependencies": {
-    "@gomighty/core": "workspace:*",
-    "fetch-to-node": "^2.1.0"
+    "@gomighty/core": "workspace:*"
   },
   "devDependencies": {
     "@gomighty/tsconfig": "workspace:*",

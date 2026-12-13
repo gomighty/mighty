@@ -1,12 +1,6 @@
-import type { MightyServerOptions } from "@gomighty/core";
+import { createMightyMiddleware } from "./middleware";
+import type { MightyHonoOptions, MightyMiddlewareHandler } from "./types";
 
-import { devMiddleware } from "./dev";
-import { startMiddleware } from "./start";
-import type { MightyMiddlewareHandler } from "./types";
-
-export function mighty(options?: MightyServerOptions): MightyMiddlewareHandler {
-  if (process.env.NODE_ENV === "development") {
-    return devMiddleware(options);
-  }
-  return startMiddleware(options);
+export function mighty(options?: MightyHonoOptions): MightyMiddlewareHandler {
+  return createMightyMiddleware(options).middleware;
 }

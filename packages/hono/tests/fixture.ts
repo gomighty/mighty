@@ -2,22 +2,17 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
-import type { MightyServerOptions } from "@gomighty/core";
 import { build } from "@gomighty/core/build";
 import type { AstroInlineConfig } from "astro";
-import { mergeConfig } from "astro/config";
 import { Hono } from "hono";
-import type { ViteDevServer } from "vite";
 
-import { devMiddleware } from "@/dev";
-import { startMiddleware } from "@/start";
-import type { MightyMiddlewareHandler, SharedContext } from "@/types";
+import { createMightyMiddleware } from "@/middleware";
+import type { MightyHonoOptions, SharedContext } from "@/types";
 
 declare module "@/types" {
   interface SharedContext {
     user?: string;
     reqId?: string;
-    theme?: string;
   }
 }
 
@@ -29,93 +24,34 @@ type AppEnv = {
 
 export function getFixture(fixtureName: string): {
   fixtureRoot: string;
-  outDir: string;
-  build: (params?: MightyServerOptions) => Promise<void>;
-  createStartApp: (params?: MightyServerOptions) => {
-    app: Hono<AppEnv>;
-    middleware: MightyMiddlewareHandler;
-  };
-  createDevApp: (params?: MightyServerOptions) => {
-    app: Hono<AppEnv>;
-    middleware: MightyMiddlewareHandler;
-    stop: () => Promise<void>;
-  };
+  build: (output: "static" | "server") => Promise<void>;
+  createApp: (mode?: MightyHonoOptions["mode"]) => Hono<AppEnv>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
   const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
-  const outDir = path.join(instanceDir, "dist");
-  const instanceConfig: AstroInlineConfig = {
-    outDir,
+  const config: AstroInlineConfig = {
+    root: fixtureRoot,
+    logLevel: "warn",
+    outDir: path.join(instanceDir, "dist"),
     cacheDir: path.join(instanceDir, "cache"),
-    vite: { cacheDir: path.join(instanceDir, "vite") },
+    vite: { cacheDir: path.join(instanceDir, "vite"), server: { ws: false } },
   };
-
-  const clean = () => rm(instanceDir, { recursive: true, force: true });
+  let stop: (() => Promise<void>) | undefined;
 
   return {
     fixtureRoot,
-    outDir,
-    build: async (params) => {
-      await build({
-        config: mergeConfig<AstroInlineConfig>(
-          {
-            root: fixtureRoot,
-            logLevel: "warn",
-          },
-          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
-        ),
-      });
-    },
-    createStartApp: (params) => {
-      const middleware = startMiddleware({
-        config: mergeConfig<AstroInlineConfig>(
-          { root: fixtureRoot, logLevel: "warn" },
-          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
-        ),
-      });
+    build: (output) => build({ config: { ...config, output } }),
+    createApp: (mode) => {
+      const instance = createMightyMiddleware({ mode, config });
+      stop = instance.stop;
       const app = new Hono<AppEnv>();
-      app.use(middleware);
-      return { app, middleware };
+      app.use(instance.middleware);
+      return app;
     },
-    createDevApp: (params) => {
-      let viteServer: ViteDevServer | undefined;
-      const middleware = devMiddleware({
-        ...params,
-        config: mergeConfig<AstroInlineConfig>(
-          {
-            root: fixtureRoot,
-            logLevel: "warn",
-            vite: {
-              server: {
-                ws: false,
-              },
-            },
-            integrations: [
-              {
-                name: "capture-vite-server",
-                hooks: {
-                  "astro:server:setup": ({ server }) => {
-                    viteServer ??= server;
-                  },
-                },
-              },
-            ],
-          },
-          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
-        ),
-      });
-      const app = new Hono<AppEnv>();
-      app.use(middleware);
-      return {
-        app,
-        middleware,
-        stop: async () => {
-          await viteServer?.close();
-          await clean();
-        },
-      };
+    clean: async () => {
+      await stop?.();
+      await rm(instanceDir, { recursive: true, force: true });
     },
-    clean,
   };
 }

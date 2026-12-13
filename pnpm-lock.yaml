@@ -159,9 +159,6 @@ importers:
       '@gomighty/core':
         specifier: workspace:*
         version: link:../core
-      fetch-to-node:
-        specifier: ^2.1.0
-        version: 2.1.0
     devDependencies:
       '@gomighty/tsconfig':
         specifier: workspace:*
