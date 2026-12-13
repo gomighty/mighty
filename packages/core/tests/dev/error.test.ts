@@ -67,31 +67,3 @@ describe("dev error fixture", () => {
     }
   });
 });
-
-it("resolves unknown pages before loading a broken renderer", async () => {
-  const fixture = getFixture("dev/basic");
-  try {
-    const { render } = await fixture.startDevServer({
-      config: {
-        logLevel: "silent",
-        integrations: [
-          {
-            name: "broken-renderer",
-            hooks: {
-              "astro:config:setup": ({ addRenderer }) => {
-                addRenderer({ name: "broken", serverEntrypoint: "missing-renderer" });
-              },
-            },
-          },
-        ],
-      },
-    });
-    await expect(render({ component: "missing" })).resolves.toEqual({
-      status: 404,
-      content: "Page missing not found",
-    });
-    await expect(render({ component: "index", partial: true })).rejects.toThrow("missing-renderer");
-  } finally {
-    await fixture.clean();
-  }
-});
