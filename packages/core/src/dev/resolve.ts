@@ -3,27 +3,20 @@ import { fileURLToPath } from "node:url";
 
 import type { DevEnvironment } from "vite";
 
-import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
-
-/**
- * Creates the `resolve` callback passed to AstroContainer.
- *
- * Translates import specifiers (e.g. `@astrojs/react/client.js`) into
- * fully-qualified Vite dev-server URLs the browser can fetch.
- */
 export function createResolve(
   ssrEnvironment: DevEnvironment,
   root: URL,
+  assetBase: string,
 ): (s: string) => Promise<string> {
   return async (s: string) => {
     if (s.startsWith("astro:scripts")) {
-      return `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@id/${s}`;
+      return `${assetBase}/@id/${s}`;
     }
     if (s.startsWith("/@id")) {
-      return `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}${s}`;
+      return `${assetBase}${s}`;
     }
     const resolved = await resolveIdToUrl(ssrEnvironment, s, root);
-    return `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}${resolved}`;
+    return `${assetBase}${resolved}`;
   };
 }
 

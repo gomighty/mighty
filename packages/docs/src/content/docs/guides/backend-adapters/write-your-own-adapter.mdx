@@ -55,31 +55,17 @@ Your project should have at the very least:
 
 ## Start Mighty's development and production servers
 
-Mighty provides helper functions to start the development server, build assets, and start the production server:
+Use `createMighty()` for both modes. Pass the mode explicitly and reuse the returned server across requests.
 
 ```ts
-import { dev, build, start } from "@gomighty/core";
+import { createMighty } from "@gomighty/core";
 
-// Start the development server
-await dev();
-
-// Build assets
-await build();
-
-// Start the production server
-await start();
+const mode = process.env.NODE_ENV === "development" ? "development" : "production";
+const config = { root: ".", srcDir: "./astro" };
+const server = await createMighty({ mode, config });
 ```
 
-All helper functions accept an object with the following options:
-
-```ts
-export type MightyServerOptions = {
-  config?: AstroUserConfig;
-  hooks?: {
-    "mighty:server:start"?: (options: { address: AddressInfo }) => void | Promise<void>;
-  };
-};
-```
+Call `await server.stop()` when your backend shuts down. Before starting in production, run `await build({ config })` separately using `build` from `@gomighty/core`.
 
 ### `config` option
 
@@ -97,40 +83,43 @@ If there is a configuration value conflict, Mighty's configuration overrides the
 
 </Aside>
 
-### `hooks` option
+### Development assets
 
-A series of events to hook into the Mighty pipeline.
+Before routing a Fetch request, let Mighty handle development assets and Vite's `/__open-in-editor` endpoint.
 
-Use the `mighty:server:start` hook to get the Mighty server's address.
+```ts
+if (server.mode === "development") {
+  const response = await server.handleAssetRequest(request);
+  if (response) return response;
+}
+```
 
-This is useful when you want to send the server's host and port to your backend.
+If the result is `undefined`, continue to the backend router. Missing assets under `/__mighty__` return 404.
+
+Asset URLs are root-relative by default. To serve them from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
 
 ## Render Astro components from your backend code
 
-We assume your backend has knowledge about Mighty's server host and port (e.g. `http://localhost:4321`).
-
-You can now call the server on the `/render` endpoint to render Astro components:
+Call `server.render()` in either mode.
 
 ```ts
-const res = await fetch("http://localhost:4321", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    component: "posts/index",
-    props: { id: 1 },
-    context: { backendVersion: "v1.2.0" },
-  }),
+const result = await server.render({
+  component: "posts/index",
+  props: { id: 1 },
+  context: { backendVersion: "v1.2.0" },
 });
-const astroComponentBody = await res.text();
 ```
 
-The `/render` endpoint accepts a JSON body with the following options:
+Return `result.content` as HTML with `result.status`. If the result contains `redirectTo`, redirect to that URL instead. This happens for prerendered pages in production.
+
+The render request accepts the following options.
 
 ```ts
 export type MightyRenderRequest = {
   component: string;
   props?: Record<string, unknown>;
   context?: Record<string, unknown>;
+  partial?: boolean; // Defaults to true for a fragment.
 };
 ```
 

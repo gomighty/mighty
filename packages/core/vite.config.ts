@@ -6,11 +6,8 @@ export default defineConfig({
   pack: {
     entry: {
       index: "src/index.ts",
-      "dev/index": "src/dev/index.ts",
       "context/index": "src/context/index.ts",
-      "start/index": "src/start/index.ts",
       "build/index": "src/build/index.ts",
-      types: "src/types.ts",
     },
     format: "esm",
     platform: "node",

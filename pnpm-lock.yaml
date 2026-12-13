@@ -67,6 +67,9 @@ importers:
       '@shikijs/transformers':
         specifier: ^4.6.0
         version: 4.6.0
+      fetch-to-node:
+        specifier: ^2.1.0
+        version: 2.1.0
       hast-util-from-html:
         specifier: ^2.0.3
         version: 2.0.3
@@ -110,9 +113,6 @@ importers:
       astro:
         specifier: 'catalog:'
         version: 7.4.14(@types/node@22.20.7)(@volar/typescript@2.4.28)(esbuild@0.27.3)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(unrun@0.2.30(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1))(yaml@2.9.1)
-      fetch-to-node:
-        specifier: ^2.1.0
-        version: 2.1.0
       react:
         specifier: ^19.2.4
         version: 19.2.4
@@ -159,9 +159,6 @@ importers:
       '@gomighty/core':
         specifier: workspace:*
         version: link:../core
-      fetch-to-node:
-        specifier: ^2.1.0
-        version: 2.1.0
     devDependencies:
       '@gomighty/tsconfig':
         specifier: workspace:*

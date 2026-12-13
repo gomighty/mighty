@@ -29,7 +29,7 @@ describe("dev basic fixture", () => {
     expect(response.status).toBe(200);
 
     expect(response.content).toBe(
-      '<!DOCTYPE html><html lang="en"><head><script type="module" src="http://host-placeholder.test/@vite/client"></script></head><body><p>Hello World</p></body></html>',
+      '<!DOCTYPE html><html lang="en"><head><script type="module" src="/__mighty__/@vite/client"></script></head><body><p>Hello World</p></body></html>',
     );
   });
 
@@ -40,7 +40,7 @@ describe("dev basic fixture", () => {
     });
     expect(response.status).toBe(200);
     expect(response.content).toContain(
-      '<script type="module" src="http://host-placeholder.test/@vite/client"></script>',
+      '<script type="module" src="/__mighty__/@vite/client"></script>',
     );
 
     const styleContent = getContentFromMatchingTags({
@@ -60,7 +60,7 @@ describe("dev basic fixture", () => {
     expect(response.status).toBe(200);
 
     expect(response.content).toContain(
-      '<script type="module" src="http://host-placeholder.test/@vite/client"></script>',
+      '<script type="module" src="/__mighty__/@vite/client"></script>',
     );
 
     const styleContent = getContentFromMatchingTags({
@@ -74,7 +74,7 @@ describe("dev basic fixture", () => {
     ]);
   });
 
-  it("rewrites image /@fs/ URLs to include the dev address", async () => {
+  it("mounts imported images under /__mighty__", async () => {
     const response = await render({
       component: "imgTag",
       partial: true,
@@ -82,11 +82,6 @@ describe("dev basic fixture", () => {
     expect(response.status).toBe(200);
 
     const imageSrc = response.content.match(/<img src="([^"]+)"/)?.[1];
-    expect(imageSrc).toBeDefined();
-    // The /@fs/ URL must be prefixed with the dev address so the browser
-    // routes the request to the Vite dev server, not the app server.
-    expect(imageSrc).toMatch(/^http:\/\/host-placeholder\.test\/@fs\/.+sample\.png/);
-    // Verify it's not a bare /@fs/ URL (which would cause a 404).
-    expect(imageSrc).not.toMatch(/^"?\/@fs\//);
+    expect(imageSrc).toMatch(/^\/__mighty__\/@fs\/.+sample\.png/);
   });
 });

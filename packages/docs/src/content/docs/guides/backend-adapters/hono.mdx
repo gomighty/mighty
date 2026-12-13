@@ -44,22 +44,18 @@ Components inside other directories (e.g. `components` and `layouts`) will not b
 
 ### Run the development server
 
-You can run the development server by using the `startServer` function:
+Register the `mighty()` middleware before your routes in both development and production. It defaults to an Astro root of `./astro`. For the layout above, pass `{ config: { root: ".", srcDir: "./astro" } }` to `mighty()`.
 
-```ts {8}
+```ts {4}
 import { Hono } from "hono";
-import { startServer } from "@gomighty/hono";
+import { mighty } from "@gomighty/hono";
 
-const app = new Hono();
-
-// ...
-
-startServer(app);
+const app = new Hono().use(mighty());
 ```
 
-This will start a server that renders Astro components on-demand, with Hot Module Replacement (HMR) included for fast updates.
+The middleware selects development when `NODE_ENV=development` and production otherwise. Pass `mighty({ mode: "development" })` or `mighty({ mode: "production" })` to override it.
 
-The server will only start **in development** (i.e. when `NODE_ENV=development`), and the `startServer` function will do nothing in production.
+In development, the middleware serves assets under `/__mighty__` with Hot Module Replacement (HMR). If the browser fetches assets from another origin, set [`assetOrigin`](/guides/backend-adapters/write-your-own-adapter#development-assets).
 
 <Aside>
 
@@ -115,16 +111,14 @@ You can use Astro as a rendering engine for your application by returning Astro 
 ```ts {7-10}
 import { Hono } from "hono";
 import { db } from "./lib/db";
-import { startServer, render } from "@gomighty/hono";
+import { mighty } from "@gomighty/hono";
 
-const app = new Hono();
+const app = new Hono().use(mighty());
 
 app.get("/", async (c) => {
   const posts = await db.getPosts();
-  return render(c, "posts/index", { posts });
+  return c.render({ component: "posts/index", props: { posts } });
 });
-
-startServer(app);
 ```
 
 This will render the following Astro component and pass it the `posts` prop:
@@ -163,26 +157,19 @@ const { posts } = Astro.props;
 
 You might want to pass properties to every Astro component, such as the current user or notification content.
 
-To do this, use the `share` function in your Hono code:
+Call `c.var.share()` before rendering the page.
 
 ```ts
 import { Hono } from "hono";
 import { db } from "./lib/db";
-import { startServer, render, share } from "@gomighty/hono";
+import { mighty } from "@gomighty/hono";
 
-const app = new Hono();
+const app = new Hono().use(mighty());
 
 app.get("/", async (c) => {
+  c.var.share({ user: await db.getUser() });
   const posts = await db.getPosts();
-  return render(c, "posts/index", { posts });
-});
-
-startServer(app);
-
-share(app, async (c) => {
-  return {
-    user: db.getUser(),
-  };
+  return c.render({ component: "posts/index", props: { posts } });
 });
 ```
 

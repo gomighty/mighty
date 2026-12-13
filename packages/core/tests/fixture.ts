@@ -4,128 +4,70 @@ import path from "node:path";
 
 import type { AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
-import { toFetchResponse, toReqRes } from "fetch-to-node";
 
-import { build } from "#/build/index";
-import { dev } from "#/dev/index";
-import { start } from "#/start/index";
-import type { MightyRenderRequest, MightyServerOptions } from "#/types";
+import {
+  build,
+  createMighty,
+  type MightyBuildOptions,
+  type MightyServer,
+  type MightyServerOptions,
+} from "#/index";
 
-export type DevRenderFunction = (
-  req: MightyRenderRequest,
-) => Promise<{ status: number; content: string }>;
-export type StartRenderFunction = Awaited<ReturnType<typeof start>>["render"];
+type DevServer = Extract<MightyServer, { mode: "development" }>;
+export type DevRenderFunction = DevServer["render"];
 
-export type GetFromViteMiddlewareFunction = (path: string) => Promise<Response | undefined>;
+type DevOptions = Omit<Extract<MightyServerOptions, { mode: "development" }>, "mode">;
 
 export function getFixture(fixtureName: string): {
   fixtureRoot: string;
   outDir: string;
-  startDevServer: (params?: MightyServerOptions) => Promise<{
-    render: DevRenderFunction;
-    getFromViteMiddleware: GetFromViteMiddlewareFunction;
-    stop: () => Promise<void>;
-  }>;
-  build: (params?: MightyServerOptions) => Promise<void>;
-  startProdServer: (params?: MightyServerOptions) => Promise<{
-    render: StartRenderFunction;
-    stop: () => Promise<void>;
-  }>;
+  startDevServer: (params?: DevOptions) => Promise<DevServer>;
+  build: (params?: MightyBuildOptions) => Promise<void>;
+  startProdServer: (params?: MightyBuildOptions) => Promise<MightyServer>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
   const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
   const outDir = path.join(instanceDir, "dist");
-  const instanceConfig: AstroInlineConfig = {
-    outDir,
-    cacheDir: path.join(instanceDir, "cache"),
-    vite: { cacheDir: path.join(instanceDir, "vite") },
-  };
+  const config = (overrides: AstroInlineConfig = {}) =>
+    mergeConfig<AstroInlineConfig>(
+      {
+        root: fixtureRoot,
+        logLevel: "warn",
+        outDir,
+        cacheDir: path.join(instanceDir, "cache"),
+        vite: { cacheDir: path.join(instanceDir, "vite") },
+      },
+      overrides,
+    );
 
-  let stopDevServer: (() => Promise<void>) | undefined;
+  let server: MightyServer | undefined;
 
   const clean = async () => {
-    await stopDevServer?.();
-    stopDevServer = undefined;
-    await rm(instanceDir, { recursive: true, force: true });
+    await server?.stop();
+    server = undefined;
+    await rm(instanceDir, { recursive: true, force: true, maxRetries: 3 });
   };
-
-  const DEV_TEST_ADDRESS = "http://host-placeholder.test";
 
   return {
     fixtureRoot,
     outDir,
-    startDevServer: async (params) => {
-      const {
-        render: rawRender,
-        stop,
-        viteMiddleware,
-      } = await dev({
+    startDevServer: async (params = {}) => {
+      server = await createMighty({
+        mode: "development",
         ...params,
-        config: mergeConfig<AstroInlineConfig>(
-          {
-            root: fixtureRoot,
-            logLevel: "warn",
-            vite: {
-              server: {
-                ws: false,
-              },
-            },
-          },
-          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
+        config: config(
+          mergeConfig<AstroInlineConfig>({ vite: { server: { ws: false } } }, params.config ?? {}),
         ),
       });
-
-      stopDevServer = stop;
-
-      return {
-        render: (req) => rawRender({ ...req, address: DEV_TEST_ADDRESS }),
-        getFromViteMiddleware: async (urlPath: string) => {
-          const { req, res } = toReqRes(
-            new Request(new URL(urlPath, "http://host-placeholder.test").toString(), {
-              headers: { host: "localhost" },
-            }),
-          );
-
-          return new Promise<Response | undefined>((resolve, reject) => {
-            viteMiddleware(req, res, (err: unknown) => {
-              if (err) reject(err);
-              else resolve(undefined);
-            });
-            void toFetchResponse(res).then(resolve);
-          });
-        },
-        stop: clean,
-      };
+      if (server.mode !== "development") throw new Error("Expected development mode");
+      return { ...server, stop: clean };
     },
-    build: async (params?: MightyServerOptions) => {
-      await build({
-        config: mergeConfig<AstroInlineConfig>(
-          {
-            root: fixtureRoot,
-            logLevel: "warn",
-          },
-          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
-        ),
-      });
-    },
-    startProdServer: async (params?: MightyServerOptions) => {
-      const { render } = await start({
-        config: mergeConfig<AstroInlineConfig>(
-          {
-            root: fixtureRoot,
-            logLevel: "warn",
-          },
-          mergeConfig<AstroInlineConfig>(instanceConfig, params?.config ?? {}),
-        ),
-      });
+    build: (params?: MightyBuildOptions) => build({ config: config(params?.config) }),
+    startProdServer: async (params?: MightyBuildOptions) => {
+      server = await createMighty({ mode: "production", config: config(params?.config) });
 
-      return {
-        render,
-        stop: async () => {
-          await clean();
-        },
-      };
+      return { ...server, stop: clean };
     },
     clean,
   };

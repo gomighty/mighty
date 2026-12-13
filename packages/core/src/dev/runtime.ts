@@ -9,11 +9,10 @@ import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServ
 import { runInContext } from "#/context/index";
 import type { PageRoute } from "#/render-request/pages";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
-import type { MightyDevMiddleware, MightyRenderDevRequest } from "#/types";
+import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 import { getDevCssModuleId, PAGE_SCRIPT_ID } from "#/utils/moduleIds";
 
-import { MIGHTY_DEV_PLACEHOLDER_ADDRESS } from "./constants";
 import { loadRenderers } from "./renderers";
 import { createResolve } from "./resolve";
 import type { InjectedScript } from "./scripts";
@@ -28,8 +27,9 @@ export type AstroData = {
 
 export async function render(
   astroData: AstroData,
-  request: MightyRenderDevRequest,
-): ReturnType<MightyDevMiddleware["render"]> {
+  request: MightyRenderRequest,
+  assetBase: string,
+): Promise<Extract<MightyRenderResult, { content: string }>> {
   const { config, server: viteServer, renderers, injectedScripts, pages } = astroData;
   try {
     const astroEnv = viteServer.environments.ssr;
@@ -42,13 +42,13 @@ export async function render(
 
     const { route, partial } = resolved;
     const [container, page, headTags] = await Promise.all([
-      createContainer(astroEnv, renderers, config.root),
+      createContainer(astroEnv, renderers, config.root, assetBase),
       astroEnv.runner
         .import<{ default: AstroComponentFactory }>(
           fileURLToPath(new URL(route.component, config.root)),
         )
         .then((module) => module.default),
-      getHeadTags(astroEnv, injectedScripts, route.component),
+      getHeadTags(astroEnv, injectedScripts, route.component, assetBase),
     ]);
 
     const html =
@@ -60,7 +60,10 @@ export async function render(
 
     return {
       status: 200,
-      content: pointUrlsAtDevServer(injectTagsIntoHead(html, headTags, partial), request.address),
+      content: injectTagsIntoHead(html, headTags, partial).replace(
+        /(["'(])\/@fs\//g,
+        `$1${assetBase}/@fs/`,
+      ),
     };
   } catch (thrown) {
     const error = thrown instanceof Error ? thrown : new Error(String(thrown));
@@ -88,7 +91,7 @@ export async function render(
 
     return {
       status: 500,
-      content: `<html><head><title>${error.name}</title><script type="module" src="${request.address}/@vite/client"></script></head><body></body></html>`,
+      content: `<html><head><title>${error.name}</title><script type="module" src="${assetBase}/@vite/client"></script></head><body></body></html>`,
     };
   }
 }
@@ -97,6 +100,7 @@ async function createContainer(
   astroEnv: RunnableDevEnvironment,
   renderers: AstroRenderer[],
   root: URL,
+  assetBase: string,
 ): Promise<AstroContainerModule.experimental_AstroContainer> {
   const [loadedRenderers, { experimental_AstroContainer }] = await Promise.all([
     loadRenderers(renderers, astroEnv.runner),
@@ -104,7 +108,7 @@ async function createContainer(
   ]);
   return experimental_AstroContainer.create({
     renderers: loadedRenderers,
-    resolve: createResolve(astroEnv, root),
+    resolve: createResolve(astroEnv, root, assetBase),
   });
 }
 
@@ -112,6 +116,7 @@ async function getHeadTags(
   astroEnv: RunnableDevEnvironment,
   injectedScripts: InjectedScript[],
   component: string,
+  assetBase: string,
 ): Promise<Element[]> {
   const styleTags = await getDevStyleTags(astroEnv, component);
   const viteClientScript: Element = {
@@ -119,17 +124,11 @@ async function getHeadTags(
     tagName: "script",
     properties: {
       type: "module",
-      src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@vite/client`,
+      src: `${assetBase}/@vite/client`,
     },
     children: [],
   };
-  return [...styleTags, viteClientScript, ...toScriptTags(injectedScripts)];
-}
-
-function pointUrlsAtDevServer(html: string, address: string): string {
-  return html
-    .replace(/(["'(])\/@fs\//g, `$1${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@fs/`)
-    .replaceAll(MIGHTY_DEV_PLACEHOLDER_ADDRESS, address);
+  return [...styleTags, viteClientScript, ...toScriptTags(injectedScripts, assetBase)];
 }
 
 type DevStyle = { id: string; content: string };
@@ -152,7 +151,7 @@ async function getDevStyleTags(
   }));
 }
 
-function toScriptTags(injectedScripts: InjectedScript[]): Element[] {
+function toScriptTags(injectedScripts: InjectedScript[], assetBase: string): Element[] {
   const pageScripts: Element[] = injectedScripts.some((script) => script.stage === "page")
     ? [
         {
@@ -160,7 +159,7 @@ function toScriptTags(injectedScripts: InjectedScript[]): Element[] {
           tagName: "script",
           properties: {
             type: "module",
-            src: `${MIGHTY_DEV_PLACEHOLDER_ADDRESS}/@id/${PAGE_SCRIPT_ID}`,
+            src: `${assetBase}/@id/${PAGE_SCRIPT_ID}`,
           },
           children: [],
         },

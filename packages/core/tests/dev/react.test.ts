@@ -1,21 +1,19 @@
-import {
-  type DevRenderFunction,
-  type GetFromViteMiddlewareFunction,
-  getFixture,
-} from "@tests/fixture";
+import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
 import { afterEach, assert, beforeEach, describe, expect, it } from "vite-plus/test";
 
 describe("dev react fixture", () => {
   let render: DevRenderFunction;
-  let getFromViteMiddleware: GetFromViteMiddlewareFunction;
+  let handleAssetRequest: (request: Request) => Promise<Response | undefined>;
   let stop: () => Promise<void>;
 
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(async () => {
     fixture = getFixture("dev/react-renderer");
-    ({ render, getFromViteMiddleware, stop } = await fixture.startDevServer());
+    ({ render, handleAssetRequest, stop } = await fixture.startDevServer({
+      assetOrigin: "http://localhost:4321",
+    }));
   });
 
   afterEach(async () => {
@@ -55,7 +53,6 @@ describe("dev react fixture", () => {
     expect(astroIslandContent.length).toBe(1);
     expect(astroIslandContent[0]).toContain('<h1>Hello World</h1><button type="button">0</button>');
 
-    // Verify the hydration component-url is fetchable (not 404)
     const astroIslands = getMatchingTags({
       html: response.content,
       tag: "astro-island",
@@ -63,10 +60,11 @@ describe("dev react fixture", () => {
     });
     const componentUrl = astroIslands[0]?.properties["component-url"];
     assert(typeof componentUrl === "string");
-    expect(componentUrl).toBeDefined();
-
-    const urlPath = componentUrl.replace("http://host-placeholder.test", "");
-    const scriptResponse = await getFromViteMiddleware(urlPath);
+    expect(componentUrl).toMatch(/^http:\/\/localhost:4321\/__mighty__\//);
+    expect(astroIslands[0]?.properties["renderer-url"]).toMatch(
+      /^http:\/\/localhost:4321\/__mighty__\//,
+    );
+    const scriptResponse = await handleAssetRequest(new Request(componentUrl));
     expect(scriptResponse?.status).toBe(200);
   });
 });

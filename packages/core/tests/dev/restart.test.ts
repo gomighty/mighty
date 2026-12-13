@@ -10,14 +10,20 @@ describe("dev server restart", () => {
   let stop: (() => Promise<void>) | undefined;
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     await stop?.();
     stop = undefined;
   });
 
-  it("keeps rendering after the Vite server restarts", async () => {
+  it("keeps page rendering and asset routing separate across Vite restarts", async () => {
+    // Astro checks VITEST when installing its page handlers on startup and restart.
+    vi.stubEnv("VITEST", undefined);
+
     let viteServer: ViteDevServer | undefined;
+    const onDone = vi.fn<() => void>();
     const devServer = await getFixture("dev/basic").startDevServer({
       config: {
+        logLevel: "silent",
         integrations: [
           {
             name: "capture-vite-server",
@@ -25,6 +31,7 @@ describe("dev server restart", () => {
               "astro:server:setup": ({ server }) => {
                 viteServer ??= server;
               },
+              "astro:server:done": onDone,
             },
           },
         ],
@@ -33,12 +40,22 @@ describe("dev server restart", () => {
     stop = devServer.stop;
     assert(viteServer);
 
-    const render = () => devServer.render({ component: "index", props: { title: "Hello World" } });
-    await expect(render()).resolves.toEqual({ status: 200, content: "<p>Hello World</p>" });
-
+    const get = (asset: string) =>
+      devServer.handleAssetRequest(new Request("http://localhost/__mighty__/" + asset));
+    const checkServer = async () => {
+      expect((await get("@vite/client"))?.status).toBe(200);
+      expect((await get("page"))?.status).toBe(404);
+      await expect(
+        devServer.render({ component: "index", props: { title: "Hello World" } }),
+      ).resolves.toEqual({ status: 200, content: "<p>Hello World</p>" });
+    };
+    await checkServer();
     await viteServer.restart();
+    await checkServer();
 
-    await expect(render()).resolves.toEqual({ status: 200, content: "<p>Hello World</p>" });
+    await stop();
+    stop = undefined;
+    expect(onDone).toHaveBeenCalledOnce();
   });
 
   it("renders with the new config after the Astro config file changes", async () => {

@@ -1,3 +1,8 @@
 export * from "./server";
 export { shared } from "./shared";
-export type { MightyHonoRenderRequest, MightyMiddlewareHandler, SharedContext } from "./types";
+export type {
+  MightyHonoOptions,
+  MightyHonoRenderRequest,
+  MightyMiddlewareHandler,
+  SharedContext,
+} from "./types";

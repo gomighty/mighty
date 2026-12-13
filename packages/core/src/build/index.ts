@@ -5,13 +5,13 @@ import { fileURLToPath } from "node:url";
 import { type AstroInlineConfig, build as astroBuild } from "astro";
 import { mergeConfig } from "astro/config";
 
-import type { MightyServerOptions } from "#/types";
+import type { MightyBuildOptions } from "#/types";
 import { PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
 
 /**
  * Builds the Astro project.
  */
-export async function build(options?: MightyServerOptions): Promise<void> {
+export async function build(options?: MightyBuildOptions): Promise<void> {
   let serverDir: URL | undefined;
 
   const mightyConfig: AstroInlineConfig = {
@@ -23,7 +23,9 @@ export async function build(options?: MightyServerOptions): Promise<void> {
           setAdapter({
             name: "mighty-adapter",
             entrypointResolution: "auto",
-            serverEntrypoint: path.join(import.meta.dirname, "./server-entrypoint.mjs"),
+            serverEntrypoint: fileURLToPath(
+              new URL("./server-entrypoint.mjs", import.meta.resolve("@gomighty/core/build")),
+            ),
             supportedAstroFeatures: {
               serverOutput: "stable",
               sharpImageService: "stable",
