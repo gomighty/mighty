@@ -75,3 +75,14 @@ it("uses the startup origin for the client and imported images", async () => {
     await fixture.clean();
   }
 });
+
+it("applies the development asset origin and mount once to page scripts", async () => {
+  const fixture = getFixture("start/basic");
+  try {
+    const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
+    const { content } = await render({ component: "scriptTag" });
+    expect(content).toContain('src="http://localhost:4321/__mighty__/src/pages/scriptTag.astro?');
+  } finally {
+    await fixture.clean();
+  }
+});

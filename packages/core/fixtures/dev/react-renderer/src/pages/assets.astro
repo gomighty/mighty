@@ -1,0 +1,17 @@
+---
+import { Counter } from "../components/Counter";
+---
+
+<section>
+  <Counter client:load title="Counter" />
+</section>
+
+<script>
+  console.log("Page loaded");
+</script>
+
+<style>
+  section {
+    color: red;
+  }
+</style>

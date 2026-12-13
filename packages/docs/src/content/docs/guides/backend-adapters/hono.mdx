@@ -96,7 +96,7 @@ bunx @gomighty/hono build
   </Fragment>
 </PackageManagerTabs>
 
-Mighty will now use render optimized Astro components either statically or on-demand, depending on your rendering strategy.
+Mighty uses the Astro build to render on-demand pages and redirect to prerendered files.
 
 <Aside>
 
@@ -136,6 +136,8 @@ You can then use the `posts` prop in your Astro component:
 
 ```astro title="resources/astro/pages/posts/index.astro"
 ---
+export const prerender = false;
+
 interface Props {
   posts: { id: number; title: string; content: string }[];
 }
@@ -152,6 +154,22 @@ const { posts } = Astro.props;
   ))}
 </ul>
 ```
+
+### Full pages and partials
+
+By default, `c.render()` returns a complete HTML document.
+
+In production, Hono redirects requests for prerendered pages to the files Astro built.
+
+Unknown pages return 404.
+
+To render an on-demand page as a fragment, pass `partial: true` to `c.render()`.
+
+```ts
+return c.render({ component: "posts/index", props: { posts }, partial: true });
+```
+
+Hono returns only the fragment HTML and status, so the surrounding document must supply the styles and scripts.
 
 ### Shared properties
 
@@ -197,33 +215,39 @@ const { user } = shared();
 {user ? `Welcome back, ${user.name}!` : "Please log in!"}
 ```
 
-### Using the Astro render context
+### Request data and middleware
 
-You can use Astro render context properties, such as `Astro.request`, just like you would in a standard Astro project.
+Use Hono middleware to handle incoming requests.
 
-```astro
+<Aside type="caution">
+
+Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
+
+</Aside>
+
+As an example, you can read the `Save-Data` header from `c.req` and pass the preference to your page as a prop.
+
+```ts
+app.get("/", (c) => {
+  const saveData = c.req.header("Save-Data") === "on";
+  return c.render({ component: "index", props: { saveData } });
+});
+```
+
+Your on-demand page can then skip loading a large image when the visitor wants to use less data.
+
+```astro title="astro/pages/index.astro"
 ---
+export const prerender = false;
+
 interface Props {
-  posts: { id: number; title: string; content: string }[];
+  saveData: boolean;
 }
 
-const { posts } = Astro.props;
-
-const isBot = Astro.request.headers.get("User-Agent")?.startsWith("curl") ?? false;
+const { saveData } = Astro.props;
 ---
 
-{isBot ? (
-  <p>Hey, no scraping!</p>
-) : (
-  <ul>
-    {posts.map((post) => (
-      <li>
-        <h2>{post.title}</h2>
-        <p>{post.content}</p>
-      </li>
-    ))}
-  </ul>
-)}
+{!saveData && <img src="/banner.jpg" alt="" />}
 ```
 
 ### Hono-specific utilities

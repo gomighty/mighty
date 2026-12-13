@@ -14,6 +14,7 @@ import {
 } from "#/index";
 
 type DevServer = Extract<MightyServer, { mode: "development" }>;
+type ProdServer = Extract<MightyServer, { mode: "production" }>;
 export type DevRenderFunction = DevServer["render"];
 
 type DevOptions = Omit<Extract<MightyServerOptions, { mode: "development" }>, "mode">;
@@ -23,7 +24,7 @@ export function getFixture(fixtureName: string): {
   outDir: string;
   startDevServer: (params?: DevOptions) => Promise<DevServer>;
   build: (params?: MightyBuildOptions) => Promise<void>;
-  startProdServer: (params?: MightyBuildOptions) => Promise<MightyServer>;
+  startProdServer: (params?: MightyBuildOptions) => Promise<ProdServer>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
@@ -60,7 +61,6 @@ export function getFixture(fixtureName: string): {
           mergeConfig<AstroInlineConfig>({ vite: { server: { ws: false } } }, params.config ?? {}),
         ),
       });
-      if (server.mode !== "development") throw new Error("Expected development mode");
       return { ...server, stop: clean };
     },
     build: (params?: MightyBuildOptions) => build({ config: config(params?.config) }),

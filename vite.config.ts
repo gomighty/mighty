@@ -52,10 +52,6 @@ export default defineConfig({
         env: { browser: true },
         globals: { Astro: "readonly" },
       },
-      {
-        files: ["packages/core/src/utils/astroDefaults.ts"],
-        rules: { "typescript/no-unsafe-class-instance-assignment": "off" },
-      },
     ],
   },
   test: {

@@ -23,18 +23,18 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
       .get("/:page", (c) => c.render({ component: c.req.param("page") }));
     const response = await app.request("/index");
     expect(response.status).toBe(200);
-    expect(await response.text()).toBe("<p>Hello World!</p>");
+    expect(await response.text()).toContain("</head><body><p>Hello World!</p></body></html>");
     expect((await app.request("/unknown")).status).toBe(404);
   });
 
-  it("accumulates shared context independently for concurrent requests", async () => {
+  it("returns fragments with independent shared context for concurrent partial requests", async () => {
     fixture = getFixture("context");
     if (mode === "production") await fixture.build("server");
     const app = fixture.createApp(mode).get("/:id", (c) => {
       const reqId = c.req.param("id");
       c.var.share({ reqId });
       if (reqId === "a") c.var.share({ user: "alice" });
-      return c.render({ component: "index" });
+      return c.render({ component: "index", partial: true });
     });
     const [a, b] = await Promise.all([app.request("/a"), app.request("/b")]);
     expect(await a.text()).toBe(

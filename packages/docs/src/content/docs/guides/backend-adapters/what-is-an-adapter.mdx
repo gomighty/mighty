@@ -12,6 +12,12 @@ Backend adapters are what connect Mighty to your backend framework. They have tw
 
 While Mighty's [development server](/guides/core-concepts/development-server) and [production server](/guides/core-concepts/production-server) provide core functionality, adapters are highly specific to the backend you are using.
 
+## Astro middleware
+
+Mighty does not support Astro middleware, including middleware registered by Astro integrations.
+
+Use your backend middleware for authentication, redirects and other request handling.
+
 ## Available adapters
 
 We officially support the following backend adapters:

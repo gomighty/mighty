@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { cp, rm } from "node:fs/promises";
+import { cp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { getFixture } from "@tests/fixture";
@@ -47,7 +47,10 @@ describe("dev server restart", () => {
       expect((await get("page"))?.status).toBe(404);
       await expect(
         devServer.render({ component: "index", props: { title: "Hello World" } }),
-      ).resolves.toEqual({ status: 200, content: "<p>Hello World</p>" });
+      ).resolves.toEqual({
+        status: 200,
+        content: expect.stringContaining("<body><p>Hello World</p></body>"),
+      });
     };
     await checkServer();
     await viteServer.restart();
@@ -58,7 +61,7 @@ describe("dev server restart", () => {
     expect(onDone).toHaveBeenCalledOnce();
   });
 
-  it("renders with the new config after the Astro config file changes", async () => {
+  async function startEditableFixture() {
     const fixture = getFixture("dev/config-restart");
     const root = path.join(fixture.fixtureRoot, ".tmp", `root-${randomUUID()}`);
     stop = async () => {
@@ -69,6 +72,34 @@ describe("dev server restart", () => {
     await cp(path.join(fixture.fixtureRoot, "astro.config.ts"), path.join(root, "astro.config.ts"));
 
     const { render } = await fixture.startDevServer({ config: { root } });
+    return { root, render, fixture };
+  }
+
+  it("tracks added, edited and deleted pages and their styles", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { root, render } = await startEditableFixture();
+    const file = path.join(root, "src/pages/added.astro");
+    const added = () => render({ component: "added" });
+    expect((await added()).status).toBe(404);
+    async function changePage(color: string) {
+      await writeFile(file, `<p>${color}</p><style>p { color: ${color}; }</style>`);
+      await vi.waitFor(
+        async () => {
+          const { content } = await added();
+          expect(content).toContain(`>${color}</p>`);
+          expect(content).toContain(`color: ${color};`);
+        },
+        { timeout: 8000 },
+      );
+    }
+    await changePage("red");
+    await changePage("tan");
+    await rm(file);
+    await vi.waitFor(async () => expect((await added()).status).toBe(404), { timeout: 8000 });
+  });
+
+  it("renders with the new config after the Astro config file changes", async () => {
+    const { root, render, fixture } = await startEditableFixture();
     const renderIndex = async () => (await render({ component: "index", partial: false })).content;
     expect(await renderIndex()).not.toContain("window.injectedAfterRestart");
 

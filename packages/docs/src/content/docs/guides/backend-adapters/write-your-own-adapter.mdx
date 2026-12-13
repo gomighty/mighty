@@ -98,19 +98,36 @@ If the result is `undefined`, continue to the backend router. Missing assets und
 
 Asset URLs are root-relative by default. To serve them from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
 
-## Render Astro components from your backend code
+## Render pages from your backend code
 
-Call `server.render()` in either mode.
+By default, `server.render()` returns a complete HTML document with the page’s styles and scripts in both modes.
+
+Return the HTML and status from `server.render()`, or redirect to the built file for a prerendered page in production.
 
 ```ts
-const result = await server.render({
-  component: "posts/index",
-  props: { id: 1 },
-  context: { backendVersion: "v1.2.0" },
-});
+async function renderPage(request: Request, component: string) {
+  const result = await server.render({ component });
+
+  if ("redirectTo" in result) {
+    return Response.redirect(new URL(result.redirectTo, request.url));
+  }
+
+  if (result.status === 404) {
+    return new Response(result.content, { status: 404 });
+  }
+
+  return new Response(result.content, {
+    status: result.status,
+    headers: { "Content-Type": "text/html; charset=utf-8" },
+  });
+}
 ```
 
-Return `result.content` as HTML with `result.status`. If the result contains `redirectTo`, redirect to that URL instead. This happens for prerendered pages in production.
+Configure your backend or static host to serve Astro’s client output.
+
+In development, the same handler returns the Vite error overlay with status 500 when rendering fails.
+
+In production or with the overlay disabled, let your backend handle the rejected promise.
 
 The render request accepts the following options.
 
@@ -119,7 +136,7 @@ export type MightyRenderRequest = {
   component: string;
   props?: Record<string, unknown>;
   context?: Record<string, unknown>;
-  partial?: boolean; // Defaults to true for a fragment.
+  partial?: boolean;
 };
 ```
 
@@ -142,13 +159,25 @@ The path of the page to render, relative to the pages directory and without the 
 
 An object containing the props to pass to the Astro component.
 
-These are available as `Astro.props` inside the component.
+Read props from `Astro.props` inside an on-demand page.
+
+Passing props to a prerendered page is an error.
 
 ### `context` option
 
 An object containing additional request data.
 
-This can be used to pass shared data that you want to pass to all components, or backend-related info (e.g. user data).
+Every component in an on-demand page can read shared context using `getContext()`.
+
+Prerendered pages cannot read shared context.
+
+### `partial` option
+
+Set `partial: true` to embed an on-demand page in another document.
+
+Place the fragment from `result.content` in the body and use `renderHead()` from `@gomighty/core` to include its styles and scripts in the head.
+
+When combining partials, pass them to `renderHead()` in document order to avoid duplicate tags.
 
 ## Provide helper functions
 

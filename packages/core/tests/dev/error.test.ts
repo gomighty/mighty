@@ -20,6 +20,7 @@ describe("dev error fixture", () => {
       config: { logLevel: "silent" },
     });
 
+    await expect(render({ component: "error", partial: true })).rejects.toThrow("Unexpected token");
     const response = await render({
       component: "error",
       partial: false,
@@ -53,6 +54,9 @@ describe("dev error fixture", () => {
         config: { logLevel: "silent" },
       });
 
+      await expect(render({ component: "prerendered", partial: true })).rejects.toThrow(
+        "cannot be rendered as a partial",
+      );
       const response = await render({ component: "prerendered", props: { title: "Hello" } });
       expect(response.status).toBe(500);
       expect(response.content).toContain(
