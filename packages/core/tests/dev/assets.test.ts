@@ -150,3 +150,12 @@ it("delegates validation and URL generation to Astro's configured development se
   expect(content.match(/src="\/custom\/@fs\//g)).toHaveLength(2);
   expect(content).toContain('src="/custom/other.png"');
 });
+
+it("mounts collection image metadata and keeps Markdown images local to Astro", async () => {
+  const fixture = getFixture("dev/basic");
+  onTestFinished(fixture.clean);
+  const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
+  const { content } = await render({ component: "post", partial: true });
+  expect(content).toContain('src="http://localhost:4321/__mighty__/@fs/');
+  expect(content).toContain("href=%2F%40fs%2F");
+});

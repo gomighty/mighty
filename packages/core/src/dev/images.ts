@@ -43,7 +43,7 @@ export function devImages(assetBase: string): Plugin {
       }
 
       // Astro attaches non-enumerable metadata and makes SVG imports callable.
-      const file = id.slice(wrapper.length, -3);
+      const file = id.slice(wrapper.length).replace(/\.js(?=\?|$)/, "");
       return `
         import image from ${JSON.stringify(file)};
         export default image?.src?.startsWith("/@fs/") ? new Proxy(image, {
