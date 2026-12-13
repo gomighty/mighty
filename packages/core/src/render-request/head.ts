@@ -1,4 +1,3 @@
-import type { SSRElement } from "astro";
 import { defaultTreeAdapter, html, parse, parseFragment, serialize, serializeOuter } from "parse5";
 
 import type { MightyPartialResult } from "#/types";
@@ -8,11 +7,14 @@ export function renderHead(...partials: MightyPartialResult[]): string {
   return [...new Set(partials.flatMap(({ head }) => head))].join("");
 }
 
-export function serializeStylesheet({ props, children }: SSRElement): string {
-  const tagName = props.rel === "stylesheet" ? "link" : "style";
-  const attrs = Object.entries(props).map(([name, value]) => ({ name, value }));
+export function serializeHeadTag(
+  tagName: "link" | "script" | "style",
+  attributes: Record<string, string>,
+  content = "",
+): string {
+  const attrs = Object.entries(attributes).map(([name, value]) => ({ name, value }));
   const element = defaultTreeAdapter.createElement(tagName, html.NS.HTML, attrs);
-  if (children) defaultTreeAdapter.insertText(element, children);
+  if (content) defaultTreeAdapter.insertText(element, content);
   return serializeOuter(element);
 }
 
