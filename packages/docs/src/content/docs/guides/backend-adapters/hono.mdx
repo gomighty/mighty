@@ -223,11 +223,9 @@ Use Hono middleware to handle incoming requests.
 
 Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
 
-`Astro.request` does not carry the original Hono request.
-
 </Aside>
 
-Read the `Save-Data` header from `c.req` and pass the preference to your page as a prop.
+As an example, you can read the `Save-Data` header from `c.req` and pass the preference to your page as a prop.
 
 ```ts
 app.get("/", (c) => {
