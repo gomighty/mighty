@@ -1,5 +1,3 @@
-import { EventEmitter } from "node:events";
-
 import { toFetchResponse, toReqRes } from "fetch-to-node";
 import type { Connect, Plugin } from "vite";
 
@@ -36,7 +34,6 @@ export async function handleAssetRequest(
   }
 
   const { req, res } = toReqRes(request);
-  Object.defineProperty(req, "socket", { value: new EventEmitter() });
   return new Promise<Response>((resolve, reject) => {
     middleware(req, res, (error: unknown) => {
       if (error) reject(error);
