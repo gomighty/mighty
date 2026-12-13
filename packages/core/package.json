@@ -43,9 +43,8 @@
   "dependencies": {
     "@shikijs/transformers": "^4.6.0",
     "fetch-to-node": "^2.1.0",
-    "hast-util-from-html": "^2.0.3",
-    "hast-util-select": "^6.0.5",
-    "hast-util-to-html": "^9.0.0"
+    "hast-util-to-html": "^9.0.0",
+    "parse5": "^7.3.0"
   },
   "devDependencies": {
     "@astrojs/alpinejs": "^1.0.0",

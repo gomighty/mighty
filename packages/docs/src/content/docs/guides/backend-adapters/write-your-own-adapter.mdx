@@ -98,9 +98,9 @@ If the result is `undefined`, continue to the backend router. Missing assets und
 
 Asset URLs are root-relative by default. To serve them from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
 
-## Render Astro components from your backend code
+## Render pages from your backend code
 
-Call `server.render()` in either mode.
+Call `server.render()` in either mode. By default, Mighty returns a complete HTML document with the page’s styles and scripts. If your adapter previously relied on the default fragment response, set [`partial: true`](#partial-option) for on-demand pages.
 
 ```ts
 const result = await server.render({
@@ -110,7 +110,9 @@ const result = await server.render({
 });
 ```
 
-Return `result.content` as HTML with `result.status`. If the result contains `redirectTo`, redirect to that URL instead. This happens for prerendered pages in production.
+Return `result.content` as HTML with `result.status`. If the result contains `redirectTo`, redirect to that URL instead. This happens for prerendered pages in production. Serve the original HTML files from Astro’s client output directory.
+
+An unknown page returns a 404 in either mode. In development, a full-page render failure returns a 500 with the Vite error overlay. With the overlay disabled or in production, the promise rejects.
 
 The render request accepts the following options.
 
@@ -119,7 +121,7 @@ export type MightyRenderRequest = {
   component: string;
   props?: Record<string, unknown>;
   context?: Record<string, unknown>;
-  partial?: boolean; // Defaults to true for a fragment.
+  partial?: boolean;
 };
 ```
 
@@ -142,13 +144,41 @@ The path of the page to render, relative to the pages directory and without the 
 
 An object containing the props to pass to the Astro component.
 
-These are available as `Astro.props` inside the component.
+These are available as `Astro.props` inside an on-demand page. Passing props to a prerendered page is an error.
 
 ### `context` option
 
 An object containing additional request data.
 
-This can be used to pass shared data that you want to pass to all components, or backend-related info (e.g. user data).
+Every component in an on-demand page can read this shared context using `getContext()`. A prerendered page cannot read shared context.
+
+### `partial` option
+
+`partial` defaults to `false`. Set it to `true` to embed an on-demand page in another document. Write the page as a fragment without document wrappers. Mighty keeps authored markup, scripts and Astro islands in `content`.
+
+A successful partial has status 200. Its `head` is a read-only array of serialized tags for the styles and scripts Mighty supplies. Pass successful results to `renderHead()` in the order they appear in the surrounding document.
+
+```ts
+import { renderHead } from "@gomighty/core";
+
+const [nav, posts] = await Promise.all([
+  server.render({ component: "nav", partial: true }),
+  server.render({ component: "posts/index", props: { posts: [] }, partial: true }),
+]);
+if (nav.status === 404 || posts.status === 404) {
+  return new Response("Page not found", { status: 404 });
+}
+
+const head = renderHead(nav, posts);
+return new Response(
+  `<!DOCTYPE html><html><head>${head}</head><body>${nav.content}${posts.content}</body></html>`,
+  { headers: { "Content-Type": "text/html; charset=utf-8" } },
+);
+```
+
+`renderHead()` keeps the first copy of each identical tag, including its attributes and inline content. It shares no state between calls. If you choose `partial` at runtime, check for `"head" in result` before passing the result to `renderHead()`.
+
+Partial render errors reject in both modes, even with the development overlay enabled. Requesting a partial for a prerendered page is an error.
 
 ## Provide helper functions
 

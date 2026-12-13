@@ -96,7 +96,7 @@ bunx @gomighty/hono build
   </Fragment>
 </PackageManagerTabs>
 
-Mighty will now use render optimized Astro components either statically or on-demand, depending on your rendering strategy.
+Mighty uses the Astro build to render on-demand pages and redirect to prerendered files.
 
 <Aside>
 
@@ -136,6 +136,8 @@ You can then use the `posts` prop in your Astro component:
 
 ```astro title="resources/astro/pages/posts/index.astro"
 ---
+export const prerender = false;
+
 interface Props {
   posts: { id: number; title: string; content: string }[];
 }
@@ -152,6 +154,12 @@ const { posts } = Astro.props;
   ))}
 </ul>
 ```
+
+### Full pages and partials
+
+`c.render()` returns a complete HTML document by default. In production it redirects to the built file for a prerendered page. Unknown pages return 404.
+
+For a fragment, call `c.render({ component: "posts/index", props: { posts }, partial: true })` with an on-demand page. Hono returns only the fragment HTML and status. The surrounding document must already supply the required styles and scripts. Partial render errors, including requests for prerendered partials, go to Hono’s error handler.
 
 ### Shared properties
 
@@ -197,34 +205,11 @@ const { user } = shared();
 {user ? `Welcome back, ${user.name}!` : "Please log in!"}
 ```
 
-### Using the Astro render context
+### Request data and middleware
 
-You can use Astro render context properties, such as `Astro.request`, just like you would in a standard Astro project.
+Use Hono middleware for request handling. [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware) is unsupported, and `Astro.request` does not carry the original Hono request.
 
-```astro
----
-interface Props {
-  posts: { id: number; title: string; content: string }[];
-}
-
-const { posts } = Astro.props;
-
-const isBot = Astro.request.headers.get("User-Agent")?.startsWith("curl") ?? false;
----
-
-{isBot ? (
-  <p>Hey, no scraping!</p>
-) : (
-  <ul>
-    {posts.map((post) => (
-      <li>
-        <h2>{post.title}</h2>
-        <p>{post.content}</p>
-      </li>
-    ))}
-  </ul>
-)}
-```
+Read headers from `c.req` in your route handler. Pass the values an on-demand page needs through props or [shared context](#shared-properties).
 
 ### Hono-specific utilities
 

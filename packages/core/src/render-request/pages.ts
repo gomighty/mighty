@@ -5,7 +5,7 @@ import type { RouteData } from "astro";
 
 export type PageRoute = Pick<RouteData, "component" | "type" | "origin" | "params" | "prerender">;
 
-export function indexPages<Route extends PageRoute>(
+export function indexPages<Route extends { routeData: PageRoute }>(
   routes: readonly Route[],
   root: URL,
   srcDir: URL,
@@ -17,7 +17,7 @@ export function indexPages<Route extends PageRoute>(
 
   const pages = new Map<string, Route>();
   for (const route of routes) {
-    const pageName = getPageName(route, pagesDir);
+    const pageName = getPageName(route.routeData, pagesDir);
     if (pageName) {
       pages.set(pageName, route);
     }

@@ -5,7 +5,7 @@ description: Learn about Mighty's production server, how it renders optimized As
 
 import { Aside } from "@astrojs/starlight/components";
 
-Mighty provides a production server, based on Hono, that renders Astro components on-demand.
+Mighty’s production server uses your Astro build to handle render requests.
 
 <Aside>
 
@@ -17,14 +17,9 @@ In this case, there is no need to run a separate server.
 
 ## How it works
 
-Mighty first builds optimized versions of your components through the Astro build process.
+Mighty reads Astro’s build manifest to find pages, renderers, styles and scripts. It renders on-demand pages as complete HTML documents by default. An adapter can also request a [partial](/guides/backend-adapters/write-your-own-adapter#partial-option) and place its head assets in another document.
 
-Then, when starting the production server, Mighty:
-
-1. Renders the optimized components.
-1. Provides necessary logic for UI renderers (e.g. React) and styling to work.
-
-In addition, backend adapters may perform additional tasks for better integration, e.g. injecting Astro styles in the `<head>` tag of Blade views (for Laravel).
+For a prerendered page, the adapter redirects to the HTML file Astro built. Your backend or static host must serve the client output, including these files and the assets referenced by on-demand pages.
 
 ## Run the production server
 

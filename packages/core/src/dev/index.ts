@@ -3,21 +3,18 @@ import { createServer } from "node:http";
 import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 
-import { indexPages } from "#/render-request/pages";
-import type { MightyServer } from "#/types";
+import type { ServerImplementation } from "#/render-request/renderPage";
 
 import { assetMiddleware, handleAssetRequest, ASSET_MOUNT } from "./assets";
-import { collectRenderers } from "./renderers";
 import { type AstroData, render } from "./runtime";
-import { getInjectedScriptsFromIntegrations } from "./scripts";
 
 export async function createDevelopmentServer(
   userConfig: AstroInlineConfig = {},
   assetOrigin?: string,
-): Promise<MightyServer> {
+): Promise<ServerImplementation<"development">> {
   const origin = assetOrigin ? new URL(assetOrigin).origin : "";
   const assetBase = origin + ASSET_MOUNT;
-  const astroData: Partial<AstroData> = { pages: new Map() };
+  const astroData: Partial<AstroData> = {};
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
@@ -29,29 +26,8 @@ export async function createDevelopmentServer(
       {
         name: "mighty-integration",
         hooks: {
-          "astro:config:done": async ({ config }) => {
-            [astroData.renderers, astroData.injectedScripts] = await Promise.all([
-              collectRenderers(config.integrations),
-              getInjectedScriptsFromIntegrations(config.integrations),
-            ]);
+          "astro:config:done": ({ config }) => {
             astroData.config = config;
-          },
-          "astro:routes:resolved": ({ routes }) => {
-            const { config } = astroData;
-            if (!config) {
-              throw new Error("Astro resolved routes before running astro:config:done");
-            }
-            astroData.pages = indexPages(
-              routes.map((route) => ({
-                component: route.entrypoint,
-                type: route.type,
-                origin: route.origin,
-                params: route.params,
-                prerender: route.isPrerendered,
-              })),
-              config.root,
-              config.srcDir,
-            );
           },
           "astro:server:setup": ({ server }) => {
             server.listen = async () => {
@@ -84,11 +60,5 @@ export async function createDevelopmentServer(
 }
 
 function isComplete(astroData: Partial<AstroData>): astroData is AstroData {
-  return Boolean(
-    astroData.config &&
-    astroData.server &&
-    astroData.renderers &&
-    astroData.injectedScripts &&
-    astroData.pages,
-  );
+  return Boolean(astroData.config && astroData.server);
 }

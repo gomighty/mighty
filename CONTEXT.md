@@ -8,6 +8,10 @@ Mighty lets a backend of any language render Astro pages on demand, the way Iner
 The integration between one backend framework (Hono, Laravel) and Mighty. An adapter turns a backend request into a render request and returns the result as a backend response.
 _Avoid_: Integration, plugin, driver
 
+**Astro integration**:
+An extension of Astro that a project can use to render pages. For example, the React integration lets a page include interactive React components.
+_Avoid_: Adapter, Mighty integration
+
 **Page**:
 An `.astro` file in the project's pages directory that Astro routes at a fixed path. `_`-prefixed files and dynamic routes (`[slug].astro`) are not pages: the backend owns routing, and props replace route params.
 _Avoid_: Component, view, template
@@ -27,6 +31,13 @@ _Avoid_: Component name, component path
 **Render request**:
 The unit of work an adapter hands to Mighty: which page to render, with which props and shared context, and whether to render it as a partial.
 _Avoid_: Render call, page request
+
+**Partial**:
+An on-demand page rendered as a fragment for another HTML document. The adapter can place the partial’s head assets in the surrounding document.
+_Avoid_: Partial page, component
+
+**Head asset**:
+A style or script Mighty supplies for a document’s head. Several partials in the same document can share a head asset.
 
 **Shared context**:
 Per-request data the backend exposes to every Astro component in a render, outside of props. Auth user, session flashes, and CSRF tokens are typical.

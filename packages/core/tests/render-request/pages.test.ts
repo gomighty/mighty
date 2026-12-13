@@ -2,8 +2,17 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { indexPages, type PageRoute } from "#/render-request/pages";
 
-function route(component: string, overrides: Partial<PageRoute> = {}): PageRoute {
-  return { component, type: "page", origin: "project", params: [], prerender: false, ...overrides };
+function route(component: string, overrides: Partial<PageRoute> = {}) {
+  return {
+    routeData: {
+      component,
+      type: "page",
+      origin: "project",
+      params: [],
+      prerender: false,
+      ...overrides,
+    } satisfies PageRoute,
+  };
 }
 
 const root = new URL("file:///project/");

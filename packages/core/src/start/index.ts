@@ -1,106 +1,77 @@
 import path from "node:path";
 
-import type { AstroInlineConfig, RouteInfo } from "astro";
+import type { AstroInlineConfig, SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import type { AstroComponentFactory } from "astro/runtime/server/index.js";
-import type { Element } from "hast";
 
-import { runInContext } from "#/context/index";
 import { indexPages } from "#/render-request/pages";
+import { renderPage, type ServerImplementation } from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
-import type { MightyServer } from "#/types";
-import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
-import { getPageEntryModuleId, PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
-
-import { importManifestAndRenderers } from "./importManifestAndRenderers";
+import { PRERENDERED_PAGES_FILE, SERVER_ENTRY_FILE } from "#/utils/moduleIds";
 
 export async function createProductionServer(
   config: AstroInlineConfig = {},
-): Promise<MightyServer> {
+): Promise<ServerImplementation<"production">> {
   const buildServerPath = path.resolve(
     config.root ?? ".",
     config.outDir ?? "dist",
     config.build?.server ?? "server",
   );
-  const { manifest, renderers } = await importManifestAndRenderers(buildServerPath);
-
-  const container = await AstroContainer.create({
-    manifest,
-    renderers,
-    async resolve(s) {
-      return manifest.entryModules[s] ?? s;
-    },
-  });
-
+  const manifest = await loadManifest(buildServerPath);
   const prerenderedPages: Record<string, string> = await import(
     path.join(buildServerPath, PRERENDERED_PAGES_FILE)
   ).then((module) => module.default);
+  const pages = indexPages(manifest.routes, manifest.rootDir, manifest.srcDir);
 
-  const pages = indexPages(
-    manifest.routes.map((routeInfo) => ({ ...routeInfo.routeData, routeInfo })),
-    manifest.rootDir,
-    manifest.srcDir,
-  );
+  function assetUrl(file: string) {
+    if (!file || file.startsWith("data:")) return file;
+    const { base, assetsPrefix } = manifest;
+    const ext = path.posix.extname(new URL(file, "https://astro.build").pathname).slice(1);
+    const prefix =
+      typeof assetsPrefix === "object"
+        ? assetsPrefix[ext] || assetsPrefix.fallback
+        : assetsPrefix || base;
+    return `${prefix.replace(/\/$/, "")}/${file.replace(/^\//, "")}`;
+  }
+
+  async function resolve(id: string) {
+    const file = manifest.entryModules[id];
+    if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
+    return assetUrl(file);
+  }
 
   return {
     mode: "production",
     stop: async () => {},
     render: async (request) => {
       const resolved = resolveRenderRequest(request, pages);
-      if (resolved.kind === "notFound") {
-        return resolved.response;
-      }
+      if (resolved.kind === "notFound") return resolved.response;
+      const { route, component } = resolved.route.routeData;
       if (resolved.kind === "prerendered") {
-        const outputFile = prerenderedPages[resolved.route.route];
-        if (!outputFile) {
-          throw new Error(`The build has no output file for ${resolved.route.component}`);
-        }
+        const outputFile = prerenderedPages[route];
+        if (!outputFile) throw new Error(`The build has no output file for ${component}`);
         return { redirectTo: `${manifest.base.replace(/\/$/, "")}/${outputFile}` };
       }
 
-      const { route, props, context, partial } = resolved;
-      const entryModule = manifest.entryModules[getPageEntryModuleId(route.component)];
-      if (!entryModule) {
-        throw new Error(`The build has no entry module for ${route.component}`);
-      }
-      const page: AstroComponentFactory = await import(
-        path.join(buildServerPath, entryModule)
-      ).then((module) => module.page().default);
-
-      const content = await runInContext(context, () =>
-        container.renderToString(page, { props, partial }),
-      );
-      return {
-        status: 200,
-        content: injectTagsIntoHead(content, route.routeInfo.styles.map(toStyleTag), partial),
-      };
+      const load = manifest.pageMap?.get(component);
+      if (!load) throw new Error(`The build has no entry module for ${component}`);
+      const page = await (await load()).page();
+      return renderPage(resolved, page.default, {
+        manifest,
+        Container: AstroContainer,
+        resolve,
+        assetUrl,
+      });
     },
   };
 }
 
-function toStyleTag(style: RouteInfo["styles"][number]): Element {
-  switch (style.type) {
-    case "inline":
-      return {
-        type: "element",
-        tagName: "style",
-        properties: {
-          type: "text/css",
-        },
-        children: [{ type: "text", value: style.content }],
-      };
-    case "external":
-      return {
-        type: "element",
-        tagName: "link",
-        properties: {
-          rel: ["stylesheet"],
-          href: style.src,
-        },
-        children: [],
-      };
-    default:
-      style satisfies never;
-      throw new Error(`Unknown style type in manifest: ${JSON.stringify(style)}`);
+async function loadManifest(buildServerPath: string): Promise<SSRManifest> {
+  try {
+    const entry = await import(path.join(buildServerPath, SERVER_ENTRY_FILE));
+    return entry.manifest;
+  } catch (cause) {
+    throw new Error("Failed to load manifest file and/or renderers. Did you build your project?", {
+      cause,
+    });
   }
 }

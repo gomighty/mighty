@@ -17,13 +17,9 @@ In this case, there is no need to run the server separately.
 
 ## How it works
 
-When starting the development server, Mighty:
+Astro reads your project configuration and runs your Astro integrations. Mighty uses Astro’s route and renderer information to render pages, including previews of prerendered pages. Vite serves development assets under `/__mighty__`.
 
-1. Reads the [Astro config file](https://docs.astro.build/en/guides/configuring-astro/#the-astro-config-file) in the project root.
-1. Analyzes included integrations, and adds required configuration for UI renderers (e.g. React) and script injections (e.g. Alpine.js).
-1. Runs Astro's development server, with custom component rendering middleware included.
-
-In addition, backend adapters may perform additional tasks for better integration, e.g. injecting Astro styles in the `<head>` tag of Blade views (for Laravel).
+Full pages include the Vite client, styles and integration scripts. For [partials](/guides/backend-adapters/write-your-own-adapter#partial-option), the adapter can add these assets to the surrounding document.
 
 <Aside type="caution">
 

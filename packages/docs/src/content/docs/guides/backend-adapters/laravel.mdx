@@ -242,34 +242,11 @@ In the meantime, you can use [Ziggy](https://github.com/tighten/ziggy) or [Larav
 
 </Aside>
 
-### Using the Astro render context
+### Request data and middleware
 
-You can use Astro render context properties, such as `Astro.request`, just like you would in a standard Astro project.
+Use Laravel middleware for request handling. [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware) is unsupported, and `Astro.request` does not carry the original Laravel request.
 
-```astro
----
-interface Props {
-  posts: { id: number; title: string; content: string }[];
-}
-
-const { posts } = Astro.props;
-
-const isBot = Astro.request.headers.get("User-Agent")?.startsWith("curl") ?? false;
----
-
-{isBot ? (
-  <p>Hey, no scraping!</p>
-) : (
-  <ul>
-    {posts.map((post) => (
-      <li>
-        <h2>{post.title}</h2>
-        <p>{post.content}</p>
-      </li>
-    ))}
-  </ul>
-)}
-```
+Read headers from the incoming request in your controller. Pass the values an on-demand page needs through props or [shared context](#shared-properties).
 
 ### Laravel-specific utilities
 

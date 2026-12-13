@@ -20,6 +20,7 @@ describe("dev error fixture", () => {
       config: { logLevel: "silent" },
     });
 
+    await expect(render({ component: "error", partial: true })).rejects.toThrow("Unexpected token");
     const response = await render({
       component: "error",
       partial: false,
@@ -53,6 +54,9 @@ describe("dev error fixture", () => {
         config: { logLevel: "silent" },
       });
 
+      await expect(render({ component: "prerendered", partial: true })).rejects.toThrow(
+        "cannot be rendered as a partial",
+      );
       const response = await render({ component: "prerendered", props: { title: "Hello" } });
       expect(response.status).toBe(500);
       expect(response.content).toContain(
@@ -62,4 +66,32 @@ describe("dev error fixture", () => {
       await prerenderedFixture.clean();
     }
   });
+});
+
+it("resolves unknown pages before loading a broken renderer", async () => {
+  const fixture = getFixture("dev/basic");
+  try {
+    const { render } = await fixture.startDevServer({
+      config: {
+        logLevel: "silent",
+        integrations: [
+          {
+            name: "broken-renderer",
+            hooks: {
+              "astro:config:setup": ({ addRenderer }) => {
+                addRenderer({ name: "broken", serverEntrypoint: "missing-renderer" });
+              },
+            },
+          },
+        ],
+      },
+    });
+    await expect(render({ component: "missing" })).resolves.toEqual({
+      status: 404,
+      content: "Page missing not found",
+    });
+    await expect(render({ component: "index", partial: true })).rejects.toThrow("missing-renderer");
+  } finally {
+    await fixture.clean();
+  }
 });
