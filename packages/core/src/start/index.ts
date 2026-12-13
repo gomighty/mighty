@@ -1,6 +1,6 @@
 import path from "node:path";
 
-import type { RouteInfo } from "astro";
+import type { AstroInlineConfig, RouteInfo } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type { Element } from "hast";
@@ -8,29 +8,18 @@ import type { Element } from "hast";
 import { runInContext } from "#/context/index";
 import { indexPages } from "#/render-request/pages";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
-import type {
-  MightyRenderRequest,
-  MightyServerOptions,
-  MightyStartMiddleware,
-  MightyStartOptions,
-} from "#/types";
+import type { MightyServer } from "#/types";
 import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 import { getPageEntryModuleId, PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
 
 import { importManifestAndRenderers } from "./importManifestAndRenderers";
 
-/**
- * Returns a render function that can be used to render Astro components in production.
- *
- * This will throw an error if the project has not been built yet.
- */
-export async function start(options?: MightyStartOptions): Promise<MightyStartMiddleware> {
-  const resolvedOptions: MightyServerOptions = options ?? {};
-
-  const { buildServerPath } = getBuildPathsFromInlineConfig(resolvedOptions.config ?? {});
-
-  const { manifest, renderers } = await importManifestAndRenderers(resolvedOptions.config ?? {});
+export async function createProductionServer(
+  config: AstroInlineConfig = {},
+): Promise<MightyServer> {
+  const { buildServerPath } = getBuildPathsFromInlineConfig(config);
+  const { manifest, renderers } = await importManifestAndRenderers(config);
 
   const container = await AstroContainer.create({
     manifest,
@@ -51,7 +40,9 @@ export async function start(options?: MightyStartOptions): Promise<MightyStartMi
   );
 
   return {
-    render: async (request: MightyRenderRequest) => {
+    mode: "production",
+    stop: async () => {},
+    render: async (request) => {
       const resolved = resolveRenderRequest(request, pages);
       if (resolved.kind === "notFound") {
         return resolved.response;

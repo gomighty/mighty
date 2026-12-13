@@ -4,45 +4,25 @@ import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 
 import { indexPages } from "#/render-request/pages";
-import type { MightyDevMiddleware, MightyServerOptions } from "#/types";
+import type { MightyServer } from "#/types";
 
+import { assetMiddleware, handleAssetRequest, ASSET_MOUNT } from "./assets";
 import { collectRenderers } from "./renderers";
 import { type AstroData, render } from "./runtime";
 import { getInjectedScriptsFromIntegrations } from "./scripts";
 
-/**
- * Starts the Mighty development server.
- */
-export async function dev(options: MightyServerOptions): Promise<MightyDevMiddleware> {
-  const astroData = await startAstroDev(options.config ?? {});
-
-  return {
-    viteMiddleware: astroData.server.middlewares,
-    stop: () => astroData.server.close(),
-    render: (request) => render(astroData, request),
-  };
-}
-
-async function startAstroDev(userConfig: AstroInlineConfig): Promise<AstroData> {
+export async function createDevelopmentServer(
+  userConfig: AstroInlineConfig = {},
+  assetOrigin?: string,
+): Promise<MightyServer> {
+  const assetBase = (assetOrigin ? new URL(assetOrigin).origin : "") + ASSET_MOUNT;
   const astroData: Partial<AstroData> = { pages: new Map() };
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
-      server: {
-        middlewareMode: true,
-        cors: false,
-      },
-      plugins: [
-        {
-          name: "mighty-remove-unhandled-rejection-listener-hack",
-          closeBundle() {
-            // HACK: We remove the "unhandledRejection" event listener added by Astro
-            // https://github.com/withastro/astro/blob/eadc9dd277d0075d7bff0e33c7a86f3fb97fdd61/packages/astro/src/vite-plugin-astro-server/plugin.ts#L125
-            // The original removal logic assumes a Vite server is running, which is not the case in middleware mode
-            process.removeAllListeners("unhandledRejection");
-          },
-        },
-      ],
+      base: ASSET_MOUNT,
+      server: { middlewareMode: true },
+      plugins: [assetMiddleware],
     },
     integrations: [
       {
@@ -88,12 +68,18 @@ async function startAstroDev(userConfig: AstroInlineConfig): Promise<AstroData> 
     ],
   };
 
-  await astroDev(mergeConfig(mightyConfig, userConfig));
+  const astro = await astroDev(mergeConfig(userConfig, mightyConfig));
 
   if (!isComplete(astroData)) {
+    await astro.stop();
     throw new Error("Astro did not run the Mighty integration hooks");
   }
-  return astroData;
+  return {
+    mode: "development",
+    stop: () => astro.stop(),
+    render: (request) => render(astroData, request, assetBase),
+    handleAssetRequest: (request) => handleAssetRequest(astroData.server.middlewares, request),
+  };
 }
 
 function isComplete(astroData: Partial<AstroData>): astroData is AstroData {

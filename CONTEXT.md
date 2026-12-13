@@ -12,6 +12,10 @@ _Avoid_: Integration, plugin, driver
 An `.astro` file in the project's pages directory that Astro routes at a fixed path. `_`-prefixed files and dynamic routes (`[slug].astro`) are not pages: the backend owns routing, and props replace route params.
 _Avoid_: Component, view, template
 
+**On-demand page**:
+A page Astro renders at request time in production. It can receive props, and its components can read shared context.
+_Avoid_: Dynamic page
+
 **Prerendered page**:
 A page Astro renders to static HTML at build time. A render request for it carries no props, and its components cannot read shared context; asking for either is an error.
 _Avoid_: Static page

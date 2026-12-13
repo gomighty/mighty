@@ -1,10 +1,9 @@
 import type { AstroInlineConfig } from "astro";
-import type { Connect } from "vite";
 
 /** HTTP statuses Mighty renders with. */
 export type MightyRenderStatus = 200 | 404 | 500;
 
-export type MightyServerOptions = {
+export type MightyBuildOptions = {
   /**
    * The Astro inline configuration to use.
    *
@@ -15,7 +14,15 @@ export type MightyServerOptions = {
   config?: AstroInlineConfig;
 };
 
-export type MightyStartOptions = MightyServerOptions;
+export type MightyServerOptions = MightyBuildOptions &
+  (
+    | { mode: "production"; assetOrigin?: never }
+    | {
+        mode: "development";
+        /** Origin serving development assets. Defaults to root-relative URLs. */
+        assetOrigin?: string;
+      }
+  );
 
 export type MightyRenderRequest = {
   /**
@@ -38,31 +45,23 @@ export type MightyRenderRequest = {
   partial?: boolean;
 };
 
-export type MightyRenderDevRequest = MightyRenderRequest & {
-  /**
-   * The address the Mighty development server is available at.
-   */
-  address: string;
-};
+type HtmlResult = { status: MightyRenderStatus; content: string };
 
-export type MightyDevMiddleware = {
-  /** Renders an Astro component. */
-  render: (req: MightyRenderDevRequest) => Promise<{ status: MightyRenderStatus; content: string }>;
-  /**
-   * The Connect middleware provider by the Vite/Astro development server.
-   *
-   * This should be used to serve client-side assets during development.
-   */
-  viteMiddleware: Connect.Server;
-  /** Stops the Mighty development server. */
+export type MightyRenderResult = HtmlResult | { redirectTo: string };
+
+export type MightyServer = {
   stop: () => Promise<void>;
-};
-
-export type MightyStartMiddleware = {
-  /** Renders an Astro component. */
-  render: (
-    req: MightyRenderRequest,
-  ) => Promise<{ redirectTo: string } | { status: MightyRenderStatus; content: string }>;
-};
+} & (
+  | {
+      mode: "development";
+      render: (request: MightyRenderRequest) => Promise<HtmlResult>;
+      /** Returns undefined for requests that belong to the backend. */
+      handleAssetRequest: (request: Request) => Promise<Response | undefined>;
+    }
+  | {
+      mode: "production";
+      render: (request: MightyRenderRequest) => Promise<MightyRenderResult>;
+    }
+);
 
 export type MightyContext = Record<string, unknown>;

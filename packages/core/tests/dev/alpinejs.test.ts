@@ -1,20 +1,16 @@
-import {
-  type DevRenderFunction,
-  type GetFromViteMiddlewareFunction,
-  getFixture,
-} from "@tests/fixture";
+import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 describe("dev alpinejs fixture", () => {
   let render: DevRenderFunction;
-  let getFromViteMiddleware: GetFromViteMiddlewareFunction;
+  let handleAssetRequest: (request: Request) => Promise<Response | undefined>;
   let stop: () => Promise<void>;
 
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(async () => {
     fixture = getFixture("dev/alpinejs");
-    ({ render, getFromViteMiddleware, stop } = await fixture.startDevServer());
+    ({ render, handleAssetRequest, stop } = await fixture.startDevServer());
   });
 
   afterEach(async () => {
@@ -31,10 +27,12 @@ describe("dev alpinejs fixture", () => {
     });
     expect(response.status).toBe(200);
     expect(response.content).toContain(
-      '<script type="module" src="http://host-placeholder.test/@id/astro:scripts/page.js"></script>',
+      '<script type="module" src="/__mighty__/@id/astro:scripts/page.js"></script>',
     );
 
-    const scriptResponse = await getFromViteMiddleware("/@id/astro:scripts/page.js");
+    const scriptResponse = await handleAssetRequest(
+      new Request("http://localhost/__mighty__/@id/astro:scripts/page.js"),
+    );
     expect(scriptResponse?.status).toBe(200);
     const scriptContent = await scriptResponse?.text();
     expect(scriptContent).toContain("Alpine.start()");

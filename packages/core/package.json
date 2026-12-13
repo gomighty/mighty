@@ -27,9 +27,6 @@
     ".": "./src/index.ts",
     "./build": "./src/build/index.ts",
     "./context": "./src/context/index.ts",
-    "./dev": "./src/dev/index.ts",
-    "./start": "./src/start/index.ts",
-    "./types": "./src/types.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
@@ -37,9 +34,6 @@
       ".": "./dist/index.mjs",
       "./build": "./dist/build/index.mjs",
       "./context": "./dist/context/index.mjs",
-      "./dev": "./dist/dev/index.mjs",
-      "./start": "./dist/start/index.mjs",
-      "./types": "./dist/types.mjs",
       "./package.json": "./package.json"
     }
   },
@@ -48,6 +42,7 @@
   },
   "dependencies": {
     "@shikijs/transformers": "^4.6.0",
+    "fetch-to-node": "^2.1.0",
     "hast-util-from-html": "^2.0.3",
     "hast-util-select": "^6.0.5",
     "hast-util-to-html": "^9.0.0"
@@ -63,7 +58,6 @@
     "@types/react-dom": "^19.2.3",
     "alpinejs": "^3.15.8",
     "astro": "catalog:",
-    "fetch-to-node": "^2.1.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "rehype-parse": "^9.0.0",

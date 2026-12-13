@@ -16,6 +16,7 @@ describe("dev error fixture", () => {
 
   it("renders the Astro error overlay", async () => {
     const { render } = await fixture.startDevServer({
+      assetOrigin: "http://localhost:4321/",
       config: { logLevel: "silent" },
     });
 
@@ -25,7 +26,7 @@ describe("dev error fixture", () => {
     });
     expect(response.status).toBe(500);
     expect(response.content).toContain(
-      '<script type="module" src="http://host-placeholder.test/@vite/client"></script>',
+      '<script type="module" src="http://localhost:4321/__mighty__/@vite/client"></script>',
     );
   });
 
@@ -55,7 +56,7 @@ describe("dev error fixture", () => {
       const response = await render({ component: "prerendered", props: { title: "Hello" } });
       expect(response.status).toBe(500);
       expect(response.content).toContain(
-        '<script type="module" src="http://host-placeholder.test/@vite/client"></script>',
+        '<script type="module" src="/__mighty__/@vite/client"></script>',
       );
     } finally {
       await prerenderedFixture.clean();
