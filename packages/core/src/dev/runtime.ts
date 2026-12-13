@@ -44,7 +44,7 @@ export async function render(
         fileURLToPath(new URL(component, config.root)),
       ),
     ]);
-    // Astro’s virtual CSS module snapshots the page graph without importing its styles.
+    // Editing a newly added page can leave Astro’s virtual CSS module serving the old styles.
     const id = getDevCssModuleId(component);
     const cached = env.moduleGraph.getModuleById("\0" + id);
     if (cached) env.moduleGraph.invalidateModule(cached);
