@@ -46,7 +46,7 @@ export function getFixture(fixtureName: string): {
   const clean = async () => {
     await server?.stop();
     server = undefined;
-    await rm(instanceDir, { recursive: true, force: true });
+    await rm(instanceDir, { recursive: true, force: true, maxRetries: 3 });
   };
 
   return {

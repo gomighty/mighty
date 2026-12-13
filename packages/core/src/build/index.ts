@@ -23,7 +23,9 @@ export async function build(options?: MightyBuildOptions): Promise<void> {
           setAdapter({
             name: "mighty-adapter",
             entrypointResolution: "auto",
-            serverEntrypoint: path.join(import.meta.dirname, "./server-entrypoint.mjs"),
+            serverEntrypoint: fileURLToPath(
+              new URL("./server-entrypoint.mjs", import.meta.resolve("@gomighty/core/build")),
+            ),
             supportedAstroFeatures: {
               serverOutput: "stable",
               sharpImageService: "stable",

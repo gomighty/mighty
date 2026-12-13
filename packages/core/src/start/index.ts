@@ -9,7 +9,6 @@ import { runInContext } from "#/context/index";
 import { indexPages } from "#/render-request/pages";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
 import type { MightyServer } from "#/types";
-import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
 import { injectTagsIntoHead } from "#/utils/injectTagsIntoHead";
 import { getPageEntryModuleId, PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
 
@@ -18,8 +17,12 @@ import { importManifestAndRenderers } from "./importManifestAndRenderers";
 export async function createProductionServer(
   config: AstroInlineConfig = {},
 ): Promise<MightyServer> {
-  const { buildServerPath } = getBuildPathsFromInlineConfig(config);
-  const { manifest, renderers } = await importManifestAndRenderers(config);
+  const buildServerPath = path.resolve(
+    config.root ?? ".",
+    config.outDir ?? "dist",
+    config.build?.server ?? "server",
+  );
+  const { manifest, renderers } = await importManifestAndRenderers(buildServerPath);
 
   const container = await AstroContainer.create({
     manifest,

@@ -1,7 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+
+import { mighty } from "@/index";
 
 import { runCli } from "../src/cli/run";
 import { getFixture } from "./fixture";
@@ -40,5 +43,11 @@ describe("cli", () => {
     );
 
     expect(output).toBe("<!DOCTYPE html><p>Hello World!</p>");
+
+    const root = path.relative(process.cwd(), fixture.fixtureRoot);
+    const app = new Hono()
+      .use(mighty({ mode: "production", config: { root } }))
+      .get("/", (c) => c.render({ component: "index" }));
+    expect((await app.request("/")).headers.get("location")).toBe("/index.html");
   });
 });

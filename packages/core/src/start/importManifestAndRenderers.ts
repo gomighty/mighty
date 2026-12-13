@@ -1,18 +1,15 @@
 import path from "node:path";
 
-import type { AstroInlineConfig, SSRLoadedRenderer, SSRManifest } from "astro";
+import type { SSRLoadedRenderer, SSRManifest } from "astro";
 
-import { getBuildPathsFromInlineConfig } from "#/utils/getBuildPathsFromInlineConfig";
 import { SERVER_ENTRY_FILE } from "#/utils/moduleIds";
 
 /**
  * Import the manifest and renderers from the Astro build.
  */
 export async function importManifestAndRenderers(
-  config: AstroInlineConfig,
+  buildServerPath: string,
 ): Promise<{ manifest: SSRManifest; renderers: SSRLoadedRenderer[] }> {
-  const { buildServerPath } = getBuildPathsFromInlineConfig(config);
-
   try {
     const entryModule = await import(path.join(buildServerPath, SERVER_ENTRY_FILE));
     const manifest: SSRManifest = entryModule.manifest;
