@@ -61,7 +61,7 @@ describe("dev server restart", () => {
     expect(onDone).toHaveBeenCalledOnce();
   });
 
-  async function startEditableFixture() {
+  async function startEditableFixture(hmr?: boolean) {
     const fixture = getFixture("dev/config-restart");
     const root = path.join(fixture.fixtureRoot, ".tmp", `root-${randomUUID()}`);
     stop = async () => {
@@ -71,12 +71,14 @@ describe("dev server restart", () => {
     await cp(path.join(fixture.fixtureRoot, "src"), path.join(root, "src"), { recursive: true });
     await cp(path.join(fixture.fixtureRoot, "astro.config.ts"), path.join(root, "astro.config.ts"));
 
-    const { render } = await fixture.startDevServer({ config: { root } });
+    const { render } = await fixture.startDevServer({
+      config: { root, vite: { server: { hmr } } },
+    });
     return { root, render, fixture };
   }
 
-  it("tracks added, edited and deleted pages and their styles", async () => {
-    const { root, render } = await startEditableFixture();
+  it.each([true, false])("tracks page and style changes with hmr=%s", async (hmr) => {
+    const { root, render } = await startEditableFixture(hmr);
     const file = path.join(root, "src/pages/added.astro");
     const added = () => render({ component: "added" });
     expect((await added()).status).toBe(404);

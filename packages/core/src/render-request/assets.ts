@@ -55,9 +55,10 @@ export async function pageAssets(
 
 async function loadDevStyles(env: RunnableDevEnvironment, component: string) {
   const id = `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`;
-  // Editing a newly added page can leave Astro’s virtual CSS module serving the old styles.
-  const cached = env.moduleGraph.getModuleById("\0" + id);
-  if (cached) env.moduleGraph.invalidateModule(cached);
+  if (env.config.server.hmr === false) {
+    const cached = env.moduleGraph.getModuleById("\0" + id);
+    if (cached) env.moduleGraph.invalidateModule(cached);
+  }
   const { css } = await env.runner.import<{ css: Set<{ id: string; content: string }> }>(id);
   return Array.from(css, (style) =>
     serializeHeadTag("style", { type: "text/css", "data-vite-dev-id": style.id }, style.content),
