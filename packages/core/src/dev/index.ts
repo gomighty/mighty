@@ -15,13 +15,14 @@ export async function createDevelopmentServer(
   userConfig: AstroInlineConfig = {},
   assetOrigin?: string,
 ): Promise<MightyServer> {
-  const assetBase = (assetOrigin ? new URL(assetOrigin).origin : "") + ASSET_MOUNT;
+  const origin = assetOrigin ? new URL(assetOrigin).origin : "";
+  const assetBase = origin + ASSET_MOUNT;
   const astroData: Partial<AstroData> = { pages: new Map() };
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
       base: ASSET_MOUNT,
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, ...(origin && { origin }) },
       plugins: [assetMiddleware],
     },
     integrations: [

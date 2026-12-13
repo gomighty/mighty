@@ -21,9 +21,10 @@ it("uses the startup origin for the client and imported images", async () => {
   try {
     const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
     const { content } = await render({ component: "imgTag", partial: false });
-    const page = await render({ component: "page", partial: false });
-    expect(page.content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
+    expect(content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
     expect(content).toContain('src="http://localhost:4321/__mighty__/@fs/');
+    expect(content).toContain('src="http://localhost:4321/__mighty__/src/assets/sample.png"');
+    expect(content).toContain('url("http://localhost:4321/__mighty__/src/assets/sample.png")');
   } finally {
     await fixture.clean();
   }

@@ -47,6 +47,8 @@ const server = await createMighty({
 
 For example, the Vite client URL becomes `http://localhost:4321/__mighty__/@vite/client`. Vite controls CORS. Configure `config.vite.server.cors` if your frontend origin needs an explicit allowance.
 
+Different ports on `localhost` are same-site. If the page and asset hosts are on different sites, Astro also checks the page origin before Vite handles the request. Add the trusted page origin to `config.security.allowedDomains`, for example `[{ protocol: "https", hostname: "app.test" }]` for `https://app.test`.
+
 ## Render a page
 
 Build a `MightyRenderRequest` from the selected route. This example returns a Fetch response for a backend that uses the Fetch interface.

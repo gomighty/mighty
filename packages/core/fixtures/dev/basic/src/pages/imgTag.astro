@@ -1,5 +1,18 @@
 ---
 import sampleImg from "../assets/sample.png";
+import imageUrl from "../assets/sample.png?url";
 ---
 
-<img src={sampleImg.src} width={sampleImg.width} height={sampleImg.height} alt="" />
+<html lang="en">
+  <head></head>
+  <body>
+    <img src={sampleImg.src} width={sampleImg.width} height={sampleImg.height} alt="" />
+    <img src={imageUrl} alt="" />
+  </body>
+</html>
+
+<style>
+  body {
+    background-image: url("../assets/sample.png");
+  }
+</style>
