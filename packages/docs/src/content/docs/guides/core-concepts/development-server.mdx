@@ -1,41 +1,18 @@
 ---
 title: The development server
-description: Learn about Mighty's development server, how it works on top of Astro's development server, and how to run it with your specific backend adapter.
+description: Learn how Mighty renders Astro pages and serves development assets through your backend.
 ---
 
-import { Aside } from "@astrojs/starlight/components";
-
-Mighty provides a development server, built on top of Astro's own server to integrate with other backends.
-
-<Aside>
-
-When using Hono, Mighty runs the development server in [**middleware mode**](https://vite.dev/config/server-options.html#server-middlewaremode).
-
-In this case, there is no need to run the server separately.
-
-</Aside>
+Mighty runs Astro in middleware mode. The backend can serve pages and development assets at the same origin.
 
 ## How it works
 
-When starting the development server, Mighty:
+Mighty reads your Astro configuration and starts Vite. Each render request selects a page by name. Mighty renders the page with Astro's development environment, including styles, integration scripts, and the Vite client for full documents.
 
-1. Reads the [Astro config file](https://docs.astro.build/en/guides/configuring-astro/#the-astro-config-file) in the project root.
-1. Analyzes included integrations, and adds required configuration for UI renderers (e.g. React) and script injections (e.g. Alpine.js).
-1. Runs Astro's development server, with custom component rendering middleware included.
-
-In addition, backend adapters may perform additional tasks for better integration, e.g. injecting Astro styles in the `<head>` tag of Blade views (for Laravel).
-
-<Aside type="caution">
-
-Mighty will **not** read Vite config files (e.g. vite.config.js), even those managed by the backend you use.
-
-Mighty runs in a different context than other frameworks, and will not be affected by any changes to these frameworks' bundler configuration.
-
-</Aside>
+The adapter forwards development asset requests to Mighty. By default, the browser requests assets under `/__mighty__` on the backend's origin. A missing asset returns 404. Other routes remain available to the backend.
 
 ## Run the development server
 
-To run the development server, refer to the instructions your backend adapter provides:
-
-- [Laravel](/guides/backend-adapters/laravel#run-the-development-server)
 - [Hono](/guides/backend-adapters/hono#run-the-development-server)
+- [Laravel](/guides/backend-adapters/laravel#run-the-development-server)
+- [Write your own adapter](/guides/backend-adapters/write-your-own-adapter#handle-development-assets)
