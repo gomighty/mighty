@@ -1,88 +1,191 @@
 ---
 title: Hono
-description: Render Astro pages from Hono routes and share data with Astro components.
+description: Install Mighty in your Hono project, and learn how to render Astro components from your Hono code.
 sidebar:
   order: 3
 ---
 
-## Manual setup
+import { Aside, FileTree } from "@astrojs/starlight/components";
+import PackageManagerTabs from "@/components/PackageManagerTabs.astro";
 
-Install `@gomighty/hono` and `astro` in your Hono project. The adapter looks for an Astro project in `./astro` by default. To use a different directory, pass `mighty({ config: { root: "./frontend" } })` and use the same root when building.
+The Hono backend adapter integrates Mighty with your Hono project, allowing you to render Astro components from your Hono code.
 
-Create an on-demand page at `astro/src/pages/posts/index.astro`.
+## Installation
 
-```astro
----
-export const prerender = false;
+Refer to [the installation guide](/guides/hello-world/installation) to use Mighty in a new project, or an existing one.
 
-interface Props {
-  title: string;
-}
+## Getting started
 
-const { title } = Astro.props;
----
+### Project structure
 
-<html lang="en">
-  <head>
-    <title>{title}</title>
-  </head>
-  <body>
-    <h1>{title}</h1>
-  </body>
-</html>
+Once you are done setting up Mighty in your Hono project, you should have the following structure in place:
+
+<FileTree>
+
+- astro
+  - components
+    - Welcome.astro
+  - layouts
+    - Layout.astro
+  - pages
+    - **index.astro**
+- astro.config.ts
+- tsconfig.astro.json
+
+</FileTree>
+
+<Aside type="caution">
+
+Mighty will **only** detect and render Astro components inside the `pages` directory.
+
+Components inside other directories (e.g. `components` and `layouts`) will not be detected, but can be used in components inside the `pages` directory.
+
+</Aside>
+
+### Run the development server
+
+Register the `mighty()` middleware before your routes in both development and production. It defaults to an Astro root of `./astro`. For the layout above, pass `{ config: { root: ".", srcDir: "./astro" } }` to `mighty()`.
+
+```ts {4}
+import { Hono } from "hono";
+import { mighty } from "@gomighty/hono";
+
+const app = new Hono().use(mighty());
 ```
 
-Register the middleware before your routes. The route URL belongs to Hono. The page name in `component` is relative to the pages directory, without the `.astro` extension.
+The middleware selects development when `NODE_ENV=development` and production otherwise. Pass `mighty({ mode: "development" })` or `mighty({ mode: "production" })` to override it.
 
-```ts
-import { mighty } from "@gomighty/hono";
+In development, the middleware serves assets under `/__mighty__` with Hot Module Replacement (HMR). If the browser fetches assets from another origin, set [`assetOrigin`](/guides/backend-adapters/write-your-own-adapter#development-assets).
+
+<Aside>
+
+When using Hono, Mighty runs the development server in [**middleware mode**](https://vite.dev/config/server-options.html#server-middlewaremode).
+
+This means the development server is not standalone and will not take up a port.
+
+</Aside>
+
+### Build production assets
+
+Before using Mighty in production, first build optimized versions of your components:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+
+```shell
+# build assets with npm
+npx @gomighty/hono build
+```
+
+  </Fragment>
+  <Fragment slot="pnpm">
+
+```shell
+# build assets with pnpm
+pnpx @gomighty/hono build
+```
+
+  </Fragment>
+  <Fragment slot="bun">
+
+```shell
+# build assets with bun
+bunx @gomighty/hono build
+```
+
+  </Fragment>
+</PackageManagerTabs>
+
+Mighty will now use render optimized Astro components either statically or on-demand, depending on your rendering strategy.
+
+<Aside>
+
+When using Hono, you do not need to run a separate production server.
+
+</Aside>
+
+### Render Astro components from Hono code
+
+You can use Astro as a rendering engine for your application by returning Astro components from your Hono code.
+
+```ts {7-10}
 import { Hono } from "hono";
+import { db } from "./lib/db";
+import { mighty } from "@gomighty/hono";
 
 const app = new Hono().use(mighty());
 
-app.get("/news", (c) =>
-  c.render({
-    component: "posts/index",
-    props: { title: "News" },
-    partial: false,
-  }),
-);
-
-export default app;
+app.get("/", async (c) => {
+  const posts = await db.getPosts();
+  return c.render({ component: "posts/index", props: { posts } });
+});
 ```
 
-Omit `partial` to render a fragment. An unknown page name returns a 404. For example, `posts` looks for `posts.astro`, so use `posts/index` for the page above.
+This will render the following Astro component and pass it the `posts` prop:
 
-## Run the development server
+<FileTree>
 
-Run your Hono app with `NODE_ENV=development`. The middleware serves development assets under `/__mighty__` and forwards editor requests to Vite. You can keep using your Hono app's URL.
+- astro
+  - pages
+    - posts
+      - **index.astro**
 
-Any other value of `NODE_ENV`, including an unset variable, selects production. Pass `mighty({ mode: "development" })` or `mighty({ mode: "production" })` to override the environment.
+</FileTree>
 
-## Shared context
+You can then use the `posts` prop in your Astro component:
 
-Call `c.var.share()` before rendering to make data available to every component in the current request. Successive calls merge their fields. Declare the shape once in your project.
+```astro title="resources/astro/pages/posts/index.astro"
+---
+interface Props {
+  posts: { id: number; title: string; content: string }[];
+}
+
+const { posts } = Astro.props;
+---
+
+<ul>
+  {posts.map((post) => (
+    <li>
+      <h2>{post.title}</h2>
+      <p>{post.content}</p>
+    </li>
+  ))}
+</ul>
+```
+
+### Shared properties
+
+You might want to pass properties to every Astro component, such as the current user or notification content.
+
+Call `c.var.share()` before rendering the page.
+
+```ts
+import { Hono } from "hono";
+import { db } from "./lib/db";
+import { mighty } from "@gomighty/hono";
+
+const app = new Hono().use(mighty());
+
+app.get("/", async (c) => {
+  c.var.share({ user: await db.getUser() });
+  const posts = await db.getPosts();
+  return c.render({ component: "posts/index", props: { posts } });
+});
+```
+
+Declare the type of your shared properties once, in any TypeScript file in your project:
 
 ```ts
 declare module "@gomighty/hono" {
   interface SharedContext {
-    user: { name: string } | null;
+    user: { id: number; name: string } | undefined;
   }
 }
 
 export {};
 ```
 
-For example, a route can share the signed-in user while passing the page title as a prop.
-
-```ts
-app.get("/account", async (c) => {
-  c.var.share({ user: await currentUser(c) });
-  return c.render({ component: "account", props: { title: "Account" }, partial: false });
-});
-```
-
-Read shared context from any component in an on-demand page.
+You can use shared properties in your Astro component by using the `shared` function:
 
 ```astro
 ---
@@ -94,14 +197,45 @@ const { user } = shared();
 {user ? `Welcome back, ${user.name}!` : "Please log in!"}
 ```
 
-## Build production assets
+### Using the Astro render context
 
-Run the installed CLI before starting your production app.
+You can use Astro render context properties, such as `Astro.request`, just like you would in a standard Astro project.
 
-```sh
-pnpm exec mighty-hono build
+```astro
+---
+interface Props {
+  posts: { id: number; title: string; content: string }[];
+}
+
+const { posts } = Astro.props;
+
+const isBot = Astro.request.headers.get("User-Agent")?.startsWith("curl") ?? false;
+---
+
+{isBot ? (
+  <p>Hey, no scraping!</p>
+) : (
+  <ul>
+    {posts.map((post) => (
+      <li>
+        <h2>{post.title}</h2>
+        <p>{post.content}</p>
+      </li>
+    ))}
+  </ul>
+)}
 ```
 
-For a custom root, use `pnpm exec mighty-hono build --root ./frontend`. Deploy the server build with the app and serve the client output (by default `astro/dist/client`) at the configured public base.
+### Hono-specific utilities
 
-The middleware returns HTML for on-demand pages and redirects to the built HTML file for prerendered pages. Prerendered pages cannot receive props or read shared context.
+<Aside>
+
+Do you need any Hono-specific utilities?
+
+Let us know by opening an issue or submitting a pull request!
+
+</Aside>
+
+## Manual setup
+
+<Aside>Check back later for instructions on setting up Mighty manually!</Aside>

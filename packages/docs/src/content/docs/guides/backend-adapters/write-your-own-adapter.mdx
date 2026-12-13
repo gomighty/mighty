@@ -4,95 +4,177 @@ sidebar:
   order: 4
 ---
 
-An adapter connects a backend framework to `@gomighty/core`. The backend owns routing. The adapter chooses a page, sends a render request to Mighty, and turns the result into a backend response.
+import { Aside, FileTree } from "@astrojs/starlight/components";
 
-## Start Mighty once
+<Aside>This is a work in progress! PRs welcome.</Aside>
 
-Call `createMighty` once per adapter instance. Pass the mode explicitly. The optional `config` accepts Astro inline configuration and merges with the Astro project's config file.
+While Mighty provides backend adapters for Laravel and Hono, you might want to use another backend.
+
+Mighty provides a Node.js-based adapter interface, making it easy to add support for your favorite backend.
+
+## Backend adapter building pieces
+
+A backend adapter consists of the following building pieces:
+
+- A way to start Mighty's development and production servers (usually by calling Mighty's helper functions).
+- An interface for rendering Astro components from your backend code (usually written in your backend's programming language).
+- Additional helper functions and types to improve developer experience (optional, usually written in JS/TS).
+
+A backend adapter is considered "usable" if it implements the first two building pieces.
+
+<Aside>
+
+Providing helper functions is recommended, but optional!
+
+Focusing first on making the backend adapter usable is a viable strategy.
+
+</Aside>
+
+## Set up the project structure
+
+First, set up your project structure as follows:
+
+<FileTree>
+
+- astro
+  - components
+  - layouts
+  - pages
+    - posts
+      - index.astro
+- astro.config.ts
+- tsconfig.astro.json
+
+</FileTree>
+
+Your project should have at the very least:
+
+- An Astro config file (`astro.config.ts`).
+- A TypeScript config file for Astro components (`tsconfig.astro.json`).
+- A `pages` directory for your components.
+
+## Start Mighty's development and production servers
+
+Use `createMighty()` for both modes. Pass the mode explicitly and reuse the returned server across requests.
 
 ```ts
 import { createMighty } from "@gomighty/core";
 
 const mode = process.env.NODE_ENV === "development" ? "development" : "production";
-const server = await createMighty({ mode, config: { root: "./astro" } });
+const config = { root: ".", srcDir: "./astro" };
+const server = await createMighty({ mode, config });
 ```
 
-The promise resolves when the server is ready. Call `await server.stop()` when the backend shuts down.
+Call `await server.stop()` when your backend shuts down. Before starting in production, run `await build({ config })` separately using `build` from `@gomighty/core`.
 
-## Handle development assets
+### `config` option
 
-Before routing a request, give the development server a chance to serve it. A returned Fetch response goes straight to the browser. When the result is `undefined`, continue to the backend router.
+A custom Astro configuration.
+
+You should use this to point to the Astro root [you set up earlier](#set-up-the-project-structure).
+
+This is also useful if you want to automatically provide your own [Astro integration](https://docs.astro.build/en/reference/integrations-reference).
+
+<Aside>
+
+The configuration from the `config` option is automatically merged with the Astro config file and Mighty's own configuration.
+
+If there is a configuration value conflict, Mighty's configuration overrides the `config` option, which in turn overrides the Astro config file.
+
+</Aside>
+
+### Development assets
+
+Before routing a Fetch request, let Mighty handle development assets and Vite's `/__open-in-editor` endpoint.
 
 ```ts
-async function handle(request: Request): Promise<Response> {
-  if (server.mode === "development") {
-    const asset = await server.handleAssetRequest(request);
-    if (asset) return asset;
-  }
-  return route(request);
+if (server.mode === "development") {
+  const response = await server.handleAssetRequest(request);
+  if (response) return response;
 }
 ```
 
-Mighty reserves `/__mighty__` for development assets and handles Vite's `/__open-in-editor` endpoint. Missing assets return 404. Pages are rendered only through `render`.
+If the result is `undefined`, continue to the backend router. Missing assets under `/__mighty__` return 404.
 
-Asset URLs are root-relative by default. If the browser must fetch assets from another origin, set it once at startup and route asset requests on that host to the same server.
+Asset URLs are root-relative by default. To serve them from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
+
+## Render Astro components from your backend code
+
+Call `server.render()` in either mode.
 
 ```ts
-const server = await createMighty({
-  mode: "development",
-  assetOrigin: "http://localhost:4321",
-  config: { root: "./astro" },
+const result = await server.render({
+  component: "posts/index",
+  props: { id: 1 },
+  context: { backendVersion: "v1.2.0" },
 });
 ```
 
-For example, the Vite client URL becomes `http://localhost:4321/__mighty__/@vite/client`. Vite controls CORS. Configure `config.vite.server.cors` if your frontend origin needs an explicit allowance.
+Return `result.content` as HTML with `result.status`. If the result contains `redirectTo`, redirect to that URL instead. This happens for prerendered pages in production.
 
-Different ports on `localhost` are same-site. If the page and asset hosts are on different sites, Astro also checks the page origin before Vite handles the request. Add the trusted page origin to `config.security.allowedDomains`, for example `[{ protocol: "https", hostname: "app.test" }]` for `https://app.test`.
-
-## Render a page
-
-Build a `MightyRenderRequest` from the selected route. This example returns a Fetch response for a backend that uses the Fetch interface.
+The render request accepts the following options.
 
 ```ts
-async function route(request: Request): Promise<Response> {
-  if (new URL(request.url).pathname !== "/news") {
-    return new Response("Not found", { status: 404 });
-  }
+export type MightyRenderRequest = {
+  component: string;
+  props?: Record<string, unknown>;
+  context?: Record<string, unknown>;
+  partial?: boolean; // Defaults to true for a fragment.
+};
+```
 
-  const result = await server.render({
-    component: "posts/index",
-    props: { title: "News" },
-    context: { language: request.headers.get("accept-language") },
-    partial: false,
-  });
+### `component` option
 
-  if ("redirectTo" in result) {
-    return Response.redirect(new URL(result.redirectTo, request.url), 302);
-  }
-  return new Response(result.content, {
-    status: result.status,
-    headers: { "Content-Type": "text/html; charset=utf-8" },
-  });
+The path of the page to render, relative to the pages directory and without the `.astro` extension.
+
+`posts/index` refers to the following path:
+
+<FileTree>
+
+- astro
+  - pages
+    - posts
+      - **index.astro**
+
+</FileTree>
+
+### `props` option
+
+An object containing the props to pass to the Astro component.
+
+These are available as `Astro.props` inside the component.
+
+### `context` option
+
+An object containing additional request data.
+
+This can be used to pass shared data that you want to pass to all components, or backend-related info (e.g. user data).
+
+## Provide helper functions
+
+You might want to provide a way to access data from [the Mighty render context](#context-option).
+
+To do so, you can use Mighty's `getContext` helper function:
+
+```ts
+import { getContext } from "@gomighty/core";
+
+/** Augment this interface to declare the shape of the shared context. */
+export interface SharedContext {}
+
+export function shared(): SharedContext {
+  return getContext() as SharedContext;
 }
 ```
 
-- `component` is the page name. With the default source directory, `posts/index` selects `src/pages/posts/index.astro`. Unknown names, dynamic routes and files prefixed with `_` return 404.
-- `props` supplies `Astro.props` on an on-demand page.
-- `context` carries shared context for this render. Create it fresh for each request. Components can read it with `getContext()` from `@gomighty/core/context`.
-- `partial` defaults to `true` for fragments. Set it to `false` for a full document.
-
-A prerendered page accepts no props and cannot read shared context. Mighty renders it as HTML during development and returns a redirect to its built file in production.
-
-Preserve the status in HTML results, including development error overlays. Let the backend's error handler deal with rejected renders, such as a render failure with the overlay disabled.
-
-## Build for production
-
-Provide a separate build command. Use the same root and output settings at build time and startup.
+Users can type the context by augmenting your adapter's interface:
 
 ```ts
-import { build } from "@gomighty/core/build";
+declare module "@gomighty/your-adapter" {
+  interface SharedContext {
+    backendVersion: string;
+  }
+}
 
-await build({ config: { root: "./astro" } });
+export {};
 ```
-
-Start the production server after the build is available. Deploy the client directory at the configured public base so browsers can load scripts, styles, images, and prerendered HTML.

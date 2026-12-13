@@ -1,17 +1,15 @@
-# @gomighty/hono
+# hono
 
-Render Astro pages from Hono routes.
+To install dependencies:
 
-```ts
-import { mighty } from "@gomighty/hono";
-import { Hono } from "hono";
-
-const app = new Hono().use(mighty());
-app.get("/", (c) => c.render({ component: "index", partial: false }));
-
-export default app;
+```bash
+bun install
 ```
 
-Place the page at `astro/src/pages/index.astro`. Run Hono with `NODE_ENV=development` for development assets. For production, run `pnpm exec mighty-hono build` and serve `astro/dist/client` as static files.
+To run:
 
-See the [Hono guide](https://go-mighty.vercel.app/guides/backend-adapters/hono/) for mode overrides, props, and shared context.
+```bash
+bun run index.ts
+```
+
+This project was created using `bun init` in bun v1.2.23. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
