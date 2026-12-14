@@ -37,8 +37,7 @@ export async function render(
       fileURLToPath(new URL(component, config.root)),
     );
 
-    const assetUrl = (file: string) =>
-      !file || file.startsWith("data:") ? file : `${assetBase}/${file.replace(/^\//, "")}`;
+    const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
     const resolve = async (id: string) =>
       assetUrl(await resolveDevModule(env, manifest.rootDir, id));
     const head = collectHead(resolved.route, assetUrl, {
