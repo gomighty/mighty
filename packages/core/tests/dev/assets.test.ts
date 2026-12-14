@@ -77,10 +77,10 @@ describe("development asset routing", () => {
     },
   );
 
-  it("preserves the encoded path and query when mounting a missing native image", async () => {
+  it("forwards the encoded /@fs/ path and query to Vite unchanged", async () => {
     const path = `/@fs${encodeURI(fixture.fixtureRoot)}/missing%20image.png?origWidth=96&origHeight=96&origFormat=png`;
     expect((await get(path))?.status).toBe(404);
-    expect(receivedUrl).toBe("/__mighty__" + path);
+    expect(receivedUrl).toBe(path);
   });
 
   it("never serves a real page through the asset mount", async () => {
