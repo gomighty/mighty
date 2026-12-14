@@ -21,6 +21,7 @@
       "default": "./dist/node.mjs"
     },
     "./astro/node": "./dist/astro/node.mjs",
+    "./astro/cloudflare": "./dist/astro/cloudflare.mjs",
     "./renderer": "./dist/renderer.mjs"
   },
   "scripts": {

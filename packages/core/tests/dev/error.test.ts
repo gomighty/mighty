@@ -5,11 +5,13 @@ describe("dev error fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "development");
     fixture = getFixture("dev/basic");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     await fixture.clean();
   });

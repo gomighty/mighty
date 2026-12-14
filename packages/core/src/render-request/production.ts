@@ -3,6 +3,7 @@ import path from "node:path";
 import type { SSRManifest } from "astro";
 
 import { collectHead } from "./assets";
+import { indexPages } from "./pages";
 import type { Runtime } from "./renderer";
 
 const statusPages = new Set(["/404", "/500", "/3xx"]);
@@ -20,7 +21,8 @@ export function createProductionRuntime(manifest: SSRManifest): Runtime {
 
   return {
     manifest,
-    prerenderedPath(page) {
+    pages: indexPages(manifest),
+    getPrerenderedPath(page) {
       if (page.pathname === undefined) throw new Error(`Missing pathname for ${page.component}`);
       const base = manifest.base.replace(/\/$/, "");
       const pathname = encodeURI(page.pathname.replace(/\/$/, ""));
@@ -39,13 +41,11 @@ export function createProductionRuntime(manifest: SSRManifest): Runtime {
         .then((module) => module.page())
         .then((page) => page.default);
     },
-    assets: async (route) => ({
-      async resolve(id) {
-        const file = manifest.entryModules[id];
-        if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
-        return assetUrl(file);
-      },
-      head: collectHead(route, assetUrl),
-    }),
+    async resolveAsset(id) {
+      const file = manifest.entryModules[id];
+      if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
+      return assetUrl(file);
+    },
+    getHeadTags: async (route) => collectHead(route, assetUrl),
   };
 }

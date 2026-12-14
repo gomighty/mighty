@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 
+import { isDevAsset } from "#/development/paths";
 import { MightyConnectionError } from "#/errors";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
@@ -31,4 +32,17 @@ export async function render(request: MightyRenderRequest): Promise<MightyRender
   const reply = await sendRenderRequest(request);
   if ("error" in reply) throw Object.assign(new Error(reply.error.message), reply.error);
   return reply.result;
+}
+
+export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
+  if (request.method !== "GET" && request.method !== "HEAD") return undefined;
+  const { pathname } = new URL(request.url);
+  if (!isDevAsset(pathname) && !/\.[^/]+$/.test(pathname)) return undefined;
+  try {
+    const response = await binding().fetch(request);
+    if (response.status === 404 || response.status === 503) return undefined;
+    return response;
+  } catch {
+    return undefined;
+  }
 }

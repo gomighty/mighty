@@ -11,6 +11,7 @@ export default defineConfig({
       "context/index": "src/context/index.ts",
       "context/read": "src/context/read.ts",
       "node/adapter": "src/node/adapter.ts",
+      "cloudflare/integration/index": "src/cloudflare/integration/index.ts",
     },
     format: "esm",
     platform: "node",
