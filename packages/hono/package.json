@@ -25,16 +25,22 @@
     "./renderer": "./dist/renderer.mjs"
   },
   "scripts": {
-    "build": "vp pack"
+    "build": "vp pack",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@gomighty/core": "workspace:*"
   },
   "devDependencies": {
+    "@astrojs/cloudflare": "15.0.0",
+    "@cloudflare/build-output-utils": "1.0.2",
     "@gomighty/tsconfig": "workspace:*",
+    "@playwright/test": "1.66.0",
     "astro": "catalog:",
+    "cf": "1.1.0",
     "hono": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "wrangler": "4.173.1"
   },
   "peerDependencies": {
     "astro": "^7.4.14",
