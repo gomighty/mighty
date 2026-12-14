@@ -6,12 +6,22 @@
     "type": "git",
     "url": "git+https://github.com/gomighty/mighty.git"
   },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": {
-    ".": "./dist/node.mjs",
-    "./server": "./dist/node.mjs",
+    ".": {
+      "types": {
+        "workerd": "./dist/cloudflare.d.mts",
+        "default": "./dist/node.d.mts"
+      },
+      "astro": "./dist/shared.mjs",
+      "workerd": "./dist/cloudflare.mjs",
+      "default": "./dist/node.mjs"
+    },
     "./astro/node": "./dist/astro/node.mjs",
-    "./shared": "./dist/shared.mjs"
+    "./renderer": "./dist/renderer.mjs"
   },
   "scripts": {
     "build": "vp pack"

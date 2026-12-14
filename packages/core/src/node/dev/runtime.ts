@@ -53,7 +53,7 @@ async function loadDevelopmentRuntime(
     manifest: { ...manifest, routes },
     async loadPage(component) {
       const page = await runner.import<{ default: AstroComponentFactory }>(
-        fileURLToPath(new URL(component, config.root)),
+        fileURLToPath(new URL(component, config.root).href),
       );
       return page.default;
     },
@@ -80,7 +80,7 @@ async function resolveDevModule(env: RunnableDevEnvironment, root: URL, id: stri
   const resolved = await env.pluginContainer.resolveId(id);
   const file = resolved?.id ?? id;
   if (!resolved || !path.isAbsolute(file)) return `/@id/${file}`;
-  const rootPath = fileURLToPath(root).replaceAll(path.sep, "/");
+  const rootPath = fileURLToPath(root.href).replaceAll(path.sep, "/");
   if (file.startsWith(rootPath)) return file.slice(rootPath.length);
   return `/@fs/${file.replace(/^\//, "")}`;
 }

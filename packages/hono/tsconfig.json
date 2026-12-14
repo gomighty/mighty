@@ -1,6 +1,7 @@
 {
   "extends": "@gomighty/tsconfig/base.json",
   "include": ["src/**/*.ts", "tests/**/*.ts"],
+  "files": ["../core/src/cloudflare/modules.d.ts"],
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
