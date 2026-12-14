@@ -1,9 +1,11 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "files": ["../../core/src/development/modules.d.ts"],
+  "files": ["../../core/src/cloudflare/modules.d.ts", "../../core/src/development/modules.d.ts"],
   "compilerOptions": {
+    "customConditions": ["workerd"],
     "types": ["astro/client"],
     "paths": {
+      "@gomighty/hono": ["./hono.d.ts"],
       "@gomighty/hono/astro/*": ["../src/astro/*"]
     }
   }

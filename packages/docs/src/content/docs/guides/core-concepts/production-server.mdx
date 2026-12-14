@@ -9,9 +9,7 @@ Mighty’s production server uses your Astro build to handle render requests.
 
 <Aside>
 
-When using Hono, Mighty provides helper functions to render Astro components.
-
-In this case, there is no need to run a separate server.
+With Hono, Mighty renders pages in your Node.js app or in a separate Worker on Cloudflare.
 
 </Aside>
 
@@ -28,3 +26,5 @@ For a prerendered page, the adapter redirects to the HTML file Astro built.
 To run the production server, refer to the instructions your backend adapter provides:
 
 - [Laravel](/guides/backend-adapters/laravel#start-the-production-server)
+- [Hono on Node.js](/guides/backend-adapters/hono#nodejs)
+- [Hono on Cloudflare Workers](/guides/backend-adapters/hono#deploy-the-workers)
