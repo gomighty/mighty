@@ -6,9 +6,6 @@
     "type": "git",
     "url": "git+https://github.com/gomighty/mighty.git"
   },
-  "bin": {
-    "mighty-hono": "./dist/cli.mjs"
-  },
   "type": "module",
   "exports": {
     ".": "./dist/node.mjs",

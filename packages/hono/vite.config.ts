@@ -8,7 +8,6 @@ export default defineConfig({
       node: "src/node/index.ts",
       "astro/node": "src/astro/node.ts",
       shared: "src/shared.ts",
-      cli: "src/cli/index.ts",
     },
     format: "esm",
     platform: "node",
