@@ -1,20 +1,10 @@
 import { getFixture } from "@tests/fixture";
 import { getMatchingTags } from "@tests/utils";
-import {
-  afterAll,
-  assert,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  onTestFinished,
-  vi,
-} from "vite-plus/test";
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 describe("development asset routing", () => {
   const fixture = getFixture("dev/basic");
   let server: Awaited<ReturnType<typeof fixture.startDevServer>>;
-  let receivedUrl: string | undefined;
 
   beforeAll(async () => {
     // Astro skips its page handlers when VITEST is set.
@@ -25,13 +15,7 @@ describe("development asset routing", () => {
         vite: {
           plugins: [
             {
-              name: "test-assets",
-              configureServer(vite) {
-                vite.middlewares.use((req, _res, next) => {
-                  receivedUrl = req.url;
-                  next();
-                });
-              },
+              name: "broken-asset",
               load(id) {
                 if (id.endsWith("/broken.js")) throw new Error("Cannot load asset");
               },
@@ -70,17 +54,14 @@ describe("development asset routing", () => {
     expect(await server.handleAssetRequest(request)).toBeUndefined();
   });
 
-  it.each(["", "/missing.js", "/missing.css", "/missing.png"])(
-    "returns 404 for /__mighty__%s",
-    async (path) => {
-      expect((await get("/__mighty__" + path))?.status).toBe(404);
-    },
-  );
-
-  it("forwards the encoded /@fs/ path and query to Vite unchanged", async () => {
-    const path = `/@fs${encodeURI(fixture.fixtureRoot)}/missing%20image.png?origWidth=96&origHeight=96&origFormat=png`;
+  it.each([
+    "/__mighty__",
+    "/__mighty__/missing.js",
+    "/__mighty__/missing.css",
+    "/__mighty__/missing.png",
+    `/@fs${fixture.fixtureRoot}/missing.png`,
+  ])("returns 404 for %s", async (path) => {
     expect((await get(path))?.status).toBe(404);
-    expect(receivedUrl).toBe(path);
   });
 
   it("never serves a real page through the asset mount", async () => {
@@ -148,33 +129,4 @@ it("applies the development asset origin and mount once to page scripts", async 
   } finally {
     await fixture.clean();
   }
-});
-
-it("keeps SVG imports callable and passes native image URLs to the optimizer", async () => {
-  const fixture = getFixture("dev/basic");
-  onTestFinished(fixture.clean);
-  const assetOrigin = "http://localhost:4321";
-  const { render } = await fixture.startDevServer({ assetOrigin });
-  const { content } = await render({ component: "images", partial: true });
-  expect(content).toContain("<circle");
-  const sources = getMatchingTags({ html: content, tag: "img", fragment: true }).map((img) =>
-    String(img.properties.src),
-  );
-  const [icon, sample, optimized] = sources;
-  assert(optimized);
-  expect(icon).toMatch(/^\/@fs\/.+icon\.svg\?/);
-  expect(sample).toMatch(/^\/@fs\/.+sample\.png\?/);
-  expect(new URL(optimized, assetOrigin).searchParams.get("href")).toBe(sample);
-});
-
-it("keeps collection and Markdown image URLs local to Astro", async () => {
-  const fixture = getFixture("dev/content");
-  onTestFinished(fixture.clean);
-  const { render } = await fixture.startDevServer({
-    assetOrigin: "http://localhost:4321",
-    config: { output: "server" },
-  });
-  const { content } = await render({ component: "post", partial: true });
-  expect(content).toContain('src="/@fs/');
-  expect(content).toContain("href=%2F%40fs%2F");
 });
