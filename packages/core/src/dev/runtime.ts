@@ -86,10 +86,7 @@ async function loadDevStyles(env: RunnableDevEnvironment, component: string) {
 }
 
 async function resolveDevModule(env: RunnableDevEnvironment, root: URL, id: string) {
-  let resolved = await env.pluginContainer.resolveId(id);
-  if (!resolved && id.endsWith(".jsx")) {
-    resolved = await env.pluginContainer.resolveId(id.slice(0, -4));
-  }
+  const resolved = await env.pluginContainer.resolveId(id);
   const file = resolved?.id ?? id;
   if (!resolved || !path.isAbsolute(file)) return `/@id/${file}`;
   const rootPath = fileURLToPath(root).replaceAll(path.sep, "/");
