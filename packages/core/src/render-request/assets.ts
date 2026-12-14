@@ -12,8 +12,6 @@ export function collectHead(
   assetUrl: (file: string) => string,
   additional?: AdditionalHead,
 ): string[] {
-  const moduleScript = (file: string) =>
-    serializeHeadTag("script", { type: "module", src: assetUrl(file) });
   const head = route.styles.map((style) =>
     style.type === "inline"
       ? serializeHeadTag("style", {}, style.content)
@@ -22,13 +20,15 @@ export function collectHead(
   for (const style of additional?.styles ?? []) {
     head.push(serializeHeadTag("style", style.attributes, style.content));
   }
-  for (const file of additional?.modules ?? []) head.push(moduleScript(file));
+  for (const file of additional?.modules ?? []) {
+    head.push(serializeHeadTag("script", { type: "module", src: assetUrl(file) }));
+  }
   for (const script of route.scripts) {
     if ("stage" in script) {
       if (script.stage === "head-inline")
         head.push(serializeHeadTag("script", {}, script.children));
     } else if (script.type === "external") {
-      head.push(moduleScript(script.value));
+      head.push(serializeHeadTag("script", { type: "module", src: assetUrl(script.value) }));
     } else {
       head.push(serializeHeadTag("script", { type: "module" }, script.value));
     }
