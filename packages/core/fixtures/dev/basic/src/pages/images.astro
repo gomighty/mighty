@@ -4,15 +4,10 @@ import { getImage } from "astro:assets";
 import Icon from "../assets/icon.svg";
 import sample from "../assets/sample.png";
 
-const copy = { ...sample };
-const original = await getImage({ src: sample });
-const spread = await getImage({ src: copy });
-const override = await getImage({ src: { ...sample, src: "/other.png" } });
+const optimized = await getImage({ src: sample });
 ---
 
 <Icon />
 <img src={Icon.src} alt="" />
-<img src={copy.src} alt="" />
-<img src={original.src} alt="" />
-<img src={spread.src} alt="" />
-<img src={override.src} alt="" />
+<img src={sample.src} alt="" />
+<img src={optimized.src} alt="" />

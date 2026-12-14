@@ -94,9 +94,11 @@ if (server.mode === "development") {
 }
 ```
 
-If the result is `undefined`, continue to the backend router. Missing assets under `/__mighty__` return 404.
+If the result is `undefined`, continue to the backend router. Mighty handles GET requests under `/__mighty__` and `/@fs/` and returns 404 for missing assets.
 
-Asset URLs are root-relative by default. To serve them from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
+Asset URLs are root-relative by default. To serve assets under `/__mighty__` from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
+
+Astro keeps the `.src` of imported images root-relative under `/@fs/` even with `assetOrigin`. During development, forward `GET /@fs/*` from the page's origin to Mighty with the path, query string and headers intact. If you use a sidecar, proxy these requests to its development asset handler. Make sure another Vite server doesn't intercept them first.
 
 ## Render pages from your backend code
 

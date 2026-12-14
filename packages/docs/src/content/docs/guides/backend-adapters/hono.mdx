@@ -55,7 +55,9 @@ const app = new Hono().use(mighty());
 
 The middleware selects development when `NODE_ENV=development` and production otherwise. Pass `mighty({ mode: "development" })` or `mighty({ mode: "production" })` to override it.
 
-In development, the middleware serves assets under `/__mighty__` with Hot Module Replacement (HMR). If the browser fetches assets from another origin, set [`assetOrigin`](/guides/backend-adapters/write-your-own-adapter#development-assets).
+In development, the middleware serves assets under `/__mighty__` with Hot Module Replacement (HMR). Set [`assetOrigin`](/guides/backend-adapters/write-your-own-adapter#development-assets) to serve those assets from another origin.
+
+Astro's imported image URLs still start with `/@fs/`. The middleware handles these requests directly. If a proxy sits in front of Hono, route `GET /@fs/*` on the page's origin to Hono during development.
 
 <Aside>
 

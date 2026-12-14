@@ -6,7 +6,6 @@ import { mergeConfig } from "astro/config";
 import type { MightyRenderRequest } from "#/types";
 
 import { assetMiddleware, handleAssetRequest, ASSET_MOUNT } from "./assets";
-import { setupDevImages } from "./images";
 import { type AstroData, render } from "./runtime";
 
 type DevelopmentServer = {
@@ -34,7 +33,6 @@ export async function createDevelopmentServer(
       {
         name: "mighty-integration",
         hooks: {
-          "astro:config:setup": setupDevImages(assetBase),
           "astro:config:done": ({ config }) => {
             astroData.config = config;
           },

@@ -24,8 +24,12 @@ export async function handleAssetRequest(
   request: Request,
 ): Promise<Response | undefined> {
   if (request.method !== "GET") return undefined;
-  const { pathname } = new URL(request.url);
-  if (
+  const url = new URL(request.url);
+  const { pathname } = url;
+  if (pathname.startsWith("/@fs/")) {
+    url.pathname = ASSET_MOUNT + pathname;
+    request = new Request(url, request);
+  } else if (
     pathname !== ASSET_MOUNT &&
     !pathname.startsWith(`${ASSET_MOUNT}/`) &&
     pathname !== "/__open-in-editor"
