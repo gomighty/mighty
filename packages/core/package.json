@@ -30,6 +30,7 @@
     ".": "./src/index.ts",
     "./cloudflare": "./src/cloudflare/renderer.ts",
     "./cloudflare/client": "./src/cloudflare/client.ts",
+    "./cloudflare/integration": "./src/cloudflare/integration/index.ts",
     "./context": "./src/context/index.ts",
     "./node/adapter": "./src/node/adapter.ts",
     "./package.json": "./package.json"
@@ -39,6 +40,7 @@
       ".": "./dist/index.mjs",
       "./cloudflare": "./dist/cloudflare.mjs",
       "./cloudflare/client": "./dist/cloudflare/client.mjs",
+      "./cloudflare/integration": "./dist/cloudflare/integration/index.mjs",
       "./context": "./dist/context/index.mjs",
       "./node/adapter": "./dist/node/adapter.mjs",
       "./package.json": "./package.json"

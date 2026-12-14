@@ -8,6 +8,7 @@ export default defineConfig({
       node: "src/node/index.ts",
       cloudflare: "src/cloudflare.ts",
       "astro/node": "src/astro/node.ts",
+      "astro/cloudflare": "src/astro/cloudflare.ts",
       shared: "src/shared.ts",
       renderer: "src/renderer.ts",
     },

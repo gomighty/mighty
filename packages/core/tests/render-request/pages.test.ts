@@ -26,16 +26,16 @@ function route(component: string, overrides: Partial<RouteData> = {}): RouteInfo
   };
 }
 
-const root = new URL("file:///project/");
+const rootDir = new URL("file:///project/");
 const srcDir = new URL("file:///project/src/");
 
 describe("indexPages", () => {
   it("tells a page apart from a directory's index page", () => {
-    const pages = indexPages(
-      [route("src/pages/posts.astro"), route("src/pages/posts/index.astro")],
-      root,
+    const pages = indexPages({
+      routes: [route("src/pages/posts.astro"), route("src/pages/posts/index.astro")],
+      rootDir,
       srcDir,
-    );
+    });
     expect([...pages.keys()]).toEqual(["posts", "posts/index"]);
   });
 
@@ -48,6 +48,6 @@ describe("indexPages", () => {
     ["a non-Astro file", route("src/pages/about.md")],
     ["a route with params", route("src/pages/[slug].astro", { params: ["slug"] })],
   ])("ignores %s", (_, pageRoute) => {
-    expect(indexPages([pageRoute], root, srcDir).size).toBe(0);
+    expect(indexPages({ routes: [pageRoute], rootDir, srcDir }).size).toBe(0);
   });
 });

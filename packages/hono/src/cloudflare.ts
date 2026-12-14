@@ -1,4 +1,4 @@
-import { render } from "@gomighty/core/cloudflare/client";
+import { handleAssetRequest, render } from "@gomighty/core/cloudflare/client";
 
 import { createMiddleware } from "./middleware";
 import type { MightyMiddlewareHandler } from "./types";
@@ -8,5 +8,5 @@ export { shared } from "./shared";
 export type { MightyHonoRenderRequest, MightyMiddlewareHandler, SharedContext } from "./types";
 
 export function mighty(): MightyMiddlewareHandler {
-  return createMiddleware({ render });
+  return createMiddleware({ render, handleAssetRequest });
 }

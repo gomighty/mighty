@@ -1,23 +1,7 @@
 import { toFetchResponse, toReqRes } from "fetch-to-node";
-import type { Connect, Plugin } from "vite";
+import type { Connect } from "vite";
 
 import { isDevAsset } from "#/development/paths";
-
-export const assetMiddleware: Plugin = {
-  name: "mighty:assets",
-  configureServer: {
-    // Vite runs post-hooks after its asset middleware. Run ours before Astro's page handlers.
-    order: "pre",
-    handler(server) {
-      return () => {
-        server.middlewares.use((_req, res) => {
-          res.statusCode = 404;
-          res.end();
-        });
-      };
-    },
-  },
-};
 
 export async function handleAssetRequest(
   middleware: Connect.Server,

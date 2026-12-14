@@ -10,6 +10,7 @@ export default defineConfig({
       cloudflare: "src/cloudflare/renderer.ts",
       "context/index": "src/context/index.ts",
       "node/adapter": "src/node/adapter.ts",
+      "cloudflare/integration/index": "src/cloudflare/integration/index.ts",
     },
     format: "esm",
     platform: "node",
