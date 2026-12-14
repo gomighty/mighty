@@ -17,12 +17,12 @@ export function collectHead(
       ? serializeHeadTag("style", {}, style.content)
       : serializeHeadTag("link", { rel: "stylesheet", href: assetUrl(style.src) }),
   );
-  for (const style of additional?.styles ?? []) {
+  additional?.styles?.forEach((style) => {
     head.push(serializeHeadTag("style", style.attributes, style.content));
-  }
-  for (const file of additional?.modules ?? []) {
+  });
+  additional?.modules?.forEach((file) => {
     head.push(serializeHeadTag("script", { type: "module", src: assetUrl(file) }));
-  }
+  });
   for (const script of route.scripts) {
     if ("stage" in script) {
       if (script.stage === "head-inline")

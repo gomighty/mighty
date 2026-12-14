@@ -39,12 +39,6 @@ export async function createProductionServer(
     return `${(prefix || manifest.base).replace(/\/$/, "")}/${file.replace(/^\//, "")}`;
   }
 
-  async function resolve(id: string) {
-    const file = manifest.entryModules[id];
-    if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
-    return assetUrl(file);
-  }
-
   return {
     mode: "production",
     stop: async () => {},
@@ -61,8 +55,14 @@ export async function createProductionServer(
       const load = manifest.pageMap?.get(component);
       if (!load) throw new Error(`The build has no entry module for ${component}`);
       const page = await (await load()).page();
-      const head = collectHead(resolved.route, assetUrl);
-      return renderPage(resolved, page.default, manifest, { resolve, head });
+      return renderPage(resolved, page.default, manifest, {
+        async resolve(id) {
+          const file = manifest.entryModules[id];
+          if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
+          return assetUrl(file);
+        },
+        head: collectHead(resolved.route, assetUrl),
+      });
     },
   };
 }
