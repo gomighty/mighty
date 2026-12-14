@@ -1,17 +1,18 @@
 import { type DevRenderFunction, getFixture } from "@tests/fixture";
-import { getContentFromMatchingTags } from "@tests/utils";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
+import { afterEach, assert, beforeEach, describe, expect, it } from "vite-plus/test";
 import "@tests/custom-matchers";
 
 describe("dev basic fixture", () => {
   let render: DevRenderFunction;
+  let handleAssetRequest: (request: Request) => Promise<Response | undefined>;
   let stop: () => Promise<void>;
 
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(async () => {
     fixture = getFixture("dev/basic");
-    ({ render, stop } = await fixture.startDevServer());
+    ({ render, handleAssetRequest, stop } = await fixture.startDevServer());
   });
 
   afterEach(async () => {
@@ -74,14 +75,19 @@ describe("dev basic fixture", () => {
     ]);
   });
 
-  it("mounts imported images under /__mighty__", async () => {
+  it("serves imported images at Astro's native URL in partials", async () => {
     const response = await render({
       component: "imgTag",
       partial: true,
     });
     expect(response.status).toBe(200);
 
-    const imageSrc = response.content.match(/<img src="([^"]+)"/)?.[1];
-    expect(imageSrc).toMatch(/^\/__mighty__\/@fs\/.+sample\.png/);
+    const [image] = getMatchingTags({ html: response.content, tag: "img", fragment: true });
+    const imageSrc = image?.properties.src;
+    assert(typeof imageSrc === "string");
+    expect(imageSrc).toMatch(/^\/@fs\/.+sample\.png/);
+    const asset = await handleAssetRequest(new Request(new URL(imageSrc, "http://localhost")));
+    expect(asset?.status).toBe(200);
+    expect(asset?.headers.get("content-type")).toBe("image/png");
   });
 });

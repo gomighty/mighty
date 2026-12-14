@@ -28,6 +28,7 @@ export async function handleAssetRequest(
   if (
     pathname !== ASSET_MOUNT &&
     !pathname.startsWith(`${ASSET_MOUNT}/`) &&
+    !pathname.startsWith("/@fs/") &&
     pathname !== "/__open-in-editor"
   ) {
     return undefined;

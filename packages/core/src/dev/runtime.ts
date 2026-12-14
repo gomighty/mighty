@@ -1,9 +1,11 @@
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { AstroConfig, RouteInfo, SSRManifest } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
-import { isRunnableDevEnvironment, type ViteDevServer } from "vite";
+import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
+import { collectHead } from "#/render-request/assets";
 import { indexPages } from "#/render-request/pages";
 import { renderPage } from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
@@ -34,9 +36,15 @@ export async function render(
     const page = await runner.import<{ default: AstroComponentFactory }>(
       fileURLToPath(new URL(component, config.root)),
     );
-    const result = await renderPage(resolved, page.default, manifest, { env, assetBase });
-    result.content = result.content.replace(/(["'(])\/@fs\//g, `$1${assetBase}/@fs/`);
-    return result;
+
+    const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
+    const resolve = async (id: string) =>
+      assetUrl(await resolveDevModule(env, manifest.rootDir, id));
+    const head = collectHead(resolved.route, assetUrl, {
+      styles: await loadDevStyles(env, component),
+      modules: ["/@vite/client"],
+    });
+    return await renderPage(resolved, page.default, manifest, { resolve, head });
   } catch (thrown) {
     const error = thrown instanceof Error ? thrown : new Error(String(thrown));
     viteServer.ssrFixStacktrace(error);
@@ -66,4 +74,22 @@ export async function render(
       content: `<html><head><title>${error.name}</title><script type="module" src="${assetBase}/@vite/client"></script></head><body></body></html>`,
     };
   }
+}
+
+async function loadDevStyles(env: RunnableDevEnvironment, component: string) {
+  const moduleId = `virtual:astro:dev-css:${component.replace(/\.astro$/, "@_@astro")}`;
+  const { css } = await env.runner.import<{ css: Set<{ id: string; content: string }> }>(moduleId);
+  return Array.from(css, ({ id, content }) => ({
+    attributes: { type: "text/css", "data-vite-dev-id": id },
+    content,
+  }));
+}
+
+async function resolveDevModule(env: RunnableDevEnvironment, root: URL, id: string) {
+  const resolved = await env.pluginContainer.resolveId(id);
+  const file = resolved?.id ?? id;
+  if (!resolved || !path.isAbsolute(file)) return `/@id/${file}`;
+  const rootPath = fileURLToPath(root).replaceAll(path.sep, "/");
+  if (file.startsWith(rootPath)) return file.slice(rootPath.length);
+  return `/@fs/${file.replace(/^\//, "")}`;
 }

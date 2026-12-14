@@ -4,6 +4,12 @@ import { assert, expect, it, onTestFinished } from "vite-plus/test";
 it.each([
   { option: "base", assetsPrefix: undefined, css: "/app/", js: "/app/" },
   {
+    option: "string assetsPrefix",
+    assetsPrefix: "https://static.example.com",
+    css: "https://static.example.com/",
+    js: "https://static.example.com/",
+  },
+  {
     option: "assetsPrefix",
     assetsPrefix: { css: "https://css.example.com", fallback: "https://cdn.example.com/" },
     css: "https://css.example.com/",
@@ -26,4 +32,11 @@ it.each([
   expect(result.content).toContain(`src="${js}_astro/`);
   expect(result.content).toContain(`component-url="${js}_astro/`);
   expect(result.content).toContain(`renderer-url="${js}_astro/`);
+
+  const partial = await render({ component: "assets", partial: true });
+  assert(partial.status === 200);
+  expect(partial.head.join("")).toContain(`href="${css}_astro/`);
+  expect(partial.content).toContain(`src="${js}_astro/`);
+  expect(partial.content).toContain(`component-url="${js}_astro/`);
+  expect(partial.content).toContain(`renderer-url="${js}_astro/`);
 });

@@ -19,7 +19,10 @@ export type MightyServerOptions = MightyBuildOptions &
     | { mode: "production"; assetOrigin?: never }
     | {
         mode: "development";
-        /** Origin serving development assets. Defaults to root-relative URLs. */
+        /**
+         * Origin for development assets under `/__mighty__`. Defaults to root-relative URLs.
+         * Imported image URLs stay under `/@fs/` on the page's origin.
+         */
         assetOrigin?: string;
       }
   );
@@ -86,7 +89,8 @@ export type MightyServer = {
        */
       render: Render<Page | NotFound | Overlay>;
       /**
-       * Handles GET requests under `/__mighty__` and at `/__open-in-editor`.
+       * Handles GET requests under `/__mighty__` and `/@fs/` and at `/__open-in-editor`.
+       * Forward `/@fs/` from the page's origin even when using a separate `assetOrigin`.
        * Return the response directly, including 404s for missing assets. Continue
        * to the backend router when the result is `undefined`.
        */

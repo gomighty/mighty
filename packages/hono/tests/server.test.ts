@@ -54,6 +54,8 @@ it("serves assets only in development and passes backend routes through", async 
   expect(client.status).toBe(200);
   expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
   expect((await app.request("/__mighty__/missing.js")).status).toBe(404);
+  expect((await app.request(`/@fs${fixture.fixtureRoot}/missing.png`)).status).toBe(404);
+  expect(await (await app.request("/@fs-other/image.png")).text()).toBe("backend");
   expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
 });
 
@@ -71,6 +73,7 @@ it.each([
   const response = await app.request("/");
   expect(response.status).toBe(302);
   expect(response.headers.get("Location")).toBe("/index.html");
+  expect(await (await app.request("/@fs/image.png")).text()).toBe("backend");
   expect(await (await app.request("/__mighty__/@vite/client")).text()).toBe("backend");
 });
 

@@ -94,7 +94,7 @@ if (server.mode === "development") {
 }
 ```
 
-If the result is `undefined`, continue to the backend router. Missing assets under `/__mighty__` return 404.
+If the result is `undefined`, continue to the backend router. Mighty handles GET requests under `/__mighty__` and `/@fs/` and returns 404 for missing assets.
 
 Asset URLs are root-relative by default. To serve them from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
 
