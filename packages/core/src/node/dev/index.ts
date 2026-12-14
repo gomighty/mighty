@@ -30,7 +30,7 @@ export async function createDevelopmentInstance(
     },
     integrations: [
       {
-        name: "mighty-integration",
+        name: "mighty:middleware",
         hooks: {
           "astro:config:done": ({ config }) => {
             astroData.config = config;

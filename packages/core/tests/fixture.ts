@@ -2,29 +2,24 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
-import type { AstroInlineConfig } from "astro";
+import { build, type AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 
-import {
-  build,
-  createMighty,
-  type MightyBuildOptions,
-  type MightyInstance,
-  type MightyOptions,
-} from "#/index";
+import { createMighty, type MightyInstance, type MightyOptions } from "#/index";
 
 type DevInstance = Extract<MightyInstance, { mode: "development" }>;
 type ProdInstance = Extract<MightyInstance, { mode: "production" }>;
 export type DevRenderFunction = DevInstance["render"];
 
+type ConfigOptions = Pick<MightyOptions, "config">;
 type DevOptions = Omit<Extract<MightyOptions, { mode: "development" }>, "mode">;
 
 export function getFixture(fixtureName: string): {
   fixtureRoot: string;
   outDir: string;
   startDevServer: (params?: DevOptions) => Promise<DevInstance>;
-  build: (params?: MightyBuildOptions) => Promise<void>;
-  startProdServer: (params?: MightyBuildOptions) => Promise<ProdInstance>;
+  build: (params?: ConfigOptions) => Promise<void>;
+  startProdServer: (params?: ConfigOptions) => Promise<ProdInstance>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
@@ -63,8 +58,8 @@ export function getFixture(fixtureName: string): {
       });
       return { ...instance, stop: clean };
     },
-    build: (params?: MightyBuildOptions) => build({ config: config(params?.config) }),
-    startProdServer: async (params?: MightyBuildOptions) => {
+    build: (params?: ConfigOptions) => build(config(params?.config)),
+    startProdServer: async (params?: ConfigOptions) => {
       instance = await createMighty({ mode: "production", config: config(params?.config) });
 
       return { ...instance, stop: clean };

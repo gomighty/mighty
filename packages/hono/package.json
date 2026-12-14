@@ -13,6 +13,7 @@
   "exports": {
     ".": "./dist/node.mjs",
     "./server": "./dist/node.mjs",
+    "./astro/node": "./dist/astro/node.mjs",
     "./shared": "./dist/shared.mjs"
   },
   "scripts": {

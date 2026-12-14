@@ -7,13 +7,12 @@ export default defineConfig({
     entry: {
       index: "src/index.ts",
       "context/index": "src/context/index.ts",
-      "build/index": "src/build/index.ts",
+      "node/adapter": "src/node/adapter.ts",
     },
     format: "esm",
     platform: "node",
     dts: true,
     clean: true,
-    copy: [{ from: "src/build/server-entrypoint.mjs", to: "dist/build" }],
     exports: { devExports: true },
   },
   test: {

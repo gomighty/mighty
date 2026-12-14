@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 
-import { build } from "@gomighty/core";
+import { build } from "astro";
 
 const helpText = `Usage: mighty-hono <command>
 
@@ -71,9 +71,7 @@ export async function runCli(args: string[]): Promise<void> {
 
   switch (command) {
     case "build":
-      await build({
-        config: { root },
-      });
+      await build({ root });
       return;
     case "help":
       throw new Error(helpText);

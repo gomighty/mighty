@@ -2,8 +2,7 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
-import { build } from "@gomighty/core/build";
-import type { AstroInlineConfig } from "astro";
+import { build, type AstroInlineConfig } from "astro";
 import { Hono } from "hono";
 
 import { createMiddleware } from "@/middleware";
@@ -42,7 +41,7 @@ export function getFixture(fixtureName: string): {
 
   return {
     fixtureRoot,
-    build: (output) => build({ config: { ...config, output } }),
+    build: (output) => build({ ...config, output }),
     createApp: async (mode) => {
       const instance = await createInstance({ mode, config });
       stop = instance.stop;

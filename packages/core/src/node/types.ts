@@ -1,4 +1,5 @@
-import type { MightyBuildOptions } from "#/build/index";
+import type { AstroInlineConfig } from "astro";
+
 import type {
   MightyRenderRequest,
   MightyPartialResult,
@@ -8,18 +9,17 @@ import type {
   Redirect,
 } from "#/types";
 
-export type MightyOptions = MightyBuildOptions &
-  (
-    | { mode: "production"; assetOrigin?: never }
-    | {
-        mode: "development";
-        /**
-         * Origin for development assets under `/__mighty__`. Defaults to root-relative URLs.
-         * Imported image URLs stay under `/@fs/` on the page's origin.
-         */
-        assetOrigin?: string;
-      }
-  );
+export type MightyOptions = { config?: AstroInlineConfig } & (
+  | { mode: "production"; assetOrigin?: never }
+  | {
+      mode: "development";
+      /**
+       * Origin for development assets under `/__mighty__`. Defaults to root-relative URLs.
+       * Imported image URLs stay under `/@fs/` on the page's origin.
+       */
+      assetOrigin?: string;
+    }
+);
 
 type Render<FullPageResult> = <
   Props extends object,

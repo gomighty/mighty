@@ -25,15 +25,15 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./build": "./src/build/index.ts",
     "./context": "./src/context/index.ts",
+    "./node/adapter": "./src/node/adapter.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.mjs",
-      "./build": "./dist/build/index.mjs",
       "./context": "./dist/context/index.mjs",
+      "./node/adapter": "./dist/node/adapter.mjs",
       "./package.json": "./package.json"
     }
   },
