@@ -3,22 +3,21 @@ import { createServer } from "node:http";
 import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 
+import { ASSET_MOUNT } from "#/development/paths";
 import type { MightyRenderRequest } from "#/types";
 
-import { assetMiddleware, handleAssetRequest, ASSET_MOUNT } from "./assets";
+import type { DevelopmentInstance } from "../types";
+import { assetMiddleware, handleAssetRequest } from "./assets";
 import { type AstroData, render } from "./runtime";
 
-type DevelopmentServer = {
-  mode: "development";
-  stop: () => Promise<void>;
-  render: (request: MightyRenderRequest) => ReturnType<typeof render>;
-  handleAssetRequest: (request: Request) => Promise<Response | undefined>;
-};
-
-export async function createDevelopmentServer(
+export function createDevelopmentInstance(
+  config?: AstroInlineConfig,
+  assetOrigin?: string,
+): Promise<DevelopmentInstance>;
+export async function createDevelopmentInstance(
   userConfig: AstroInlineConfig = {},
   assetOrigin?: string,
-): Promise<DevelopmentServer> {
+) {
   const origin = assetOrigin ? new URL(assetOrigin).origin : "";
   const assetBase = origin + ASSET_MOUNT;
   const astroData: Partial<AstroData> = {};
@@ -59,10 +58,11 @@ export async function createDevelopmentServer(
     throw new Error("Astro did not run the Mighty integration hooks");
   }
   return {
-    mode: "development",
+    mode: "development" as const,
     stop: () => astro.stop(),
-    render: (request) => render(astroData, request, assetBase),
-    handleAssetRequest: (request) => handleAssetRequest(astroData.server.middlewares, request),
+    render: (request: MightyRenderRequest) => render(astroData, request, assetBase),
+    handleAssetRequest: (request: Request) =>
+      handleAssetRequest(astroData.server.middlewares, request),
   };
 }
 

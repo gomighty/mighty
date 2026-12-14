@@ -11,8 +11,8 @@
   },
   "type": "module",
   "exports": {
-    ".": "./dist/index.mjs",
-    "./server": "./dist/server.mjs",
+    ".": "./dist/node.mjs",
+    "./server": "./dist/node.mjs",
     "./shared": "./dist/shared.mjs"
   },
   "scripts": {

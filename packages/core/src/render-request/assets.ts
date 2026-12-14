@@ -2,6 +2,11 @@ import type { RouteInfo } from "astro";
 
 import { serializeHeadTag } from "./head";
 
+export type PageAssets = {
+  resolve: (id: string) => Promise<string>;
+  head: string[];
+};
+
 type AdditionalHead = {
   styles?: { attributes: Record<string, string>; content: string }[];
   modules?: string[];

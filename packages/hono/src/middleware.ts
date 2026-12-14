@@ -1,48 +1,27 @@
-import { createMighty } from "@gomighty/core";
+import type { JsonRecord, MightyRenderRequest, MightyRenderResult } from "@gomighty/core";
 
-import type { MightyHonoOptions, MightyMiddlewareHandler, SharedContext } from "./types";
+import type { MightyMiddlewareHandler } from "./types";
 
-export function createMightyMiddleware(options: MightyHonoOptions = {}): {
-  middleware: MightyMiddlewareHandler;
-  stop: () => Promise<void>;
-} {
-  const mode =
-    options.mode ?? (process.env.NODE_ENV === "development" ? "development" : "production");
-  const config = { root: "./astro", ...options.config };
-  const ready = createMighty(
-    mode === "development" ? { mode, config, assetOrigin: options.assetOrigin } : { mode, config },
-  ).then(
-    (server) => ({ server }),
-    (error: unknown) => ({ error }),
-  );
+type Renderer = {
+  render: (request: MightyRenderRequest) => Promise<MightyRenderResult>;
+  handleAssetRequest?: (request: Request) => Promise<Response | undefined>;
+};
 
-  const middleware: MightyMiddlewareHandler = async (c, next) => {
-    const result = await ready;
-    if ("error" in result) throw result.error;
-    const { server } = result;
-    if (server.mode === "development") {
-      const asset = await server.handleAssetRequest(c.req.raw);
-      if (asset) return asset;
-    }
+export function createMiddleware(renderer: Renderer): MightyMiddlewareHandler {
+  return async (c, next) => {
+    const asset = await renderer.handleAssetRequest?.(c.req.raw);
+    if (asset) return asset;
 
-    const context: Partial<SharedContext> = {};
+    let context: JsonRecord = {};
     c.set("share", (data) => {
-      Object.assign(context, data);
+      context = { ...context, ...data };
     });
     c.setRenderer(async (request) => {
-      const response = await server.render({ ...request, context });
+      const response = await renderer.render({ ...request, context });
       return "redirectTo" in response
         ? c.redirect(response.redirectTo)
         : c.html(response.content, response.status);
     });
     return next();
-  };
-
-  return {
-    middleware,
-    async stop() {
-      const result = await ready;
-      if ("server" in result) await result.server.stop();
-    },
   };
 }

@@ -9,22 +9,22 @@ import {
   build,
   createMighty,
   type MightyBuildOptions,
-  type MightyServer,
-  type MightyServerOptions,
+  type MightyInstance,
+  type MightyOptions,
 } from "#/index";
 
-type DevServer = Extract<MightyServer, { mode: "development" }>;
-type ProdServer = Extract<MightyServer, { mode: "production" }>;
-export type DevRenderFunction = DevServer["render"];
+type DevInstance = Extract<MightyInstance, { mode: "development" }>;
+type ProdInstance = Extract<MightyInstance, { mode: "production" }>;
+export type DevRenderFunction = DevInstance["render"];
 
-type DevOptions = Omit<Extract<MightyServerOptions, { mode: "development" }>, "mode">;
+type DevOptions = Omit<Extract<MightyOptions, { mode: "development" }>, "mode">;
 
 export function getFixture(fixtureName: string): {
   fixtureRoot: string;
   outDir: string;
-  startDevServer: (params?: DevOptions) => Promise<DevServer>;
+  startDevServer: (params?: DevOptions) => Promise<DevInstance>;
   build: (params?: MightyBuildOptions) => Promise<void>;
-  startProdServer: (params?: MightyBuildOptions) => Promise<ProdServer>;
+  startProdServer: (params?: MightyBuildOptions) => Promise<ProdInstance>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
@@ -42,11 +42,11 @@ export function getFixture(fixtureName: string): {
       overrides,
     );
 
-  let server: MightyServer | undefined;
+  let instance: MightyInstance | undefined;
 
   const clean = async () => {
-    await server?.stop();
-    server = undefined;
+    await instance?.stop();
+    instance = undefined;
     await rm(instanceDir, { recursive: true, force: true, maxRetries: 3 });
   };
 
@@ -54,20 +54,20 @@ export function getFixture(fixtureName: string): {
     fixtureRoot,
     outDir,
     startDevServer: async (params = {}) => {
-      server = await createMighty({
+      instance = await createMighty({
         mode: "development",
         ...params,
         config: config(
           mergeConfig<AstroInlineConfig>({ vite: { server: { ws: false } } }, params.config ?? {}),
         ),
       });
-      return { ...server, stop: clean };
+      return { ...instance, stop: clean };
     },
     build: (params?: MightyBuildOptions) => build({ config: config(params?.config) }),
     startProdServer: async (params?: MightyBuildOptions) => {
-      server = await createMighty({ mode: "production", config: config(params?.config) });
+      instance = await createMighty({ mode: "production", config: config(params?.config) });
 
-      return { ...server, stop: clean };
+      return { ...instance, stop: clean };
     },
     clean,
   };

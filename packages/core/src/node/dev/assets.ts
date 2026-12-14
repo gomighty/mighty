@@ -1,7 +1,7 @@
 import { toFetchResponse, toReqRes } from "fetch-to-node";
 import type { Connect, Plugin } from "vite";
 
-export const ASSET_MOUNT = "/__mighty__";
+import { isDevAsset } from "#/development/paths";
 
 export const assetMiddleware: Plugin = {
   name: "mighty:assets",
@@ -25,14 +25,7 @@ export async function handleAssetRequest(
 ): Promise<Response | undefined> {
   if (request.method !== "GET") return undefined;
   const { pathname } = new URL(request.url);
-  if (
-    pathname !== ASSET_MOUNT &&
-    !pathname.startsWith(`${ASSET_MOUNT}/`) &&
-    !pathname.startsWith("/@fs/") &&
-    pathname !== "/__open-in-editor"
-  ) {
-    return undefined;
-  }
+  if (!isDevAsset(pathname)) return undefined;
 
   const { req, res } = toReqRes(request);
   return new Promise<Response>((resolve, reject) => {

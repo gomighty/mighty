@@ -4,7 +4,7 @@ import path from "node:path";
 import { Hono } from "hono";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { mighty } from "@/index";
+import { mighty } from "@/node";
 
 import { runCli } from "../src/cli/run";
 import { getFixture } from "./fixture";

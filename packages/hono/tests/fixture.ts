@@ -6,8 +6,9 @@ import { build } from "@gomighty/core/build";
 import type { AstroInlineConfig } from "astro";
 import { Hono } from "hono";
 
-import { createMightyMiddleware } from "@/middleware";
-import type { MightyHonoOptions, SharedContext } from "@/types";
+import { createMiddleware } from "@/middleware";
+import { createInstance, type MightyHonoOptions } from "@/node/instance";
+import type { SharedContext } from "@/types";
 
 declare module "@/types" {
   interface SharedContext {
@@ -25,7 +26,7 @@ type AppEnv = {
 export function getFixture(fixtureName: string): {
   fixtureRoot: string;
   build: (output: "static" | "server") => Promise<void>;
-  createApp: (mode?: MightyHonoOptions["mode"]) => Hono<AppEnv>;
+  createApp: (mode?: MightyHonoOptions["mode"]) => Promise<Hono<AppEnv>>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
@@ -42,11 +43,11 @@ export function getFixture(fixtureName: string): {
   return {
     fixtureRoot,
     build: (output) => build({ config: { ...config, output } }),
-    createApp: (mode) => {
-      const instance = createMightyMiddleware({ mode, config });
+    createApp: async (mode) => {
+      const instance = await createInstance({ mode, config });
       stop = instance.stop;
       const app = new Hono<AppEnv>();
-      app.use(instance.middleware);
+      app.use(createMiddleware(instance));
       return app;
     },
     clean: async () => {

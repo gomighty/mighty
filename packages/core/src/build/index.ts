@@ -5,8 +5,18 @@ import { fileURLToPath } from "node:url";
 import { type AstroInlineConfig, build as astroBuild } from "astro";
 import { mergeConfig } from "astro/config";
 
-import type { MightyBuildOptions } from "#/types";
 import { PRERENDERED_PAGES_FILE } from "#/utils/moduleIds";
+
+export type MightyBuildOptions = {
+  /**
+   * The Astro inline configuration to use.
+   *
+   * Astro configuration files (e.g. `astro.config.ts`) under the project root (specified by the `root` option) will be merged with this configuration and the Mighty default configuration.
+   *
+   * @see https://docs.astro.build/en/reference/programmatic-reference/#astroinlineconfig
+   */
+  config?: AstroInlineConfig;
+};
 
 /**
  * Builds the Astro project.

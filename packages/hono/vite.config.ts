@@ -5,8 +5,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   pack: {
     entry: {
-      index: "src/index.ts",
-      server: "src/server.ts",
+      node: "src/node/index.ts",
       shared: "src/shared.ts",
       cli: "src/cli/index.ts",
     },
