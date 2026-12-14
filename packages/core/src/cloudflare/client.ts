@@ -1,0 +1,34 @@
+import { env } from "cloudflare:workers";
+
+import { MightyConnectionError } from "#/errors";
+import type { MightyRenderRequest, MightyRenderResult } from "#/types";
+
+import type { Reply } from "./transport";
+
+export { MightyConnectionError };
+
+type Binding = {
+  render(request: MightyRenderRequest): Promise<Reply>;
+  fetch(request: Request): Promise<Response>;
+};
+
+function binding() {
+  const { GOMIGHTY_RENDERER: renderer }: { GOMIGHTY_RENDERER?: Binding } = env;
+  if (!renderer) throw new MightyConnectionError("Missing GOMIGHTY_RENDERER service binding");
+  return renderer;
+}
+
+async function sendRenderRequest(request: MightyRenderRequest): Promise<Reply> {
+  const renderer = binding();
+  try {
+    return await renderer.render(request);
+  } catch (cause) {
+    throw new MightyConnectionError("Cannot reach GOMIGHTY_RENDERER", { cause });
+  }
+}
+
+export async function render(request: MightyRenderRequest): Promise<MightyRenderResult> {
+  const reply = await sendRenderRequest(request);
+  if ("error" in reply) throw Object.assign(new Error(reply.error.message), reply.error);
+  return reply.result;
+}

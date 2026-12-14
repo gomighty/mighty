@@ -2,7 +2,7 @@ import type { SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 
-import { runInContext } from "#/context/index";
+import { runInContext } from "#/context/run";
 import type { MightyPartialResult, MightyRenderResult } from "#/types";
 
 import type { PageAssets } from "./assets";

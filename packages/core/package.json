@@ -19,12 +19,17 @@
     "type": "git",
     "url": "git+https://github.com/gomighty/mighty.git"
   },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "imports": {
     "#/*": "./src/*.ts"
   },
   "exports": {
     ".": "./src/index.ts",
+    "./cloudflare": "./src/cloudflare/renderer.ts",
+    "./cloudflare/client": "./src/cloudflare/client.ts",
     "./context": "./src/context/index.ts",
     "./node/adapter": "./src/node/adapter.ts",
     "./package.json": "./package.json"
@@ -32,6 +37,8 @@
   "publishConfig": {
     "exports": {
       ".": "./dist/index.mjs",
+      "./cloudflare": "./dist/cloudflare.mjs",
+      "./cloudflare/client": "./dist/cloudflare/client.mjs",
       "./context": "./dist/context/index.mjs",
       "./node/adapter": "./dist/node/adapter.mjs",
       "./package.json": "./package.json"
@@ -49,6 +56,7 @@
     "@astrojs/alpinejs": "^1.0.0",
     "@astrojs/partytown": "^2.1.9",
     "@astrojs/react": "^7.1.9",
+    "@cloudflare/workers-types": "5.20261208.1",
     "@gomighty/tsconfig": "workspace:*",
     "@types/alpinejs": "^3.13.11",
     "@types/hast": "^3.0.5",

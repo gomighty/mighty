@@ -6,6 +6,8 @@ export default defineConfig({
   pack: {
     entry: {
       index: "src/index.ts",
+      "cloudflare/client": "src/cloudflare/client.ts",
+      cloudflare: "src/cloudflare/renderer.ts",
       "context/index": "src/context/index.ts",
       "node/adapter": "src/node/adapter.ts",
     },
@@ -14,6 +16,7 @@ export default defineConfig({
     dts: true,
     clean: true,
     exports: { devExports: true },
+    deps: { neverBundle: [/^(cloudflare:|virtual:)/] },
   },
   test: {
     include: ["tests/**/*.test.ts"],

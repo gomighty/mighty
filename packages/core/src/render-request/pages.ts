@@ -9,7 +9,7 @@ export function indexPages(
   srcDir: URL,
 ): ReadonlyMap<string, RouteInfo> {
   const pagesDir = path
-    .relative(fileURLToPath(root), fileURLToPath(new URL("pages/", srcDir)))
+    .relative(fileURLToPath(root.href), fileURLToPath(new URL("pages/", srcDir).href))
     .split(path.sep)
     .join("/");
 

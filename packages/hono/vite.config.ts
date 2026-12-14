@@ -6,8 +6,10 @@ export default defineConfig({
   pack: {
     entry: {
       node: "src/node/index.ts",
+      cloudflare: "src/cloudflare.ts",
       "astro/node": "src/astro/node.ts",
       shared: "src/shared.ts",
+      renderer: "src/renderer.ts",
     },
     format: "esm",
     platform: "node",
