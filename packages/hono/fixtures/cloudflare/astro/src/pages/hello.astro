@@ -1,0 +1,20 @@
+---
+import { shared } from "@gomighty/hono";
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+await Promise.resolve();
+---
+
+<p>
+  {title} / {shared().user} / first
+</p>
+<style>
+  p {
+    color: tomato;
+  }
+</style>
+<script>
+  document.body.dataset.loaded = "yes";
+</script>

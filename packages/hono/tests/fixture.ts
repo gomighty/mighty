@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 
-import { build } from "@gomighty/core/build";
-import type { AstroInlineConfig } from "astro";
+import { readBuildOutput } from "@cloudflare/build-output-utils";
+import { build, type AstroInlineConfig } from "astro";
 import { Hono } from "hono";
+import type { TestHarness } from "wrangler";
 
-import { createMightyMiddleware } from "@/middleware";
-import type { MightyHonoOptions, SharedContext } from "@/types";
+import { createMiddleware } from "@/middleware";
+import { createInstance, type MightyHonoOptions } from "@/node/instance";
+import type { SharedContext } from "@/types";
 
 declare module "@/types" {
   interface SharedContext {
@@ -25,7 +27,7 @@ type AppEnv = {
 export function getFixture(fixtureName: string): {
   fixtureRoot: string;
   build: (output: "static" | "server") => Promise<void>;
-  createApp: (mode?: MightyHonoOptions["mode"]) => Hono<AppEnv>;
+  createApp: (mode?: MightyHonoOptions["mode"]) => Promise<Hono<AppEnv>>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
@@ -41,17 +43,58 @@ export function getFixture(fixtureName: string): {
 
   return {
     fixtureRoot,
-    build: (output) => build({ config: { ...config, output } }),
-    createApp: (mode) => {
-      const instance = createMightyMiddleware({ mode, config });
+    build: (output) => build({ ...config, output }),
+    createApp: async (mode) => {
+      const instance = await createInstance({ mode, config });
       stop = instance.stop;
       const app = new Hono<AppEnv>();
-      app.use(instance.middleware);
+      app.use(createMiddleware(instance));
       return app;
     },
     clean: async () => {
       await stop?.();
       await rm(instanceDir, { recursive: true, force: true });
     },
+  };
+}
+
+export async function startCloudflareFixture(): Promise<{
+  request: TestHarness["fetch"];
+  setRendererAvailable: (available: boolean) => Promise<void>;
+  stop: () => Promise<void>;
+}> {
+  const { createTestHarness } = await import("wrangler");
+  const { fixtureRoot: root } = getFixture("cloudflare");
+  const astro = path.join(root, "astro");
+  await build({ root: astro, logLevel: "warn" });
+  const { config, bundleDir, assetsDir } = (await readBuildOutput(astro)).workers.default;
+  if (!bundleDir || !assetsDir || !config.manifest) throw new Error("Missing Worker output");
+
+  const backend = { configPath: "wrangler.jsonc" };
+  const renderer = {
+    config: {
+      name: config.name,
+      compatibility_date: config.compatibilityDate,
+      main: path.join(bundleDir, config.manifest.mainModule),
+      assets: {
+        directory: assetsDir,
+        binding: "ASSETS",
+        html_handling: config.assets?.htmlHandling,
+      },
+    },
+  };
+  const server = createTestHarness({ root, workers: [backend, renderer] });
+  await server.listen();
+  return {
+    request: (url, init) => server.fetch(url, init),
+    setRendererAvailable: (available) =>
+      server.update({
+        root,
+        workers: [
+          available ? backend : { ...backend, bindingOverrides: { GOMIGHTY_RENDERER: "offline" } },
+          renderer,
+        ],
+      }),
+    stop: () => server.close(),
   };
 }

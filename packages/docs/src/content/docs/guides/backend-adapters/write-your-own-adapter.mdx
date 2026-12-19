@@ -55,33 +55,43 @@ Your project should have at the very least:
 
 ## Start Mighty's development and production servers
 
-Use `createMighty()` for both modes. Pass the mode explicitly and reuse the returned server across requests.
+Configure Astro to use Mighty’s Node.js adapter and run `astro build` before starting your backend in production.
+
+```ts title="astro.config.ts"
+import node from "@gomighty/core/node/adapter";
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  srcDir: "./astro",
+  output: "server",
+  adapter: node(),
+});
+```
+
+Pass the mode to `createMighty()` and reuse the returned instance across requests.
 
 ```ts
 import { createMighty } from "@gomighty/core";
 
 const mode = process.env.NODE_ENV === "development" ? "development" : "production";
-const config = { root: ".", srcDir: "./astro" };
-const server = await createMighty({ mode, config });
+const server = await createMighty({ mode });
 ```
 
-Call `await server.stop()` when your backend shuts down. Before starting in production, run `await build({ config })` separately using `build` from `@gomighty/core`.
+Call `await server.stop()` when your backend shuts down.
 
 ### `config` option
 
-A custom Astro configuration.
+Set `config.root` when the Astro project root differs from the current working directory.
 
-You should use this to point to the Astro root [you set up earlier](#set-up-the-project-structure).
+- In development, Mighty merges `config` with your Astro config file and applies its development settings last.
+- In production, Mighty loads the build directly, so pass any custom `outDir`, `build.server` and `build.serverEntry` values you used to build it.
 
-This is also useful if you want to automatically provide your own [Astro integration](https://docs.astro.build/en/reference/integrations-reference).
-
-<Aside>
-
-The configuration from the `config` option is automatically merged with the Astro config file and Mighty's own configuration.
-
-If there is a configuration value conflict, Mighty's configuration overrides the `config` option, which in turn overrides the Astro config file.
-
-</Aside>
+```ts
+const server = await createMighty({
+  mode: "production",
+  config: { root: "./frontend", outDir: "./release", build: { serverEntry: "main.mjs" } },
+});
+```
 
 ### Development assets
 
@@ -94,9 +104,17 @@ if (server.mode === "development") {
 }
 ```
 
-If the result is `undefined`, continue to the backend router. Mighty handles GET requests under `/__mighty__` and `/@fs/` and returns 404 for missing assets.
+- Return Mighty’s response for GET requests under `/__mighty__` and `/@fs/`, including 404s for missing assets.
+- Continue to the backend router when the result is `undefined`.
 
-Asset URLs are root-relative by default. To serve them from another origin, pass `assetOrigin` at startup, for example `createMighty({ mode: "development", config, assetOrigin: "http://localhost:4321" })`. Prefer same-site hosts and configure Vite's CORS settings as needed.
+To use another origin for development assets instead of root-relative URLs, set `assetOrigin` to a same-site origin and configure Vite’s CORS settings as needed.
+
+```ts
+const server = await createMighty({
+  mode: "development",
+  assetOrigin: "http://localhost:4321",
+});
+```
 
 ## Render pages from your backend code
 
@@ -132,10 +150,12 @@ In production or with the overlay disabled, let your backend handle the rejected
 The render request accepts the following options.
 
 ```ts
+import type { JsonRecord } from "@gomighty/core";
+
 export type MightyRenderRequest = {
   component: string;
-  props?: Record<string, unknown>;
-  context?: Record<string, unknown>;
+  props?: JsonRecord;
+  context?: JsonRecord;
   partial?: boolean;
 };
 ```

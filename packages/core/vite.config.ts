@@ -6,15 +6,19 @@ export default defineConfig({
   pack: {
     entry: {
       index: "src/index.ts",
+      "cloudflare/client": "src/cloudflare/client.ts",
+      cloudflare: "src/cloudflare/renderer.ts",
       "context/index": "src/context/index.ts",
-      "build/index": "src/build/index.ts",
+      "context/read": "src/context/read.ts",
+      "node/adapter": "src/node/adapter.ts",
+      "cloudflare/integration/index": "src/cloudflare/integration/index.ts",
     },
     format: "esm",
     platform: "node",
     dts: true,
     clean: true,
-    copy: [{ from: "src/build/server-entrypoint.mjs", to: "dist/build" }],
     exports: { devExports: true },
+    deps: { neverBundle: [/^(cloudflare:|virtual:)/] },
   },
   test: {
     include: ["tests/**/*.test.ts"],

@@ -2,9 +2,9 @@ import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
 import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { renderHead, type MightyServer } from "#/index";
+import { renderHead, type MightyInstance } from "#/index";
 
-type Render = MightyServer["render"];
+type Render = MightyInstance["render"];
 
 type Mode = {
   name: string;

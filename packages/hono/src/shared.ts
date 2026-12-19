@@ -1,4 +1,4 @@
-import { getContext } from "@gomighty/core/context";
+import { getContext } from "@gomighty/core/context/read";
 
 import type { SharedContext } from "./types";
 

@@ -44,5 +44,5 @@ Per-request data the backend exposes to every Astro component in a render, outsi
 _Avoid_: Globals, shared props, locals
 
 **Sidecar**:
-A separate Node process that serves render requests over a local transport for adapters whose backend cannot run Astro in-process.
+A renderer, such as a Cloudflare Worker, that runs separately from the backend and handles render requests from an adapter.
 _Avoid_: Render server, bridge, daemon
