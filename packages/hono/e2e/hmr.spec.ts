@@ -35,3 +35,9 @@ test("updates styles through Hono without reloading the page", async ({ page }) 
     await writeFile(file, source);
   }
 });
+
+test("forwards editor requests to Vite through Hono", async ({ request }) => {
+  const response = await request.get(`${process.env.HONO_ORIGIN}/__open-in-editor`);
+  expect(response.status()).toBe(500);
+  expect(await response.text()).toContain('required query param "file"');
+});
