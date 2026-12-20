@@ -1,7 +1,7 @@
 /// <reference types="@cloudflare/workers-types" />
 
 interface ImportMeta {
-  readonly env: { readonly DEV: boolean; readonly BASE_URL: string };
+  readonly env: { readonly DEV: boolean };
 }
 
 declare module "virtual:mighty-dev" {

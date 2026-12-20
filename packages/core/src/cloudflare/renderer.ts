@@ -47,7 +47,8 @@ export default class Renderer extends WorkerEntrypoint<{ ASSETS: Fetcher }> {
   async handleAssetRequest(request: Request): Promise<AssetReply> {
     try {
       const result = await handleAssetRequest(request, {
-        image: { manifest, base: import.meta.env.BASE_URL, locals: { cfContext: this.ctx } },
+        manifest,
+        locals: { cfContext: this.ctx },
         development: dev?.viteAsset,
         file: dev ? undefined : (asset) => serveFile(asset, this.env.ASSETS),
       });

@@ -6,7 +6,6 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type * as DevCSS from "virtual:astro:dev-css-all";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
-import type { ImageRuntime } from "#/asset-request/image";
 import { collectDevHead } from "#/development/head";
 import { renderErrorOverlay } from "#/development/overlay";
 import { indexPages } from "#/render-request/pages";
@@ -36,22 +35,21 @@ export async function render(
   }
 }
 
-function ssrEnvironment(server: ViteDevServer) {
+export async function loadSsr(server: ViteDevServer): Promise<{
+  env: RunnableDevEnvironment;
+  manifest: SSRManifest;
+}> {
   const env = server.environments.ssr;
   if (!isRunnableDevEnvironment(env)) throw new Error("The SSR environment is not runnable");
-  return env;
-}
-
-export function loadImageRuntime(server: ViteDevServer): Promise<ImageRuntime> {
-  return ssrEnvironment(server).runner.import<ImageRuntime>("virtual:mighty-node");
+  const { manifest } = await env.runner.import<{ manifest: SSRManifest }>("virtual:astro:manifest");
+  return { env, manifest };
 }
 
 async function loadDevelopmentRuntime(server: ViteDevServer, assetBase: string): Promise<Runtime> {
   const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
-  const env = ssrEnvironment(server);
+  const { env, manifest } = await loadSsr(server);
   const { runner } = env;
   const { routes } = await runner.import<{ routes: RouteInfo[] }>("virtual:astro:routes");
-  const { manifest } = await runner.import<{ manifest: SSRManifest }>("virtual:astro:manifest");
   return {
     manifest,
     pages: indexPages({ ...manifest, routes }),

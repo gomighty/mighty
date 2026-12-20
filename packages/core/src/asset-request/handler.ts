@@ -1,8 +1,11 @@
-import { handleImageRequest, type ImageRuntime } from "./image";
+import type { SSRManifest } from "astro";
+
+import { handleImageRequest } from "./image";
 import { assetKind } from "./paths";
 
 type Assets<DevAsset> = {
-  image: ImageRuntime | (() => Promise<ImageRuntime>);
+  manifest: SSRManifest | (() => Promise<SSRManifest>);
+  locals?: App.Locals;
   development?: (request: Request) => Promise<DevAsset>;
   file?: (request: Request) => Promise<Response | undefined>;
 };
@@ -14,8 +17,9 @@ export async function handleAssetRequest<DevAsset = never>(
   const kind = assetKind(request);
   if (!kind) return undefined;
   if (kind === "image") {
-    const runtime = typeof assets.image === "function" ? await assets.image() : assets.image;
-    return handleImageRequest(request, runtime);
+    const manifest =
+      typeof assets.manifest === "function" ? await assets.manifest() : assets.manifest;
+    return handleImageRequest(request, manifest, assets.locals);
   }
   return assets[kind]?.(request);
 }

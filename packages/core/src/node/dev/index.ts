@@ -11,7 +11,7 @@ import type { MightyRenderRequest } from "#/types";
 
 import type { DevelopmentInstance } from "../types";
 import { serveViteAsset } from "./assets";
-import { loadImageRuntime, render } from "./runtime";
+import { loadSsr, render } from "./runtime";
 
 export function createDevelopmentInstance(
   config?: AstroInlineConfig,
@@ -57,7 +57,7 @@ export async function createDevelopmentInstance(
     render: (request: MightyRenderRequest) => render(vite, request, assetBase),
     handleAssetRequest: (request: Request) =>
       handleAssetRequest(request, {
-        image: () => loadImageRuntime(vite),
+        manifest: async () => (await loadSsr(vite)).manifest,
         development: (asset) => serveViteAsset(vite.middlewares, asset),
       }),
   };
