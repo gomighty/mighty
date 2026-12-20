@@ -45,8 +45,8 @@ export async function checkVariants(
   const src = imageSrc(html);
   expect(src.split("?")[0]).toBe(endpoint);
   const response = await request(src);
-  expect(response.headers.get("cache-control")).toContain("max-age=");
   await expectImage(response, "webp", 48);
+  expect(response.headers.get("cache-control")).toContain("max-age=");
   const head = await request(src, { method: "HEAD" });
   expect(head.status).toBe(200);
   expect(head.headers.get("content-type")).toBe("image/webp");
