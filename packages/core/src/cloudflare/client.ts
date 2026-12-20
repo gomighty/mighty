@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 
-import { isDevAsset } from "#/development/paths";
+import { ASSET_MOUNT, isDevAsset } from "#/development/paths";
 import { MightyConnectionError } from "#/errors";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
@@ -36,9 +36,14 @@ export async function render(request: MightyRenderRequest): Promise<MightyRender
 
 export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
   if (request.method !== "GET" && request.method !== "HEAD") return undefined;
-  const { pathname } = new URL(request.url);
+  const url = new URL(request.url);
+  const { pathname } = url;
   if (!isDevAsset(pathname) && !/\.[^/]+$/.test(pathname)) return undefined;
   try {
+    if (pathname.startsWith("/@fs/")) {
+      url.pathname = ASSET_MOUNT + pathname;
+      request = new Request(url, request);
+    }
     const response = await binding().fetch(request);
     if (response.status === 404 || response.status === 503) return undefined;
     return response;
