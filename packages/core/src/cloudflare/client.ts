@@ -40,7 +40,7 @@ export async function handleAssetRequest(request: Request): Promise<Response | u
   const { pathname } = url;
   if (!isDevAsset(pathname) && !/\.[^/]+$/.test(pathname)) return undefined;
   try {
-    if (pathname.startsWith("/@fs/")) {
+    if (isDevAsset(pathname) && !pathname.startsWith(ASSET_MOUNT)) {
       url.pathname = ASSET_MOUNT + pathname;
       request = new Request(url, request);
     }
