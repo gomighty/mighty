@@ -2,6 +2,13 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+test("loads an imported image through Hono", async ({ page }) => {
+  await page.goto(`${process.env.HONO_ORIGIN}/show/image`);
+  const image = page.getByRole("img", { name: "Sample" });
+  await expect(image).toHaveAttribute("src", /^\/@fs\//);
+  await expect(image).toHaveJSProperty("naturalWidth", 96);
+});
+
 test("updates styles through Hono without reloading the page", async ({ page }) => {
   const file = "fixtures/cloudflare/astro/src/pages/hello.astro";
   const source = await readFile(file, "utf8");

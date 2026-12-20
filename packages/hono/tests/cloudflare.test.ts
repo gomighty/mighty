@@ -25,6 +25,7 @@ it("renders a document and serves the emitted CSS and scripts", async () => {
     assets.map(async (asset) => {
       const file = await app.request(asset);
       expect(file.status).toBe(200);
+      expect(file.headers.get("x-content-type-options")).toBe("nosniff");
       expect(await file.text()).toMatch(asset.endsWith(".css") ? /tomato/ : /dataset.loaded/);
     }),
   );

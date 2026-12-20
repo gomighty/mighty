@@ -1,5 +1,6 @@
 import { mighty, MightyConnectionError } from "@gomighty/hono";
 import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
 
 declare module "@gomighty/hono" {
   interface SharedContext {
@@ -11,7 +12,7 @@ interface Props {
   title?: string;
 }
 
-const app = new Hono().use(mighty());
+const app = new Hono().use(secureHeaders()).use(mighty());
 app.get("/health", (c) => c.text("OK"));
 app.get("/src/*", (c) => c.text("backend"));
 app.get("/show/:page", (c) => {

@@ -10,7 +10,7 @@ type Renderer = {
 export function createMiddleware(renderer: Renderer): MightyMiddlewareHandler {
   return async (c, next) => {
     const asset = await renderer.handleAssetRequest?.(c.req.raw);
-    if (asset) return asset;
+    if (asset) return new Response(asset.body, asset);
 
     let context: JsonRecord = {};
     c.set("share", (data) => {
