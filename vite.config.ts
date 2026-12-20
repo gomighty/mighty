@@ -1,5 +1,18 @@
 import { defineConfig } from "vite-plus";
 
+const nodeRuntime = ["**/node", "**/node/**", "@gomighty/core", "#/index", "../index", ".."];
+const workerModules = ["**/cloudflare", "**/cloudflare/**"];
+const workerRuntime = [...workerModules, "cloudflare:*"];
+const tooling = [
+  "**/integration",
+  "**/integration/**",
+  "**/adapter",
+  "**/adapter.ts",
+  "fetch-to-node",
+  "vite",
+  "vite/**",
+];
+
 export default defineConfig({
   run: {
     tasks: {
@@ -9,6 +22,7 @@ export default defineConfig({
       },
       test: {
         command: "vp test",
+        dependsOn: ["@gomighty/core#build", "@gomighty/hono#build"],
       },
     },
   },
@@ -47,6 +61,64 @@ export default defineConfig({
       "typescript/no-unsafe-type-assertion": "error",
     },
     overrides: [
+      {
+        files: [
+          "packages/core/src/{render-request,development,context}/**/*.ts",
+          "packages/core/src/{types,errors}.ts",
+        ],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...nodeRuntime, ...workerRuntime, ...tooling] },
+          ],
+        },
+      },
+      {
+        files: ["packages/core/src/node/**/*.ts"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: workerRuntime }],
+        },
+      },
+      {
+        files: ["packages/core/src/cloudflare/**/*.ts"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: [...nodeRuntime, ...tooling] }],
+        },
+      },
+      {
+        files: [
+          "packages/core/src/node/adapter.ts",
+          "packages/core/src/cloudflare/integration/**/*.ts",
+          "packages/core/src/integration.ts",
+        ],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...nodeRuntime, ...workerRuntime, "../*"] },
+          ],
+        },
+      },
+      {
+        files: ["packages/core/src/cloudflare/client.ts"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                ...nodeRuntime,
+                ...tooling,
+                "**/render-request/**",
+                ...workerModules,
+                "./renderer",
+                "./dev",
+                "astro",
+                "astro/**",
+                "node:*",
+              ],
+            },
+          ],
+        },
+      },
       {
         files: ["**/*.astro"],
         env: { browser: true },

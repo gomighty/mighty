@@ -60,9 +60,12 @@ describe("dev basic fixture", () => {
     });
     expect(response.status).toBe(200);
 
-    expect(response.content).toContain(
-      '<script type="module" src="/__mighty__/@vite/client"></script>',
-    );
+    const scripts = getMatchingTags({ html: response.content, tag: "script", fragment: false });
+    expect(scripts.map((script) => script.properties.src)).toEqual([
+      "/__mighty__/@vite/client",
+      expect.stringContaining("/__mighty__/src/components/StyleChild.astro?"),
+      expect.stringContaining("/__mighty__/src/pages/stylesWithChild.astro?"),
+    ]);
 
     const styleContent = getContentFromMatchingTags({
       html: response.content,

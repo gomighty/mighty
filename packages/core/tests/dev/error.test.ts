@@ -5,11 +5,13 @@ describe("dev error fixture", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "development");
     fixture = getFixture("dev/basic");
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
 
   afterEach(async () => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
     await fixture.clean();
   });
@@ -27,8 +29,10 @@ describe("dev error fixture", () => {
     });
     expect(response.status).toBe(500);
     expect(response.content).toContain(
-      '<script type="module" src="http://localhost:4321/__mighty__/@vite/client"></script>',
+      'import { ErrorOverlay } from "http://localhost:4321/__mighty__/@vite/client"',
     );
+    expect(response.content).toContain("new ErrorOverlay(");
+    expect(response.content).toContain("Unexpected token");
   });
 
   it("throws an error when hmr.overlay is false", async () => {
@@ -59,9 +63,8 @@ describe("dev error fixture", () => {
       );
       const response = await render({ component: "prerendered", props: { title: "Hello" } });
       expect(response.status).toBe(500);
-      expect(response.content).toContain(
-        '<script type="module" src="/__mighty__/@vite/client"></script>',
-      );
+      expect(response.content).toContain('from "/__mighty__/@vite/client"');
+      expect(response.content).toContain("a render request cannot pass it props");
     } finally {
       await prerenderedFixture.clean();
     }

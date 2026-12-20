@@ -1,15 +1,14 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { RouteData, RouteInfo } from "astro";
+import type { RouteData, RouteInfo, SSRManifest } from "astro";
 
 export function indexPages(
-  routes: readonly RouteInfo[],
-  root: URL,
-  srcDir: URL,
+  manifest: Pick<SSRManifest, "routes" | "rootDir" | "srcDir">,
 ): ReadonlyMap<string, RouteInfo> {
+  const { routes, rootDir, srcDir } = manifest;
   const pagesDir = path
-    .relative(fileURLToPath(root), fileURLToPath(new URL("pages/", srcDir)))
+    .relative(fileURLToPath(rootDir.href), fileURLToPath(new URL("pages/", srcDir).href))
     .split(path.sep)
     .join("/");
 

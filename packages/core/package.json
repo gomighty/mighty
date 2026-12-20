@@ -19,21 +19,30 @@
     "type": "git",
     "url": "git+https://github.com/gomighty/mighty.git"
   },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "imports": {
     "#/*": "./src/*.ts"
   },
   "exports": {
     ".": "./src/index.ts",
-    "./build": "./src/build/index.ts",
+    "./cloudflare": "./src/cloudflare/renderer.ts",
+    "./cloudflare/client": "./src/cloudflare/client.ts",
+    "./cloudflare/integration": "./src/cloudflare/integration/index.ts",
     "./context": "./src/context/index.ts",
+    "./node/adapter": "./src/node/adapter.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
       ".": "./dist/index.mjs",
-      "./build": "./dist/build/index.mjs",
+      "./cloudflare": "./dist/cloudflare.mjs",
+      "./cloudflare/client": "./dist/cloudflare/client.mjs",
+      "./cloudflare/integration": "./dist/cloudflare/integration/index.mjs",
       "./context": "./dist/context/index.mjs",
+      "./node/adapter": "./dist/node/adapter.mjs",
       "./package.json": "./package.json"
     }
   },
@@ -41,17 +50,19 @@
     "build": "vp pack"
   },
   "dependencies": {
-    "@shikijs/transformers": "^4.6.0",
     "fetch-to-node": "^2.1.0",
+    "html-escaper": "^3.0.3",
     "parse5": "^7.3.0"
   },
   "devDependencies": {
     "@astrojs/alpinejs": "^1.0.0",
     "@astrojs/partytown": "^2.1.9",
     "@astrojs/react": "^7.1.9",
+    "@cloudflare/workers-types": "5.20261208.1",
     "@gomighty/tsconfig": "workspace:*",
     "@types/alpinejs": "^3.13.11",
     "@types/hast": "^3.0.5",
+    "@types/html-escaper": "^3.0.4",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
     "alpinejs": "^3.15.8",
@@ -60,7 +71,6 @@
     "react-dom": "^19.2.4",
     "rehype-parse": "^9.0.0",
     "rehype-stringify": "^10.0.1",
-    "shiki": "^4.6.0",
     "unified": "^11.0.0",
     "unist-util-visit": "^5.0.0",
     "vite": "catalog:"

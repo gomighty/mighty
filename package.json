@@ -2,6 +2,7 @@
   "type": "module",
   "scripts": {
     "build": "vp run --filter @gomighty/core --filter @gomighty/hono build",
+    "test:e2e": "vp run build && vp run --filter @gomighty/hono test:e2e",
     "build:docs": "pnpm -C packages/docs run build"
   },
   "devDependencies": {

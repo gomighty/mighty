@@ -334,6 +334,15 @@ describe("start basic fixture", () => {
     },
   );
 
+  it("loads a custom server directory and nested entrypoint", async () => {
+    const build = { server: "./custom/server", serverEntry: "nested/main.mjs" };
+    await fixture.build({ config: { output: "server", build } });
+    const { render } = await fixture.startProdServer({ config: { build } });
+
+    const response = await render({ component: "index" });
+    expect(response).toMatchObject({ status: 200 });
+  });
+
   it("cannot start a prod server without building", async () => {
     await expect(fixture.startProdServer()).rejects.toThrow("Did you build your project?");
   });

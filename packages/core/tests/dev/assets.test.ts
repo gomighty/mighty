@@ -115,6 +115,7 @@ it("serves imported images on the page origin with a separate asset origin", asy
     expect(head).toContain('data-vite-dev-id="');
     expect(head).toContain(cssUrl);
     expect(head).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
+    expect(head).toContain('src="http://localhost:4321/__mighty__/src/pages/imgTag.astro?');
   } finally {
     await fixture.clean();
   }
