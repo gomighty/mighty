@@ -63,7 +63,7 @@ export default defineConfig({
     overrides: [
       {
         files: [
-          "packages/core/src/{render-request,development,context}/**/*.ts",
+          "packages/core/src/{asset-request,render-request,development,context}/**/*.ts",
           "packages/core/src/{types,errors}.ts",
         ],
         rules: {
@@ -99,7 +99,11 @@ export default defineConfig({
         },
       },
       {
-        files: ["packages/core/src/cloudflare/client.ts"],
+        files: [
+          "packages/core/src/cloudflare/client.ts",
+          "packages/core/src/asset-request/paths.ts",
+          "packages/core/src/cloudflare/transport.ts",
+        ],
         rules: {
           "no-restricted-imports": [
             "error",
@@ -108,6 +112,10 @@ export default defineConfig({
                 ...nodeRuntime,
                 ...tooling,
                 "**/render-request/**",
+                "**/asset-request/handler",
+                "**/asset-request/image",
+                "./handler",
+                "./image",
                 ...workerModules,
                 "./renderer",
                 "./dev",

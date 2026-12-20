@@ -4,12 +4,12 @@ import type { MightyMiddlewareHandler } from "./types";
 
 type Renderer = {
   render: (request: MightyRenderRequest) => Promise<MightyRenderResult>;
-  handleAssetRequest?: (request: Request) => Promise<Response | undefined>;
+  handleAssetRequest: (request: Request) => Promise<Response | undefined>;
 };
 
 export function createMiddleware(renderer: Renderer): MightyMiddlewareHandler {
   return async (c, next) => {
-    const asset = await renderer.handleAssetRequest?.(c.req.raw);
+    const asset = await renderer.handleAssetRequest(c.req.raw);
     if (asset) return new Response(asset.body, asset);
 
     let context: JsonRecord = {};

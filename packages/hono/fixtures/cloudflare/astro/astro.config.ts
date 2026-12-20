@@ -5,6 +5,7 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   output: "server",
   base: "/app/",
+  image: { endpoint: { route: "/custom", entrypoint: undefined }, domains: ["127.0.0.1"] },
   adapter: cloudflare({ remoteBindings: false }),
   integrations: [mighty()],
   session: false,

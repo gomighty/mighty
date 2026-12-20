@@ -1,16 +1,16 @@
 import { env } from "cloudflare:workers";
 
-import { ASSET_MOUNT, isDevAsset } from "#/development/paths";
+import { assetKind } from "#/asset-request/paths";
 import { MightyConnectionError } from "#/errors";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
-import type { Reply } from "./transport";
+import { unwrap, type AssetReply, type Reply } from "./transport";
 
 export { MightyConnectionError };
 
 type Binding = {
   render(request: MightyRenderRequest): Promise<Reply>;
-  fetch(request: Request): Promise<Response>;
+  handleAssetRequest(request: Request): Promise<AssetReply>;
 };
 
 function binding() {
@@ -29,25 +29,19 @@ async function sendRenderRequest(request: MightyRenderRequest): Promise<Reply> {
 }
 
 export async function render(request: MightyRenderRequest): Promise<MightyRenderResult> {
-  const reply = await sendRenderRequest(request);
-  if ("error" in reply) throw Object.assign(new Error(reply.error.message), reply.error);
-  return reply.result;
+  return unwrap(await sendRenderRequest(request));
 }
 
 export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
-  if (request.method !== "GET" && request.method !== "HEAD") return undefined;
-  const url = new URL(request.url);
-  const { pathname } = url;
-  if (!isDevAsset(pathname) && !/\.[^/]+$/.test(pathname)) return undefined;
+  if (!assetKind(request)) return undefined;
+  let reply: AssetReply;
   try {
-    if (isDevAsset(pathname) && !pathname.startsWith(ASSET_MOUNT)) {
-      url.pathname = ASSET_MOUNT + pathname;
-      request = new Request(url, request);
-    }
-    const response = await binding().fetch(request);
-    if (response.status === 404 || response.status === 503) return undefined;
-    return response;
+    reply = await binding().handleAssetRequest(request);
   } catch {
     return undefined;
   }
+  const asset = unwrap(reply);
+  // Workers RPC cannot serialize the WebSocket in Vite's HMR upgrade response.
+  if (asset && "viteUrl" in asset) return fetch(new Request(asset.viteUrl, request));
+  return asset;
 }

@@ -58,7 +58,7 @@ export function getFixture(fixtureName: string): {
   };
 }
 
-export async function startCloudflareFixture(): Promise<{
+export async function startCloudflareFixture(options: AstroInlineConfig = {}): Promise<{
   request: TestHarness["fetch"];
   setRendererAvailable: (available: boolean) => Promise<void>;
   stop: () => Promise<void>;
@@ -66,7 +66,7 @@ export async function startCloudflareFixture(): Promise<{
   const { createTestHarness } = await import("wrangler");
   const { fixtureRoot: root } = getFixture("cloudflare");
   const astro = path.join(root, "astro");
-  await build({ root: astro, logLevel: "warn" });
+  await build({ root: astro, logLevel: "warn", ...options });
   const { config, bundleDir, assetsDir } = (await readBuildOutput(astro)).workers.default;
   if (!bundleDir || !assetsDir || !config.manifest) throw new Error("Missing Worker output");
 
@@ -76,6 +76,7 @@ export async function startCloudflareFixture(): Promise<{
       name: config.name,
       compatibility_date: config.compatibilityDate,
       main: path.join(bundleDir, config.manifest.mainModule),
+      images: { binding: "IMAGES" },
       assets: {
         directory: assetsDir,
         binding: "ASSETS",

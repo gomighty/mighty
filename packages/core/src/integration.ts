@@ -1,9 +1,21 @@
+import type { HookParameters } from "astro";
 import type { Plugin } from "vite";
 
-import { isDevAsset } from "#/development/paths";
+import { imageRoute, isDevAsset } from "#/asset-request/paths";
 
-export function unusedPublicDir(root: URL): URL {
-  return new URL(".astro/.unused-public-dir-for-mighty/", root);
+export function configureAssets(
+  { config, updateConfig }: HookParameters<"astro:config:setup">,
+  defaultEntrypoint?: string,
+): void {
+  updateConfig({
+    publicDir: new URL(".astro/.unused-public-dir-for-mighty/", config.root),
+    image: {
+      endpoint: {
+        route: imageRoute(config.trailingSlash),
+        entrypoint: config.image.endpoint.entrypoint ?? defaultEntrypoint,
+      },
+    },
+  });
 }
 
 export const assetMiddleware: Plugin = {

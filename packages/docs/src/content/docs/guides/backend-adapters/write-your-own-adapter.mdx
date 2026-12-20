@@ -93,19 +93,20 @@ const server = await createMighty({
 });
 ```
 
-### Development assets
+### Asset requests
 
-Before routing a Fetch request, let Mighty handle development assets and Vite's `/__open-in-editor` endpoint.
+Before routing a request in either mode, let Mighty handle it. Return any response, including errors, and continue to your backend router when the result is `undefined`.
 
 ```ts
-if (server.mode === "development") {
-  const response = await server.handleAssetRequest(request);
-  if (response) return response;
-}
+const response = await server.handleAssetRequest(request);
+if (response) return response;
 ```
 
-- Return Mighty’s response for GET requests under `/__mighty__` and `/@fs/`, including 404s for missing assets.
-- Continue to the backend router when the result is `undefined`.
+Mighty serves Astro’s on-demand images in both modes. In production, serve built files from your backend or static host.
+
+### Development assets
+
+In development, also forward GET requests under `/__mighty__` and `/@fs/` and at `/__open-in-editor`. Keep `/@fs/` on the page’s origin even when using a separate asset origin.
 
 To use another origin for development assets instead of root-relative URLs, set `assetOrigin` to a same-site origin and configure Vite’s CORS settings as needed.
 

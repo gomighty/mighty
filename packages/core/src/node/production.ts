@@ -1,8 +1,10 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { AstroInlineConfig, SSRManifest } from "astro";
+import type { AstroInlineConfig } from "astro";
 
+import { handleAssetRequest } from "#/asset-request/handler";
+import type { ImageRuntime } from "#/asset-request/image";
 import { createProductionRuntime } from "#/render-request/production";
 import { render } from "#/render-request/renderer";
 import type { MightyRenderRequest } from "#/types";
@@ -17,18 +19,17 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     config.build?.server ?? "server",
     config.build?.serverEntry ?? "entry.mjs",
   );
-  const { manifest }: { manifest: SSRManifest } = await import(pathToFileURL(entry).href).catch(
-    (cause: unknown) => {
-      throw new Error(
-        `Failed to load the Astro server entry at ${entry}. Did you build your project?`,
-        { cause },
-      );
-    },
-  );
-  const runtime = createProductionRuntime(manifest);
+  const image: ImageRuntime = await import(pathToFileURL(entry).href).catch((cause: unknown) => {
+    throw new Error(
+      `Failed to load the Astro server entry at ${entry}. Did you build your project?`,
+      { cause },
+    );
+  });
+  const runtime = createProductionRuntime(image.manifest);
   return {
     mode: "production" as const,
     stop: async () => {},
+    handleAssetRequest: (request: Request) => handleAssetRequest(request, { image }),
     render: (request: MightyRenderRequest) => render(request, runtime),
   };
 }

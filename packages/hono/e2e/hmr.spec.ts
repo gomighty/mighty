@@ -41,3 +41,20 @@ test("forwards editor requests to Vite through Hono", async ({ request }) => {
   expect(response.status()).toBe(500);
   expect(await response.text()).toContain('required query param "file"');
 });
+
+test("serves optimized images from the application base through Hono", async ({
+  page,
+  request,
+}) => {
+  await page.goto(`${process.env.HONO_ORIGIN}/show/optimized`);
+  const image = page.getByRole("img", { name: "Preview" });
+  await expect(image).toHaveAttribute("src", /^\/app\/_image\?/);
+  await expect(image).toHaveJSProperty("naturalWidth", 48);
+  const src = await image.getAttribute("src");
+  const response = await request.get(`${process.env.HONO_ORIGIN}${src}`);
+  expect(response.headers()["content-type"]).toBe("image/webp");
+  expect((await response.body()).toString("ascii", 8, 12)).toBe("WEBP");
+  expect((await request.get(`${process.env.HONO_ORIGIN}/__mighty__/missing.js`)).status()).toBe(
+    404,
+  );
+});

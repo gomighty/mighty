@@ -4,13 +4,14 @@ import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 import type { ViteDevServer } from "vite";
 
-import { ASSET_MOUNT } from "#/development/paths";
+import { handleAssetRequest } from "#/asset-request/handler";
+import { ASSET_MOUNT } from "#/asset-request/paths";
 import { assetMiddleware } from "#/integration";
 import type { MightyRenderRequest } from "#/types";
 
 import type { DevelopmentInstance } from "../types";
-import { handleAssetRequest } from "./assets";
-import { render } from "./runtime";
+import { serveViteAsset } from "./assets";
+import { loadImageRuntime, render } from "./runtime";
 
 export function createDevelopmentInstance(
   config?: AstroInlineConfig,
@@ -54,6 +55,10 @@ export async function createDevelopmentInstance(
     mode: "development" as const,
     stop: () => astro.stop(),
     render: (request: MightyRenderRequest) => render(vite, request, assetBase),
-    handleAssetRequest: (request: Request) => handleAssetRequest(vite.middlewares, request),
+    handleAssetRequest: (request: Request) =>
+      handleAssetRequest(request, {
+        image: () => loadImageRuntime(vite),
+        development: (asset) => serveViteAsset(vite.middlewares, asset),
+      }),
   };
 }

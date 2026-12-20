@@ -1,13 +1,14 @@
 import { createApp } from "astro/app/entrypoint";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
+import { handleAssetRequest } from "#/asset-request/handler";
+import { ASSET_MOUNT } from "#/asset-request/paths";
 import { renderErrorOverlay } from "#/development/overlay";
-import { ASSET_MOUNT, isDevAsset } from "#/development/paths";
 import { createProductionRuntime } from "#/render-request/production";
 import { render } from "#/render-request/renderer";
 import type { MightyRenderRequest } from "#/types";
 
-import type { Reply } from "./transport";
+import { failure, type AssetReply, type Reply } from "./transport";
 
 const { manifest } = createApp();
 const dev = import.meta.env.DEV ? await import("./dev") : undefined;
@@ -19,8 +20,15 @@ if (runtime.getPrerenderedPath) {
   }
 }
 
-function isBuiltAsset(path: string) {
-  return manifest.assets.has(path) || prerendered.has(path);
+const assetDirectory = `${manifest.base.replace(/\/$/, "")}/${manifest.assetsDir}/`;
+
+async function serveFile(request: Request, assets: Fetcher) {
+  const { pathname } = new URL(request.url);
+  if (manifest.assets.has(pathname) || prerendered.has(pathname)) return assets.fetch(request);
+  // Astro generates prerendered image variants after it writes the asset manifest.
+  if (!pathname.startsWith(assetDirectory)) return undefined;
+  const response = await assets.fetch(request);
+  return response.status === 404 ? undefined : response;
 }
 
 export default class Renderer extends WorkerEntrypoint<{ ASSETS: Fetcher }> {
@@ -32,16 +40,20 @@ export default class Renderer extends WorkerEntrypoint<{ ASSETS: Fetcher }> {
       if (dev && !request.partial && (await dev.getServerInfo()).overlay) {
         return { result: { status: 500, content: renderErrorOverlay(err, ASSET_MOUNT) } };
       }
-      return { error: { name: err.name, message: err.message, stack: err.stack } };
+      return failure(err);
     }
   }
 
-  async fetch(request: Request): Promise<Response> {
-    const url = new URL(request.url);
-    if (dev && isDevAsset(url.pathname)) return dev.fetchAsset(request, url);
-    if (!import.meta.env.DEV && isBuiltAsset(url.pathname)) {
-      return this.env.ASSETS.fetch(request);
+  async handleAssetRequest(request: Request): Promise<AssetReply> {
+    try {
+      const result = await handleAssetRequest(request, {
+        image: { manifest, base: import.meta.env.BASE_URL, locals: { cfContext: this.ctx } },
+        development: dev?.viteAsset,
+        file: dev ? undefined : (asset) => serveFile(asset, this.env.ASSETS),
+      });
+      return { result };
+    } catch (error) {
+      return failure(error);
     }
-    return new Response(null, { status: 404 });
   }
 }

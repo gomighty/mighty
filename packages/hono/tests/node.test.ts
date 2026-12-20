@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { mighty } from "@/node";
 
 import { getFixture } from "./fixture";
+import { checkRemote, checkVariants } from "./images";
 
 let fixture: ReturnType<typeof getFixture>;
 
@@ -87,4 +88,33 @@ it("surfaces startup failures through Hono even if the first request arrives lat
   const response = await app.request("/");
   expect(response.status).toBe(500);
   expect(await response.text()).toContain("Did you build your project?");
+});
+
+it.each(["development", "production"] as const)("optimizes images in %s", async (mode) => {
+  vi.stubEnv("BASE_URL", undefined);
+  fixture = getFixture("images");
+  if (mode === "production") await fixture.build("server");
+  const app = (await fixture.createApp(mode))
+    .get("/", (c) => c.render({ component: "optimized", partial: c.req.query("partial") === "1" }))
+    .get("/remote", (c) =>
+      c.render({ component: "remote", props: { src: c.req.query("src") ?? "" } }),
+    )
+    .all("*", (c) => c.text("backend"));
+  const endpoint = "/site/_image/";
+  await checkVariants((url, init) => app.request(url, init), "/", endpoint);
+  expect((await app.request(endpoint)).status).toBe(400);
+  const backendPaths = [
+    "/_image/",
+    "/site/_image",
+    "/site/custom/",
+    "/site/remote/",
+    "/site/_astro/image.png",
+  ];
+  await Promise.all(
+    backendPaths.map(async (path) => {
+      expect(await (await app.request(path)).text()).toBe("backend");
+    }),
+  );
+  expect(await (await app.request(endpoint, { method: "POST" })).text()).toBe("backend");
+  await checkRemote((url) => app.request(url), "/remote");
 });
