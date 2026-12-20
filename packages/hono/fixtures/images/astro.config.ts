@@ -8,5 +8,5 @@ export default defineConfig({
   devToolbar: { enabled: false },
   base: "/site/",
   trailingSlash: "always",
-  image: { endpoint: { route: "/custom", entrypoint: undefined }, domains: ["127.0.0.1"] },
+  image: { endpoint: { route: "/custom", entrypoint: undefined } },
 });

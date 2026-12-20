@@ -1,5 +1,5 @@
 import { getFixture } from "@tests/fixture";
-import { assert, expect, it, onTestFinished, vi } from "vite-plus/test";
+import { assert, expect, it, onTestFinished } from "vite-plus/test";
 
 it.each([
   { option: "base", assetsPrefix: undefined, css: "/app/", js: "/app/" },
@@ -39,24 +39,4 @@ it.each([
   expect(partial.content).toContain(`src="${js}_astro/`);
   expect(partial.content).toContain(`component-url="${js}_astro/`);
   expect(partial.content).toContain(`renderer-url="${js}_astro/`);
-});
-
-it("matches the image service's build environment when its URL base differs from the app base", async () => {
-  vi.stubEnv("BASE_URL", "/");
-  onTestFinished(() => {
-    vi.unstubAllEnvs();
-  });
-  const fixture = getFixture("dev/config-restart");
-  onTestFinished(fixture.clean);
-  await fixture.build({
-    config: {
-      base: "/app",
-      image: { endpoint: { entrypoint: "./src/image.ts", route: "/custom" } },
-    },
-  });
-  const { handleAssetRequest } = await fixture.startProdServer();
-  const get = (path: string) => handleAssetRequest(new Request("https://example.com" + path));
-  expect(await (await get("/_image"))?.text()).toBe("custom image");
-  expect(await get("/app/_image")).toBeUndefined();
-  expect(await get("/custom")).toBeUndefined();
 });

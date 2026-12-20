@@ -4,7 +4,6 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   adapter: node(),
   output: "server",
-  image: { endpoint: { route: "/unused", entrypoint: "./src/image.ts" } },
   devToolbar: {
     enabled: false,
   },

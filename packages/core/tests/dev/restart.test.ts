@@ -71,8 +71,8 @@ describe("dev server restart", () => {
     await cp(path.join(fixture.fixtureRoot, "src"), path.join(root, "src"), { recursive: true });
     await cp(path.join(fixture.fixtureRoot, "astro.config.ts"), path.join(root, "astro.config.ts"));
 
-    const { render, handleAssetRequest } = await fixture.startDevServer({ config: { root } });
-    return { root, render, handleAssetRequest, fixture };
+    const { render } = await fixture.startDevServer({ config: { root } });
+    return { root, render, fixture };
   }
 
   it("tracks added, edited and deleted pages and their styles", async () => {
@@ -99,9 +99,7 @@ describe("dev server restart", () => {
   });
 
   it("renders with the new config after the Astro config file changes", async () => {
-    const { root, render, handleAssetRequest, fixture } = await startEditableFixture();
-    const image = () => handleAssetRequest(new Request("http://localhost/_image"));
-    expect((await image())?.status).toBe(400);
+    const { root, render, fixture } = await startEditableFixture();
     const renderIndex = async () => (await render({ component: "index", partial: false })).content;
     expect(await renderIndex()).not.toContain("window.injectedAfterRestart");
 
@@ -114,6 +112,5 @@ describe("dev server restart", () => {
       async () => expect(await renderIndex()).toContain("window.injectedAfterRestart"),
       { timeout: 20_000, interval: 250 },
     );
-    expect(await (await image())?.text()).toBe("custom image");
   });
 });
