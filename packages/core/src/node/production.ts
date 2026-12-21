@@ -3,12 +3,12 @@ import { pathToFileURL } from "node:url";
 
 import type { AstroInlineConfig, SSRManifest } from "astro";
 
-import { handleAssetRequest } from "#/asset-request/handler";
 import { createImageHandler } from "#/asset-request/image";
 import { createProductionRuntime } from "#/render-request/production";
 import { render } from "#/render-request/renderer";
 import type { MightyRenderRequest } from "#/types";
 
+import { createAssetHandler } from "./assets";
 import type { ProductionInstance } from "./types";
 
 export function createProductionInstance(config?: AstroInlineConfig): Promise<ProductionInstance>;
@@ -32,7 +32,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
   return {
     mode: "production" as const,
     stop: async () => {},
-    handleAssetRequest: (request: Request) => handleAssetRequest(request, { image }),
+    handleAssetRequest: createAssetHandler({ image }),
     render: (request: MightyRenderRequest) => render(request, runtime),
   };
 }

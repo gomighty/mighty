@@ -4,11 +4,11 @@ import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 import type { ViteDevServer } from "vite";
 
-import { handleAssetRequest } from "#/asset-request/handler";
 import { createImageHandler } from "#/asset-request/image";
 import { ASSET_MOUNT } from "#/asset-request/paths";
 import type { MightyRenderRequest } from "#/types";
 
+import { createAssetHandler } from "../assets";
 import type { DevelopmentInstance } from "../types";
 import { serveViteAsset } from "./assets";
 import { loadSsr, render } from "./runtime";
@@ -54,13 +54,12 @@ export async function createDevelopmentInstance(
     mode: "development" as const,
     stop: () => astro.stop(),
     render: (request: MightyRenderRequest) => render(vite, request, assetBase),
-    handleAssetRequest: (request: Request) =>
-      handleAssetRequest(request, {
-        image: async (asset) => {
-          const image = await createImageHandler((await loadSsr(vite)).manifest);
-          return image(asset);
-        },
-        development: (asset) => serveViteAsset(vite.middlewares, asset),
-      }),
+    handleAssetRequest: createAssetHandler({
+      image: async (asset) => {
+        const image = await createImageHandler((await loadSsr(vite)).manifest);
+        return image(asset);
+      },
+      development: (asset) => serveViteAsset(vite.middlewares, asset),
+    }),
   };
 }

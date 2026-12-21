@@ -33,8 +33,11 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     const app = (await fixture.createApp(mode)).get("/", (c) =>
       c.render({ component: "image", partial: true }),
     );
+    app.post("/_image", (c) => c.text("backend"));
     const src = imageEndpointUrl(await (await app.request("/")).text());
     expect((await app.request(src)).status).toBe(200);
+    expect((await app.request(src, { method: "HEAD" })).status).toBe(200);
+    expect(await (await app.request(src, { method: "POST" })).text()).toBe("backend");
   });
 
   it("returns fragments with independent shared context for concurrent partial requests", async () => {

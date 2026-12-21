@@ -9,7 +9,7 @@ export { MightyConnectionError };
 
 type Binding = {
   render(request: MightyRenderRequest): Promise<RenderResult>;
-  handleAssetRequest(request: Request): Promise<AssetResult>;
+  resolveAssetRequest(request: Request): Promise<AssetResult>;
 };
 
 function binding() {
@@ -35,7 +35,7 @@ export async function handleAssetRequest(request: Request): Promise<Response | u
 
   let asset: AssetResult;
   try {
-    asset = await binding().handleAssetRequest(request);
+    asset = await binding().resolveAssetRequest(request);
   } catch {
     return undefined;
   }

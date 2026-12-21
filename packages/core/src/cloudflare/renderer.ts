@@ -1,7 +1,7 @@
 import { createApp } from "astro/app/entrypoint";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
-import { handleAssetRequest } from "#/asset-request/handler";
+import { dispatchAssetRequest } from "#/asset-request/handler";
 import { createImageHandler } from "#/asset-request/image";
 import { ASSET_MOUNT } from "#/asset-request/paths";
 import { renderErrorOverlay } from "#/development/overlay";
@@ -33,8 +33,8 @@ export default class Renderer extends WorkerEntrypoint {
     }
   }
 
-  handleAssetRequest(request: Request): Promise<AssetResult> {
-    return handleAssetRequest(request, {
+  resolveAssetRequest(request: Request): Promise<AssetResult> {
+    return dispatchAssetRequest(request, {
       image: (asset) => handleImageRequest(asset, { cfContext: this.ctx }),
       development: dev?.viteAsset,
     }).catch(toError);
