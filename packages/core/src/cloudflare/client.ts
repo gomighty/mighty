@@ -31,13 +31,11 @@ export async function render(request: MightyRenderRequest): Promise<MightyRender
 }
 
 export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
-  // Workers RPC transfers the body stream, which the backend still needs after a miss.
-  const assetRequest = request.body
-    ? new Request(request.url, { method: request.method })
-    : request;
+  if (request.method !== "GET" && request.method !== "HEAD") return undefined;
+
   let asset: AssetResult;
   try {
-    asset = await binding().handleAssetRequest(assetRequest);
+    asset = await binding().handleAssetRequest(request);
   } catch {
     return undefined;
   }
