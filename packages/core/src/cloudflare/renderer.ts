@@ -14,7 +14,7 @@ import { failure, type AssetReply, type Reply } from "./transport";
 const { manifest } = createApp();
 const dev = import.meta.env.DEV ? await import("./dev") : undefined;
 const runtime = dev ? dev.createDevelopmentRuntime(manifest) : createProductionRuntime(manifest);
-const handleImageRequest = createImageHandler(manifest);
+const handleImageRequest = await createImageHandler(manifest);
 
 export default class Renderer extends WorkerEntrypoint {
   async render(request: MightyRenderRequest): Promise<Reply> {

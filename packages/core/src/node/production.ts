@@ -28,7 +28,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     },
   );
   const runtime = createProductionRuntime(manifest);
-  const image = createImageHandler(manifest);
+  const image = await createImageHandler(manifest);
   return {
     mode: "production" as const,
     stop: async () => {},

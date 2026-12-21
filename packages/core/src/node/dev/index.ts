@@ -57,7 +57,7 @@ export async function createDevelopmentInstance(
     handleAssetRequest: (request: Request) =>
       handleAssetRequest(request, {
         image: async (asset) => {
-          const image = createImageHandler((await loadSsr(vite)).manifest);
+          const image = await createImageHandler((await loadSsr(vite)).manifest);
           return image(asset);
         },
         development: (asset) => serveViteAsset(vite.middlewares, asset),
