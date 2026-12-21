@@ -80,7 +80,7 @@ export async function startCloudflareFixture(): Promise<{
   const { config, bundleDir, assetsDir } = (await readBuildOutput(astro)).workers.default;
   if (!bundleDir || !assetsDir || !config.manifest) throw new Error("Missing Worker output");
 
-  const backend = { configPath: "wrangler.jsonc" };
+  const backend = { configPath: "wrangler.jsonc", env: "production" };
   const renderer = {
     config: {
       name: config.name,

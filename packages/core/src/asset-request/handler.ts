@@ -1,10 +1,8 @@
 import { IMAGE_ROUTE, isDevAsset } from "./paths";
 
-type AssetHandler = (request: Request) => Promise<Response | undefined>;
 type AssetHandlers<DevAsset> = {
-  image: AssetHandler;
+  image: (request: Request) => Promise<Response | undefined>;
   development?: (request: Request) => Promise<DevAsset>;
-  file?: AssetHandler;
 };
 
 export async function handleAssetRequest<DevAsset = never>(
@@ -14,7 +12,6 @@ export async function handleAssetRequest<DevAsset = never>(
   if (request.method !== "GET" && request.method !== "HEAD") return undefined;
   const { pathname } = new URL(request.url);
   if (pathname.endsWith(IMAGE_ROUTE)) return handlers.image(request);
-  if (isDevAsset(pathname)) return handlers.development?.(request);
-  if (/\.[^/]+$/.test(pathname)) return handlers.file?.(request);
+  if (handlers.development && isDevAsset(pathname)) return handlers.development(request);
   return undefined;
 }

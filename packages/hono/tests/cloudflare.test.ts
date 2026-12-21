@@ -26,7 +26,6 @@ it("renders a document and serves the emitted CSS and scripts", async () => {
     assets.map(async (asset) => {
       const file = await app.request(asset);
       expect(file.status).toBe(200);
-      expect(file.headers.get("x-content-type-options")).toBe("nosniff");
       expect(await file.text()).toMatch(asset.endsWith(".css") ? /tomato/ : /dataset.loaded/);
     }),
   );
@@ -71,6 +70,7 @@ it("recovers when the renderer binding becomes available again", async () => {
   await app.setRendererAvailable(false);
   try {
     expect((await app.request("/show/hello")).status).toBe(503);
+    expect((await app.request("/app/caf%C3%A9.html")).status).toBe(200);
     expect((await app.request("/health")).status).toBe(200);
     expect((await app.request("/app/_image")).status).toBe(404);
     expect(await (await app.request("/src/backend.js")).text()).toBe("backend");
@@ -83,7 +83,9 @@ it("recovers when the renderer binding becomes available again", async () => {
 
 it("serves the optimized image URL through Hono", async () => {
   const src = imageEndpointUrl(await (await app.request("/show/image")).text());
-  expect((await app.request(src)).status).toBe(200);
+  const response = await app.request(src);
+  expect(response.status).toBe(200);
+  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   const head = await app.request(src, { method: "HEAD" });
   expect(head.status).toBe(200);
   expect(head.body).toBeNull();

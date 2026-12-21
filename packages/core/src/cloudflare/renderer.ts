@@ -14,25 +14,8 @@ import { failure, type AssetReply, type Reply } from "./transport";
 const { manifest } = createApp();
 const dev = import.meta.env.DEV ? await import("./dev") : undefined;
 const runtime = dev ? dev.createDevelopmentRuntime(manifest) : createProductionRuntime(manifest);
-const prerendered = new Set<string>();
-if (runtime.getPrerenderedPath) {
-  for (const { routeData } of runtime.pages.values()) {
-    if (routeData.prerender) prerendered.add(runtime.getPrerenderedPath(routeData));
-  }
-}
 
-const assetDirectory = `${manifest.base.replace(/\/$/, "")}/${manifest.assetsDir}/`;
-
-async function serveFile(request: Request, assets: Fetcher) {
-  const { pathname } = new URL(request.url);
-  if (manifest.assets.has(pathname) || prerendered.has(pathname)) return assets.fetch(request);
-  // Astro generates prerendered image variants after it writes the asset manifest.
-  if (!pathname.startsWith(assetDirectory)) return undefined;
-  const response = await assets.fetch(request);
-  return response.status === 404 ? undefined : response;
-}
-
-export default class Renderer extends WorkerEntrypoint<{ ASSETS: Fetcher }> {
+export default class Renderer extends WorkerEntrypoint {
   async render(request: MightyRenderRequest): Promise<Reply> {
     try {
       return { result: await render(request, runtime) };
@@ -50,7 +33,6 @@ export default class Renderer extends WorkerEntrypoint<{ ASSETS: Fetcher }> {
       const result = await handleAssetRequest(request, {
         image: (asset) => handleImageRequest(asset, manifest, { cfContext: this.ctx }),
         development: dev?.viteAsset,
-        file: dev ? undefined : (asset) => serveFile(asset, this.env.ASSETS),
       });
       return { result };
     } catch (error) {
