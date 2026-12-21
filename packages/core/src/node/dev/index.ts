@@ -5,7 +5,7 @@ import { mergeConfig } from "astro/config";
 import type { ViteDevServer } from "vite";
 
 import { handleAssetRequest } from "#/asset-request/handler";
-import { handleImageRequest } from "#/asset-request/image";
+import { createImageHandler } from "#/asset-request/image";
 import { ASSET_MOUNT } from "#/asset-request/paths";
 import type { MightyRenderRequest } from "#/types";
 
@@ -56,7 +56,10 @@ export async function createDevelopmentInstance(
     render: (request: MightyRenderRequest) => render(vite, request, assetBase),
     handleAssetRequest: (request: Request) =>
       handleAssetRequest(request, {
-        image: async (asset) => handleImageRequest(asset, (await loadSsr(vite)).manifest),
+        image: async (asset) => {
+          const image = createImageHandler((await loadSsr(vite)).manifest);
+          return image(asset);
+        },
         development: (asset) => serveViteAsset(vite.middlewares, asset),
       }),
   };

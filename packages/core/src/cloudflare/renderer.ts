@@ -2,7 +2,7 @@ import { createApp } from "astro/app/entrypoint";
 import { WorkerEntrypoint } from "cloudflare:workers";
 
 import { handleAssetRequest } from "#/asset-request/handler";
-import { handleImageRequest } from "#/asset-request/image";
+import { createImageHandler } from "#/asset-request/image";
 import { ASSET_MOUNT } from "#/asset-request/paths";
 import { renderErrorOverlay } from "#/development/overlay";
 import { createProductionRuntime } from "#/render-request/production";
@@ -14,6 +14,7 @@ import { failure, type AssetReply, type Reply } from "./transport";
 const { manifest } = createApp();
 const dev = import.meta.env.DEV ? await import("./dev") : undefined;
 const runtime = dev ? dev.createDevelopmentRuntime(manifest) : createProductionRuntime(manifest);
+const handleImageRequest = createImageHandler(manifest);
 
 export default class Renderer extends WorkerEntrypoint {
   async render(request: MightyRenderRequest): Promise<Reply> {
@@ -31,7 +32,7 @@ export default class Renderer extends WorkerEntrypoint {
   async handleAssetRequest(request: Request): Promise<AssetReply> {
     try {
       const result = await handleAssetRequest(request, {
-        image: (asset) => handleImageRequest(asset, manifest, { cfContext: this.ctx }),
+        image: (asset) => handleImageRequest(asset, { cfContext: this.ctx }),
         development: dev?.viteAsset,
       });
       return { result };

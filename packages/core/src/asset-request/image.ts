@@ -3,27 +3,29 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 
 import { IMAGE_ROUTE } from "./paths";
 
-export async function handleImageRequest(
-  request: Request,
-  manifest: SSRManifest,
-  locals?: App.Locals,
-): Promise<Response | undefined> {
-  const path = manifest.base.replace(/\/$/, "") + IMAGE_ROUTE;
-  if (new URL(request.url).pathname !== path) return undefined;
+type ImageHandler = (request: Request, locals?: App.Locals) => Promise<Response | undefined>;
 
+export function createImageHandler(manifest: SSRManifest): ImageHandler {
   const route = manifest.routes.find(
     ({ routeData }) =>
       routeData.origin === "internal" &&
       routeData.type === "endpoint" &&
       routeData.route === IMAGE_ROUTE,
   );
-  if (!route) return undefined;
-  const load = manifest.pageMap?.get(route.routeData.component);
-  if (!load) throw new Error(`Missing image endpoint module for ${route.routeData.component}`);
-  const endpoint = await (await load()).page();
-  const container = await AstroContainer.create({
-    manifest: { ...manifest, routes: [], middleware: undefined },
-  });
-  // @ts-expect-error Endpoint modules export HTTP methods instead of a page factory.
-  return container.renderToResponse(endpoint, { routeType: "endpoint", request, locals });
+  if (!route) return async () => undefined;
+
+  const path = manifest.base.replace(/\/$/, "") + IMAGE_ROUTE;
+  const { component } = route.routeData;
+  const load = manifest.pageMap?.get(component);
+
+  return async (request, locals) => {
+    if (new URL(request.url).pathname !== path) return undefined;
+    if (!load) throw new Error(`Missing image endpoint module for ${component}`);
+    const endpoint = await (await load()).page();
+    const container = await AstroContainer.create({
+      manifest: { ...manifest, routes: [], middleware: undefined },
+    });
+    // @ts-expect-error Endpoint modules export HTTP methods instead of a page factory.
+    return container.renderToResponse(endpoint, { routeType: "endpoint", request, locals });
+  };
 }

@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import type { AstroInlineConfig, SSRManifest } from "astro";
 
 import { handleAssetRequest } from "#/asset-request/handler";
-import { handleImageRequest } from "#/asset-request/image";
+import { createImageHandler } from "#/asset-request/image";
 import { createProductionRuntime } from "#/render-request/production";
 import { render } from "#/render-request/renderer";
 import type { MightyRenderRequest } from "#/types";
@@ -28,11 +28,11 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     },
   );
   const runtime = createProductionRuntime(manifest);
+  const image = createImageHandler(manifest);
   return {
     mode: "production" as const,
     stop: async () => {},
-    handleAssetRequest: (request: Request) =>
-      handleAssetRequest(request, { image: (asset) => handleImageRequest(asset, manifest) }),
+    handleAssetRequest: (request: Request) => handleAssetRequest(request, { image }),
     render: (request: MightyRenderRequest) => render(request, runtime),
   };
 }
