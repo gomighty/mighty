@@ -1,5 +1,4 @@
 import { defineConfig } from "vite-plus";
-import type { OxlintConfig } from "vite-plus/lint";
 
 const nodeRuntime = ["**/node", "**/node/**", "@gomighty/core", "#/index", "../index", ".."];
 const workerRuntime = ["**/cloudflare", "**/cloudflare/**", "cloudflare:*"];
@@ -12,11 +11,6 @@ const tooling = [
   "vite",
   "vite/**",
 ];
-
-function onlyImports(...allowed: string[]): OxlintConfig["rules"] {
-  const patterns = ["**", ...allowed.map((source) => `!${source}`)];
-  return { "no-restricted-imports": ["error", { patterns }] };
-}
 
 export default defineConfig({
   run: {
@@ -102,25 +96,39 @@ export default defineConfig({
       },
       {
         files: ["packages/core/src/cloudflare/client.ts"],
-        rules: onlyImports(
-          "cloudflare:workers",
-          "./transport",
-          "#/asset-request/handler",
-          "#/errors",
-          "#/types",
-        ),
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                "**",
+                "!cloudflare:workers",
+                "!./transport",
+                "!#/asset-request/handler",
+                "!#/errors",
+                "!#/types",
+              ],
+            },
+          ],
+        },
       },
       {
         files: ["packages/core/src/cloudflare/transport.ts"],
-        rules: onlyImports("#/types"),
+        rules: {
+          "no-restricted-imports": ["error", { patterns: ["**", "!#/types"] }],
+        },
       },
       {
         files: ["packages/core/src/asset-request/handler.ts"],
-        rules: onlyImports("./paths"),
+        rules: {
+          "no-restricted-imports": ["error", { patterns: ["**", "!./paths"] }],
+        },
       },
       {
         files: ["packages/core/src/asset-request/paths.ts", "packages/core/src/{types,errors}.ts"],
-        rules: onlyImports(),
+        rules: {
+          "no-restricted-imports": ["error", { patterns: ["**"] }],
+        },
       },
       {
         files: ["**/*.astro"],
