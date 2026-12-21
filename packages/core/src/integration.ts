@@ -1,7 +1,7 @@
 import type { HookParameters } from "astro";
 import type { Plugin } from "vite";
 
-import { imageRoute, isDevAsset } from "#/asset-request/paths";
+import { IMAGE_ROUTE, isDevAsset } from "#/asset-request/paths";
 
 export function configureAssets(
   { config, updateConfig }: HookParameters<"astro:config:setup">,
@@ -11,7 +11,7 @@ export function configureAssets(
     publicDir: new URL(".astro/.unused-public-dir-for-mighty/", config.root),
     image: {
       endpoint: {
-        route: imageRoute(config.trailingSlash),
+        route: IMAGE_ROUTE,
         entrypoint: config.image.endpoint.entrypoint ?? defaultEntrypoint,
       },
     },

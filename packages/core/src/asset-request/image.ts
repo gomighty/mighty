@@ -1,14 +1,14 @@
 import type { SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 
-import { IMAGE_ROUTE, imageRoute } from "./paths";
+import { IMAGE_ROUTE } from "./paths";
 
 export async function handleImageRequest(
   request: Request,
   manifest: SSRManifest,
   locals?: App.Locals,
 ): Promise<Response | undefined> {
-  const path = manifest.base.replace(/\/$/, "") + imageRoute(manifest.trailingSlash);
+  const path = manifest.base.replace(/\/$/, "") + IMAGE_ROUTE;
   if (new URL(request.url).pathname !== path) return undefined;
 
   const route = manifest.routes.find(

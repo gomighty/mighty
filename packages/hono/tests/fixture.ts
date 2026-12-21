@@ -24,7 +24,10 @@ type AppEnv = {
   };
 };
 
-export function getFixture(fixtureName: string): {
+export function getFixture(
+  fixtureName: string,
+  options?: AstroInlineConfig,
+): {
   fixtureRoot: string;
   build: (output: "static" | "server") => Promise<void>;
   createApp: (mode?: MightyHonoOptions["mode"]) => Promise<Hono<AppEnv>>;
@@ -33,6 +36,7 @@ export function getFixture(fixtureName: string): {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
   const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
   const config: AstroInlineConfig = {
+    ...options,
     root: fixtureRoot,
     logLevel: "warn",
     outDir: path.join(instanceDir, "dist"),
@@ -59,7 +63,7 @@ export function getFixture(fixtureName: string): {
 }
 
 export function imageEndpointUrl(html: string): string {
-  const src = html.match(/src="([^"]*\/_image\/?\?[^"]+)"/)?.[1];
+  const src = html.match(/src="([^"]*\/_image\?[^"]+)"/)?.[1];
   if (!src) throw new Error("Missing Astro image URL");
   return src.replaceAll("&amp;", "&");
 }

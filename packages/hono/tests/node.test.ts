@@ -28,8 +28,7 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
   });
 
   it("serves the optimized image URL from a partial", async () => {
-    vi.stubEnv("BASE_URL", undefined);
-    fixture = getFixture("images");
+    fixture = getFixture("basic", { output: "server", srcDir: "../cloudflare/astro/src/" });
     if (mode === "production") await fixture.build("server");
     const app = (await fixture.createApp(mode)).get("/", (c) =>
       c.render({ component: "image", partial: true }),
