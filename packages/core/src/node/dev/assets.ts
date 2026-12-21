@@ -1,15 +1,11 @@
 import { toFetchResponse, toReqRes } from "fetch-to-node";
 import type { Connect } from "vite";
 
-import { isDevAsset } from "#/development/paths";
-
-export async function handleAssetRequest(
+export async function serveViteAsset(
   middleware: Connect.Server,
   request: Request,
 ): Promise<Response | undefined> {
   if (request.method !== "GET") return undefined;
-  const { pathname } = new URL(request.url);
-  if (!isDevAsset(pathname)) return undefined;
 
   const { req, res } = toReqRes(request);
   return new Promise<Response>((resolve, reject) => {

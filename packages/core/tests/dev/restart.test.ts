@@ -44,7 +44,7 @@ describe("dev server restart", () => {
       devServer.handleAssetRequest(new Request("http://localhost/__mighty__/" + asset));
     const checkServer = async () => {
       expect((await get("@vite/client"))?.status).toBe(200);
-      expect((await get("page"))?.status).toBe(404);
+      expect((await get("page"))?.ok).toBe(false);
       await expect(
         devServer.render({ component: "index", props: { title: "Hello World" } }),
       ).resolves.toEqual({

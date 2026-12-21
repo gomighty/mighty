@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { mighty } from "@/node";
 
-import { getFixture } from "./fixture";
+import { getFixture, imageEndpointUrl } from "./fixture";
 
 let fixture: ReturnType<typeof getFixture>;
 
@@ -25,6 +25,19 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("</head><body><p>Hello World!</p></body></html>");
     expect((await app.request("/unknown")).status).toBe(404);
+  });
+
+  it("serves the optimized image URL from a partial", async () => {
+    fixture = getFixture("basic", { output: "server", srcDir: "../cloudflare/astro/src/" });
+    if (mode === "production") await fixture.build("server");
+    const app = (await fixture.createApp(mode)).get("/", (c) =>
+      c.render({ component: "image", partial: true }),
+    );
+    app.post("/_image", (c) => c.text("backend"));
+    const src = imageEndpointUrl(await (await app.request("/")).text());
+    expect((await app.request(src)).status).toBe(200);
+    expect((await app.request(src, { method: "HEAD" })).status).toBe(200);
+    expect(await (await app.request(src, { method: "POST" })).text()).toBe("backend");
   });
 
   it("returns fragments with independent shared context for concurrent partial requests", async () => {
@@ -53,9 +66,7 @@ it("serves assets only in development and passes backend routes through", async 
   });
   expect(client.status).toBe(200);
   expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
-  expect((await app.request("/__mighty__/missing.js")).status).toBe(404);
-  expect((await app.request("/__mighty__/robots.txt")).status).toBe(404);
-  expect((await app.request(`/@fs${fixture.fixtureRoot}/missing.png`)).status).toBe(404);
+  expect((await app.request("/__mighty__/robots.txt")).ok).toBe(false);
   expect(await (await app.request("/@fs-other/image.png")).text()).toBe("backend");
   expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
 });

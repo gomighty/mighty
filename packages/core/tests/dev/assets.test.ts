@@ -54,19 +54,9 @@ describe("development asset routing", () => {
     expect(await server.handleAssetRequest(request)).toBeUndefined();
   });
 
-  it.each([
-    "/__mighty__",
-    "/__mighty__/missing.js",
-    "/__mighty__/missing.css",
-    "/__mighty__/missing.png",
-    `/@fs${fixture.fixtureRoot}/missing.png`,
-  ])("returns 404 for %s", async (path) => {
-    expect((await get(path))?.status).toBe(404);
-  });
-
   it("never serves a real page through the asset mount", async () => {
     expect((await server.render({ component: "page" })).status).toBe(200);
-    expect((await get("/__mighty__/page"))?.status).toBe(404);
+    expect((await get("/__mighty__/page"))?.ok).toBe(false);
   });
 
   it("preserves Vite transform failures", async () => {

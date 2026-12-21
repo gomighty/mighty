@@ -2,8 +2,8 @@ import type { SSRManifest } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type * as ServerInfo from "virtual:mighty-dev";
 
+import { ASSET_MOUNT } from "#/asset-request/paths";
 import { collectDevHead } from "#/development/head";
-import { ASSET_MOUNT } from "#/development/paths";
 import { indexPages } from "#/render-request/pages";
 import type { Runtime } from "#/render-request/renderer";
 
@@ -15,12 +15,14 @@ function assetUrl(id: string) {
   return ASSET_MOUNT + "/" + id.replace(/^\//, "");
 }
 
-export async function fetchAsset(request: Request, url: URL): Promise<Response> {
+export async function viteAsset(request: Request): Promise<Request> {
+  const url = new URL(request.url);
   const { origin } = await getServerInfo();
   const target = new URL(origin);
-  target.pathname = url.pathname.startsWith(ASSET_MOUNT) ? url.pathname : assetUrl(url.pathname);
+  target.pathname = url.pathname;
   target.search = url.search;
-  return fetch(new Request(target, request));
+  // Workers RPC cannot serialize the WebSocket in Vite's HMR upgrade response.
+  return new Request(target, request);
 }
 
 export function createDevelopmentRuntime(manifest: SSRManifest): Runtime {

@@ -24,7 +24,10 @@ type AppEnv = {
   };
 };
 
-export function getFixture(fixtureName: string): {
+export function getFixture(
+  fixtureName: string,
+  options?: AstroInlineConfig,
+): {
   fixtureRoot: string;
   build: (output: "static" | "server") => Promise<void>;
   createApp: (mode?: MightyHonoOptions["mode"]) => Promise<Hono<AppEnv>>;
@@ -33,6 +36,7 @@ export function getFixture(fixtureName: string): {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
   const instanceDir = path.join(fixtureRoot, ".tmp", randomUUID());
   const config: AstroInlineConfig = {
+    ...options,
     root: fixtureRoot,
     logLevel: "warn",
     outDir: path.join(instanceDir, "dist"),
@@ -58,6 +62,12 @@ export function getFixture(fixtureName: string): {
   };
 }
 
+export function imageEndpointUrl(html: string): string {
+  const src = html.match(/src="([^"]*\/_image\?[^"]+)"/)?.[1];
+  if (!src) throw new Error("Missing Astro image URL");
+  return src.replaceAll("&amp;", "&");
+}
+
 export async function startCloudflareFixture(): Promise<{
   request: TestHarness["fetch"];
   setRendererAvailable: (available: boolean) => Promise<void>;
@@ -70,12 +80,13 @@ export async function startCloudflareFixture(): Promise<{
   const { config, bundleDir, assetsDir } = (await readBuildOutput(astro)).workers.default;
   if (!bundleDir || !assetsDir || !config.manifest) throw new Error("Missing Worker output");
 
-  const backend = { configPath: "wrangler.jsonc" };
+  const backend = { configPath: "wrangler.jsonc", env: "production" };
   const renderer = {
     config: {
       name: config.name,
       compatibility_date: config.compatibilityDate,
       main: path.join(bundleDir, config.manifest.mainModule),
+      images: { binding: "IMAGES" },
       assets: {
         directory: assetsDir,
         binding: "ASSETS",

@@ -29,8 +29,13 @@ type Render<FullPageResult> = <
   request: MightyRenderRequest<Props, Context> & { partial?: Partial },
 ) => Promise<Partial extends true ? MightyPartialResult | NotFound : FullPageResult>;
 
-export type DevelopmentInstance = {
+type Instance = {
   stop: () => Promise<void>;
+  /** Return handled responses, including errors, and continue backend routing on undefined. */
+  handleAssetRequest: (request: Request) => Promise<Response | undefined>;
+};
+
+export type DevelopmentInstance = Instance & {
   mode: "development";
   /**
    * Returns HTML for both on-demand and prerendered pages, or a 404 for an unknown page.
@@ -38,17 +43,9 @@ export type DevelopmentInstance = {
    * or reject when the overlay is disabled.
    */
   render: Render<Page | NotFound | Overlay>;
-  /**
-   * Handles GET requests under `/__mighty__` and `/@fs/` and at `/__open-in-editor`.
-   * Forward `/@fs/` from the page's origin even when using a separate `assetOrigin`.
-   * Return the response directly, including 404s for missing assets. Continue
-   * to the backend router when the result is `undefined`.
-   */
-  handleAssetRequest: (request: Request) => Promise<Response | undefined>;
 };
 
-export type ProductionInstance = {
-  stop: () => Promise<void>;
+export type ProductionInstance = Instance & {
   mode: "production";
   /**
    * Returns HTML for an on-demand page or a 404 for an unknown page.

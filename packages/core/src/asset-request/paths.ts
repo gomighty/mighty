@@ -1,4 +1,5 @@
 export const ASSET_MOUNT = "/__mighty__";
+export const IMAGE_ROUTE = "/_image";
 
 export function isDevAsset(pathname: string): boolean {
   return (

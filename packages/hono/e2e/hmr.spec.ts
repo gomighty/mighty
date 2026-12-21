@@ -2,16 +2,26 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-test("loads an imported image through Hono", async ({ page }) => {
+test("passes partial rendering errors to Hono", async ({ request }) => {
+  const response = await request.get(`${process.env.HONO_ORIGIN}/show/error?partial=1`);
+  expect(response.status()).toBe(500);
+  expect(await response.text()).toBe("Page failed");
+});
+
+test("loads imported and optimized images through Hono", async ({ page }) => {
+  const optimized = page.waitForResponse(/\/app\/_image\?/);
   await page.goto(`${process.env.HONO_ORIGIN}/show/image`);
   const image = page.getByRole("img", { name: "Sample" });
   await expect(image).toHaveAttribute("src", /^\/@fs\//);
   await expect(image).toHaveJSProperty("naturalWidth", 96);
+  expect((await optimized).status()).toBe(200);
 });
 
 test("updates styles through Hono without reloading the page", async ({ page }) => {
   const file = "fixtures/cloudflare/astro/src/pages/hello.astro";
   const source = await readFile(file, "utf8");
+  const socketHosts: string[] = [];
+  page.on("websocket", (socket) => socketHosts.push(new URL(socket.url()).host));
 
   await Promise.all([
     page.waitForEvent("console", (message) => message.text() === "[vite] connected."),
@@ -31,6 +41,7 @@ test("updates styles through Hono without reloading the page", async ({ page }) 
 
     await expect(paragraph).toHaveCSS("color", "rgb(0, 128, 128)");
     expect(reloaded).toBe(false);
+    expect(socketHosts).toEqual([new URL(page.url()).host]);
   } finally {
     await writeFile(file, source);
   }

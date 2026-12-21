@@ -1,11 +1,14 @@
 import type { Plugin, ViteDevServer } from "vite";
 
+import { mountDevAsset } from "#/asset-request/integration";
+
 export function developmentPlugin(): Plugin {
   let vite: ViteDevServer;
   return {
     name: "mighty:development",
     configureServer(server) {
       vite = server;
+      server.middlewares.use(mountDevAsset);
     },
     resolveId(id) {
       return id === "virtual:mighty-dev" ? "\0" + id : undefined;

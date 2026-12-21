@@ -1,5 +1,10 @@
 ---
+import { Image } from "astro:assets";
+
+import sample from "../assets/sample.png";
+
 export const prerender = true;
 ---
 
 <p>Café</p>
+<Image src={sample} width={40} format="webp" alt="Static" />

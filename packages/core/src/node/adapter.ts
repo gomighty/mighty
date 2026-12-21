@@ -1,13 +1,24 @@
 import type { AstroIntegration } from "astro";
 
+import { IMAGE_ROUTE } from "#/asset-request/paths";
 import { unusedPublicDir } from "#/integration";
 
 export default function node(): AstroIntegration {
   return {
     name: "mighty-node",
     hooks: {
-      "astro:config:setup": ({ config, updateConfig }) => {
-        updateConfig({ publicDir: unusedPublicDir(config.root) });
+      "astro:config:setup": ({ command, config, updateConfig }) => {
+        updateConfig({
+          publicDir: unusedPublicDir(config.root),
+          image: {
+            endpoint: {
+              route: IMAGE_ROUTE,
+              entrypoint:
+                config.image.endpoint.entrypoint ??
+                (command === "build" ? "astro/assets/endpoint/node" : undefined),
+            },
+          },
+        });
       },
       "astro:config:done": ({ setAdapter }) => {
         setAdapter({

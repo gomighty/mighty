@@ -1,5 +1,8 @@
 ---
+import { Image } from "astro:assets";
+
 import image from "../assets/sample.png";
 ---
 
 <img src={image.src} alt="Sample" />
+<Image src={image} width={48} alt="Optimized" />

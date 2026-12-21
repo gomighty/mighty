@@ -1,5 +1,4 @@
 import type { MightyRenderResult } from "#/types";
 
-export type Reply =
-  | { result: MightyRenderResult }
-  | { error: Pick<Error, "name" | "message" | "stack"> };
+export type RenderResult = MightyRenderResult | Error;
+export type AssetResult = Response | Request | undefined | Error;

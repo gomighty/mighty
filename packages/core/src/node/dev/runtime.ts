@@ -35,14 +35,21 @@ export async function render(
   }
 }
 
-async function loadDevelopmentRuntime(server: ViteDevServer, assetBase: string): Promise<Runtime> {
-  const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
+export async function loadSsr(server: ViteDevServer): Promise<{
+  env: RunnableDevEnvironment;
+  manifest: SSRManifest;
+}> {
   const env = server.environments.ssr;
   if (!isRunnableDevEnvironment(env)) throw new Error("The SSR environment is not runnable");
+  const { manifest } = await env.runner.import<{ manifest: SSRManifest }>("virtual:astro:manifest");
+  return { env, manifest };
+}
 
+async function loadDevelopmentRuntime(server: ViteDevServer, assetBase: string): Promise<Runtime> {
+  const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
+  const { env, manifest } = await loadSsr(server);
   const { runner } = env;
   const { routes } = await runner.import<{ routes: RouteInfo[] }>("virtual:astro:routes");
-  const { manifest } = await runner.import<{ manifest: SSRManifest }>("virtual:astro:manifest");
   return {
     manifest,
     pages: indexPages({ ...manifest, routes }),
