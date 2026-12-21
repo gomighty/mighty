@@ -1,7 +1,6 @@
 import type { HookParameters } from "astro";
-import type { Plugin } from "vite";
 
-import { IMAGE_ROUTE, isDevAsset } from "#/asset-request/paths";
+import { IMAGE_ROUTE } from "#/asset-request/paths";
 
 export function configureAssets(
   { config, updateConfig }: HookParameters<"astro:config:setup">,
@@ -17,21 +16,3 @@ export function configureAssets(
     },
   });
 }
-
-export const assetMiddleware: Plugin = {
-  name: "mighty:assets",
-  configureServer: {
-    // Stop missing assets after Vite's handlers, before Cloudflare can send them back to the renderer.
-    order: "pre",
-    handler(server) {
-      return () => {
-        server.middlewares.use((req, res, next) => {
-          const pathname = req.originalUrl?.split("?")[0];
-          if (!pathname || !isDevAsset(pathname)) return next();
-          res.statusCode = 404;
-          res.end();
-        });
-      };
-    },
-  },
-};

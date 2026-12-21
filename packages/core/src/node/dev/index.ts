@@ -7,7 +7,6 @@ import type { ViteDevServer } from "vite";
 import { handleAssetRequest } from "#/asset-request/handler";
 import { handleImageRequest } from "#/asset-request/image";
 import { ASSET_MOUNT } from "#/asset-request/paths";
-import { assetMiddleware } from "#/integration";
 import type { MightyRenderRequest } from "#/types";
 
 import type { DevelopmentInstance } from "../types";
@@ -30,7 +29,6 @@ export async function createDevelopmentInstance(
     vite: {
       base: ASSET_MOUNT,
       server: { middlewareMode: true, ...(origin && { origin }) },
-      plugins: [assetMiddleware],
     },
     integrations: [
       {

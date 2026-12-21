@@ -1,7 +1,7 @@
 import type { AstroIntegration } from "astro";
 
 import { ASSET_MOUNT } from "#/asset-request/paths";
-import { assetMiddleware, configureAssets } from "#/integration";
+import { configureAssets } from "#/integration";
 
 import { developmentPlugin } from "./dev.ts";
 
@@ -16,7 +16,7 @@ export default function mighty(): AstroIntegration {
           vite: {
             base: ASSET_MOUNT,
             server: { ws: { path: "hmr" } },
-            plugins: [assetMiddleware, developmentPlugin()],
+            plugins: [developmentPlugin()],
           },
         });
       },
