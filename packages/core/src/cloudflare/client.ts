@@ -42,7 +42,6 @@ export async function handleAssetRequest(request: Request): Promise<Response | u
     return undefined;
   }
   if (asset instanceof Error) throw asset;
-  // Workers RPC cannot serialize the WebSocket in Vite's HMR upgrade response.
-  if (asset && "viteUrl" in asset) return fetch(new Request(asset.viteUrl, request));
+  if (asset instanceof Request) return fetch(asset);
   return asset;
 }

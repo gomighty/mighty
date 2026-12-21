@@ -15,13 +15,14 @@ function assetUrl(id: string) {
   return ASSET_MOUNT + "/" + id.replace(/^\//, "");
 }
 
-export async function viteAsset(request: Request): Promise<{ viteUrl: string }> {
+export async function viteAsset(request: Request): Promise<Request> {
   const url = new URL(request.url);
   const { origin } = await getServerInfo();
   const target = new URL(origin);
   target.pathname = url.pathname;
   target.search = url.search;
-  return { viteUrl: target.href };
+  // Workers RPC cannot serialize the WebSocket in Vite's HMR upgrade response.
+  return new Request(target, request);
 }
 
 export function createDevelopmentRuntime(manifest: SSRManifest): Runtime {
