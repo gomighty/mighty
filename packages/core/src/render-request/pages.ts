@@ -3,18 +3,20 @@ import { fileURLToPath } from "node:url";
 
 import type { RouteData, RouteInfo, SSRManifest } from "astro";
 
-import type { PageEntry } from "./resolveRenderRequest";
+import type { PageKind } from "./resolveRenderRequest";
+
+export type AstroPage = { kind: PageKind; route: RouteInfo };
 
 export function indexPages(
   manifest: Pick<SSRManifest, "routes" | "rootDir" | "srcDir">,
-): ReadonlyMap<string, PageEntry<RouteInfo, RouteInfo>> {
+): ReadonlyMap<string, AstroPage> {
   const { routes, rootDir, srcDir } = manifest;
   const pagesDir = pagesDirectory(rootDir, srcDir);
-  const pages = new Map<string, PageEntry<RouteInfo, RouteInfo>>();
+  const pages = new Map<string, AstroPage>();
   for (const route of routes) {
     const pageName = getPageName(route.routeData, pagesDir);
     if (pageName) {
-      pages.set(pageName, route.routeData.prerender ? { prerendered: route } : { onDemand: route });
+      pages.set(pageName, { kind: route.routeData.prerender ? "prerendered" : "onDemand", route });
     }
   }
   return pages;

@@ -40,7 +40,7 @@ export function pageRegistry(platform: "node" | "cloudflare"): AstroIntegration 
             const name = getPageName({ ...route, component: route.entrypoint }, pagesDir);
             if (!name) return;
             if (!route.isPrerendered) {
-              registry.pages[name] = { onDemand: true };
+              registry.pages[name] = { kind: "onDemand" };
               return;
             }
             const files = assets.get(route.pattern);
@@ -54,7 +54,7 @@ export function pageRegistry(platform: "node" | "cloudflare"): AstroIntegration 
             const target = path.join(output, "assets", file);
             await mkdir(path.dirname(target), { recursive: true });
             await rename(source, target);
-            registry.pages[name] = { prerendered: file };
+            registry.pages[name] = { kind: "prerendered", file };
           }),
         );
         if (platform === "cloudflare") {

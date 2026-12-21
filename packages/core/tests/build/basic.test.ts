@@ -22,7 +22,7 @@ describe("build basic fixture", () => {
     const registry = JSON.parse(await readFile(path.join(directory, "pages.json"), "utf8"));
     expect(registry).toEqual({
       imageEndpoint: "/_image",
-      pages: { index: { prerendered: "__mighty__/pages/index.html" } },
+      pages: { index: { kind: "prerendered", file: "__mighty__/pages/index.html" } },
     });
     const output = await readFile(
       path.join(directory, "assets/__mighty__/pages/index.html"),
@@ -34,6 +34,11 @@ describe("build basic fixture", () => {
 
   it("can build a server output", async () => {
     await expect(fixture.build({ config: { output: "server" } })).resolves.toBeUndefined();
+
+    const registry = JSON.parse(
+      await readFile(path.join(fixture.outDir, "mighty/pages.json"), "utf8"),
+    );
+    expect(registry.pages).toEqual({ index: { kind: "onDemand" } });
 
     const serverDir = path.join(fixture.outDir, "server");
     const entryExists = await readFile(path.join(serverDir, "entry.mjs"), {

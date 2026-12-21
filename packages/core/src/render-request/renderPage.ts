@@ -1,21 +1,21 @@
-import type { RouteInfo, SSRManifest } from "astro";
+import type { SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 
 import { runInContext } from "#/context/run";
-import type { MightyPartialResult, MightyRenderResult } from "#/types";
+import type { MightyPartialResult, MightyRenderRequest, MightyRenderResult } from "#/types";
 
 import { renderDocument } from "./head";
-import type { ResolvedRenderRequest } from "./resolveRenderRequest";
+import type { PageKind } from "./resolveRenderRequest";
 
 export async function renderPage(
-  request: Exclude<ResolvedRenderRequest<RouteInfo, RouteInfo>, { kind: "notFound" }>,
+  request: MightyRenderRequest & { kind: PageKind },
   page: AstroComponentFactory,
   manifest: SSRManifest,
   resolveAsset: (id: string) => Promise<string>,
   headTags: string[],
 ): Promise<Extract<MightyRenderResult, { status: 200 }>> {
-  const { partial } = request;
+  const { partial = false, context = {}, props = {} } = request;
   const container = await AstroContainer.create({
     manifest: {
       ...manifest,
@@ -30,9 +30,7 @@ export async function renderPage(
   const content =
     request.kind === "prerendered"
       ? await container.renderToString(page, { partial })
-      : await runInContext(request.context, () =>
-          container.renderToString(page, { props: request.props, partial }),
-        );
+      : await runInContext(context, () => container.renderToString(page, { props, partial }));
 
   const result: MightyPartialResult = { status: 200, content, head: headTags };
   return partial ? result : { status: 200, content: renderDocument(result) };
