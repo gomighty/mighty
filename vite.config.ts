@@ -4,6 +4,7 @@ const nodeRuntime = ["**/node", "**/node/**", "@gomighty/core", "#/index", "../i
 const workerRuntime = ["**/cloudflare", "**/cloudflare/**", "cloudflare:*"];
 const tooling = [
   "**/integration",
+  "**/integration.ts",
   "**/integration/**",
   "**/adapter",
   "**/adapter.ts",
@@ -11,6 +12,10 @@ const tooling = [
   "vite",
   "vite/**",
 ];
+const assetPaths = {
+  group: ["**/asset-request/paths", "**/asset-request/paths.ts"],
+  allowImportNames: ["ASSET_MOUNT", "IMAGE_ROUTE"],
+};
 
 export default defineConfig({
   run: {
@@ -53,6 +58,7 @@ export default defineConfig({
     ignorePatterns: ["packages/core/fixtures/dev/basic/src/pages/error.astro", "eslint.config.mjs"],
     options: { typeAware: true, typeCheck: true, denyWarnings: true },
     rules: {
+      "no-restricted-imports": ["error", { patterns: [assetPaths] }],
       "react/react-in-jsx-scope": "off",
       "import/no-unassigned-import": ["error", { allow: ["@tests/custom-matchers"] }],
       "typescript/consistent-type-imports": "error",
@@ -65,24 +71,28 @@ export default defineConfig({
         rules: {
           "no-restricted-imports": [
             "error",
-            { patterns: [...nodeRuntime, ...workerRuntime, ...tooling] },
+            { patterns: [...nodeRuntime, ...workerRuntime, ...tooling, assetPaths] },
           ],
         },
       },
       {
         files: ["packages/core/src/node/**/*.ts"],
         rules: {
-          "no-restricted-imports": ["error", { patterns: workerRuntime }],
+          "no-restricted-imports": ["error", { patterns: [...workerRuntime, assetPaths] }],
         },
       },
       {
         files: ["packages/core/src/cloudflare/**/*.ts"],
         rules: {
-          "no-restricted-imports": ["error", { patterns: [...nodeRuntime, ...tooling] }],
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...nodeRuntime, ...tooling, assetPaths] },
+          ],
         },
       },
       {
         files: [
+          "packages/core/src/asset-request/integration.ts",
           "packages/core/src/node/adapter.ts",
           "packages/core/src/cloudflare/integration/**/*.ts",
           "packages/core/src/integration.ts",
@@ -90,7 +100,7 @@ export default defineConfig({
         rules: {
           "no-restricted-imports": [
             "error",
-            { patterns: [...nodeRuntime, ...workerRuntime, "../*"] },
+            { patterns: [...nodeRuntime, ...workerRuntime, "../*", assetPaths] },
           ],
         },
       },
