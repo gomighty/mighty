@@ -1,6 +1,6 @@
 import { IMAGE_ROUTE, isDevAsset } from "./paths";
 
-export type AssetHandlers<DevAsset> = {
+type AssetHandlers<DevAsset> = {
   image: (request: Request) => Promise<Response | undefined>;
   development?: (request: Request) => Promise<DevAsset>;
 };
