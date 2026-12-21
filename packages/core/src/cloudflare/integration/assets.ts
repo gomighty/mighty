@@ -15,9 +15,6 @@ export function backendAssets(): AstroIntegration {
       },
       "astro:build:done": async ({ dir }) => {
         const prefix = path.posix.join(config.base, config.build.assets);
-        if (prefix.split("/").includes("__mighty__")) {
-          throw new Error("Public assets overlap Mighty pages");
-        }
         const source = path.join(fileURLToPath(dir.href), config.build.assets);
         if (!existsSync(source)) return;
 
