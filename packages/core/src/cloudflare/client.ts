@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 
-import { assetKind } from "#/asset-request/paths";
+import { handleAssetRequest as dispatchAssetRequest } from "#/asset-request/handler";
 import { MightyConnectionError } from "#/errors";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
@@ -32,8 +32,7 @@ export async function render(request: MightyRenderRequest): Promise<MightyRender
   return unwrap(await sendRenderRequest(request));
 }
 
-export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
-  if (!assetKind(request)) return undefined;
+async function sendAssetRequest(request: Request): Promise<Response | undefined> {
   let reply: AssetReply;
   try {
     reply = await binding().handleAssetRequest(request);
@@ -44,4 +43,8 @@ export async function handleAssetRequest(request: Request): Promise<Response | u
   // Workers RPC cannot serialize the WebSocket in Vite's HMR upgrade response.
   if (asset && "viteUrl" in asset) return fetch(new Request(asset.viteUrl, request));
   return asset;
+}
+
+export function handleAssetRequest(request: Request): Promise<Response | undefined> {
+  return dispatchAssetRequest(request, sendAssetRequest);
 }

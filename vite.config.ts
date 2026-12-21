@@ -1,8 +1,8 @@
 import { defineConfig } from "vite-plus";
+import type { OxlintConfig } from "vite-plus/lint";
 
 const nodeRuntime = ["**/node", "**/node/**", "@gomighty/core", "#/index", "../index", ".."];
-const workerModules = ["**/cloudflare", "**/cloudflare/**"];
-const workerRuntime = [...workerModules, "cloudflare:*"];
+const workerRuntime = ["**/cloudflare", "**/cloudflare/**", "cloudflare:*"];
 const tooling = [
   "**/integration",
   "**/integration/**",
@@ -12,6 +12,11 @@ const tooling = [
   "vite",
   "vite/**",
 ];
+
+function onlyImports(...allowed: string[]): OxlintConfig["rules"] {
+  const patterns = ["**", ...allowed.map((source) => `!${source}`)];
+  return { "no-restricted-imports": ["error", { patterns }] };
+}
 
 export default defineConfig({
   run: {
@@ -62,10 +67,7 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: [
-          "packages/core/src/{asset-request,render-request,development,context}/**/*.ts",
-          "packages/core/src/{types,errors}.ts",
-        ],
+        files: ["packages/core/src/{asset-request,render-request,development,context}/**/*.ts"],
         rules: {
           "no-restricted-imports": [
             "error",
@@ -99,33 +101,26 @@ export default defineConfig({
         },
       },
       {
-        files: [
-          "packages/core/src/cloudflare/client.ts",
-          "packages/core/src/asset-request/paths.ts",
-          "packages/core/src/cloudflare/transport.ts",
-        ],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            {
-              patterns: [
-                ...nodeRuntime,
-                ...tooling,
-                "**/render-request/**",
-                "**/asset-request/handler",
-                "**/asset-request/image",
-                "./handler",
-                "./image",
-                ...workerModules,
-                "./renderer",
-                "./dev",
-                "astro",
-                "astro/**",
-                "node:*",
-              ],
-            },
-          ],
-        },
+        files: ["packages/core/src/cloudflare/client.ts"],
+        rules: onlyImports(
+          "cloudflare:workers",
+          "./transport",
+          "#/asset-request/handler",
+          "#/errors",
+          "#/types",
+        ),
+      },
+      {
+        files: ["packages/core/src/cloudflare/transport.ts"],
+        rules: onlyImports("#/types"),
+      },
+      {
+        files: ["packages/core/src/asset-request/handler.ts"],
+        rules: onlyImports("./paths"),
+      },
+      {
+        files: ["packages/core/src/asset-request/paths.ts", "packages/core/src/{types,errors}.ts"],
+        rules: onlyImports(),
       },
       {
         files: ["**/*.astro"],
