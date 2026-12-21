@@ -28,6 +28,6 @@ app.get("/show/:page", (c) => {
 });
 app.onError((error, c) => {
   if (error instanceof MightyConnectionError) return c.text(error.message, 503);
-  return c.text(error.stack ?? error.message, 500);
+  return c.text(error.message, 500);
 });
 export default app;

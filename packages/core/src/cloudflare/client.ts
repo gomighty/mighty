@@ -3,13 +3,13 @@ import { env } from "cloudflare:workers";
 import { MightyConnectionError } from "#/errors";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
-import { unwrap, type AssetReply, type Reply } from "./transport";
+import type { AssetResult, RenderResult } from "./transport";
 
 export { MightyConnectionError };
 
 type Binding = {
-  render(request: MightyRenderRequest): Promise<Reply>;
-  handleAssetRequest(request: Request): Promise<AssetReply>;
+  render(request: MightyRenderRequest): Promise<RenderResult>;
+  handleAssetRequest(request: Request): Promise<AssetResult>;
 };
 
 function binding() {
@@ -18,17 +18,16 @@ function binding() {
   return renderer;
 }
 
-async function sendRenderRequest(request: MightyRenderRequest): Promise<Reply> {
+export async function render(request: MightyRenderRequest): Promise<MightyRenderResult> {
   const renderer = binding();
+  let result: RenderResult;
   try {
-    return await renderer.render(request);
+    result = await renderer.render(request);
   } catch (cause) {
     throw new MightyConnectionError("Cannot reach GOMIGHTY_RENDERER", { cause });
   }
-}
-
-export async function render(request: MightyRenderRequest): Promise<MightyRenderResult> {
-  return unwrap(await sendRenderRequest(request));
+  if (result instanceof Error) throw result;
+  return result;
 }
 
 export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
@@ -36,13 +35,13 @@ export async function handleAssetRequest(request: Request): Promise<Response | u
   const assetRequest = request.body
     ? new Request(request.url, { method: request.method })
     : request;
-  let reply: AssetReply;
+  let asset: AssetResult;
   try {
-    reply = await binding().handleAssetRequest(assetRequest);
+    asset = await binding().handleAssetRequest(assetRequest);
   } catch {
     return undefined;
   }
-  const asset = unwrap(reply);
+  if (asset instanceof Error) throw asset;
   // Workers RPC cannot serialize the WebSocket in Vite's HMR upgrade response.
   if (asset && "viteUrl" in asset) return fetch(new Request(asset.viteUrl, request));
   return asset;

@@ -62,8 +62,8 @@ it("leaves backend routes and errors to Hono", async () => {
   expect((await app.request("/app/robots.txt")).status).toBe(404);
   const error = await app.request("/show/error");
   expect(error.status).toBe(500);
-  expect(await error.text()).toContain("failPage");
-  expect(await (await app.request("/show/error?partial=1")).text()).toContain("Page failed");
+  expect(await error.text()).toBe("Page failed");
+  expect(await (await app.request("/show/error?partial=1")).text()).toBe("Page failed");
 });
 
 it("recovers when the renderer binding becomes available again", async () => {

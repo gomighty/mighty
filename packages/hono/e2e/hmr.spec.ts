@@ -2,6 +2,12 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
+test("passes partial rendering errors to Hono", async ({ request }) => {
+  const response = await request.get(`${process.env.HONO_ORIGIN}/show/error?partial=1`);
+  expect(response.status()).toBe(500);
+  expect(await response.text()).toBe("Page failed");
+});
+
 test("loads imported and optimized images through Hono", async ({ page }) => {
   const optimized = page.waitForResponse(/\/app\/_image\?/);
   await page.goto(`${process.env.HONO_ORIGIN}/show/image`);

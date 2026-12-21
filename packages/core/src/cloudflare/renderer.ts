@@ -9,35 +9,34 @@ import { createProductionRuntime } from "#/render-request/production";
 import { render } from "#/render-request/renderer";
 import type { MightyRenderRequest } from "#/types";
 
-import { failure, type AssetReply, type Reply } from "./transport";
+import type { AssetResult, RenderResult } from "./transport";
 
 const { manifest } = createApp();
 const dev = import.meta.env.DEV ? await import("./dev") : undefined;
 const runtime = dev ? dev.createDevelopmentRuntime(manifest) : createProductionRuntime(manifest);
 const handleImageRequest = await createImageHandler(manifest);
 
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error));
+}
+
 export default class Renderer extends WorkerEntrypoint {
-  async render(request: MightyRenderRequest): Promise<Reply> {
+  async render(request: MightyRenderRequest): Promise<RenderResult> {
     try {
-      return { result: await render(request, runtime) };
+      return await render(request, runtime);
     } catch (error) {
-      const err = error instanceof Error ? error : new Error(String(error));
+      const err = toError(error);
       if (dev && !request.partial && (await dev.getServerInfo()).overlay) {
-        return { result: { status: 500, content: renderErrorOverlay(err, ASSET_MOUNT) } };
+        return { status: 500, content: renderErrorOverlay(err, ASSET_MOUNT) };
       }
-      return failure(err);
+      return err;
     }
   }
 
-  async handleAssetRequest(request: Request): Promise<AssetReply> {
-    try {
-      const result = await handleAssetRequest(request, {
-        image: (asset) => handleImageRequest(asset, { cfContext: this.ctx }),
-        development: dev?.viteAsset,
-      });
-      return { result };
-    } catch (error) {
-      return failure(error);
-    }
+  handleAssetRequest(request: Request): Promise<AssetResult> {
+    return handleAssetRequest(request, {
+      image: (asset) => handleImageRequest(asset, { cfContext: this.ctx }),
+      development: dev?.viteAsset,
+    }).catch(toError);
   }
 }
