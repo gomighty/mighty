@@ -1,13 +1,6 @@
 import type { AstroInlineConfig } from "astro";
 
-import type {
-  MightyRenderRequest,
-  MightyPartialResult,
-  Page,
-  NotFound,
-  Overlay,
-  Redirect,
-} from "#/types";
+import type { MightyRenderRequest, MightyPartialResult, Page, NotFound, Overlay } from "#/types";
 
 export type MightyOptions = { config?: AstroInlineConfig } & (
   | { mode: "production"; assetOrigin?: never }
@@ -48,11 +41,10 @@ export type DevelopmentInstance = Instance & {
 export type ProductionInstance = Instance & {
   mode: "production";
   /**
-   * Returns HTML for an on-demand page or a 404 for an unknown page.
-   * For a prerendered page, redirect the browser to the built file at `redirectTo`.
+   * Returns HTML for both on-demand and prerendered pages, or a 404 for an unknown page.
    * Render errors reject the promise.
    */
-  render: Render<Page | NotFound | Redirect>;
+  render: Render<Page | NotFound>;
 };
 
 export type MightyInstance = DevelopmentInstance | ProductionInstance;

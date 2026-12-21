@@ -158,7 +158,13 @@ const { posts } = Astro.props;
 
 By default, `c.render()` returns a complete HTML document.
 
-In production, Hono redirects requests for prerendered pages to the files Astro built.
+In production, Hono serves prerendered HTML at your route’s URL without contacting the renderer.
+
+```ts
+app.get("/about-us", (c) => c.render({ component: "about" }));
+```
+
+Run your access checks before calling `c.render()`. Hono controls [response caching](/guides/core-concepts/production-server#control-caching). Prerendered pages cannot receive props, read shared context or render as partials.
 
 Unknown pages return 404.
 
@@ -283,7 +289,7 @@ export default defineConfig({
 });
 ```
 
-After running `astro build --root ./astro`, deploy the entire `astro/dist` directory with your backend and serve static files from `astro/dist/client`.
+After running `astro build --root ./astro`, deploy `astro/dist` with your backend. Serve static files only from `astro/dist/client`. Keep `astro/dist/mighty` private. It contains the required page registry and prerendered HTML. If every page is prerendered and you don’t need runtime image optimization, you can omit `astro/dist/server`.
 
 #### Custom build paths
 
@@ -340,7 +346,7 @@ export default defineConfig({
 });
 ```
 
-Set `htmlHandling` to `"none"` to preserve prerendered file paths such as `/about/index.html`.
+Configure the renderer Worker. Mighty removes prerendered HTML from its public asset output.
 
 ```ts title="astro/cloudflare.config.ts"
 import { defineConfig } from "cf/config";
@@ -355,18 +361,46 @@ export default defineConfig({
 });
 ```
 
-In the Hono Worker’s `GOMIGHTY_RENDERER` binding, set `service` to the renderer Worker’s name.
+For production, bundle the page registry with the Hono Worker using Wrangler’s top-level `alias`. Bind the backend asset directory to `ASSETS`. Set `service` to the renderer Worker’s name.
 
 ```json title="wrangler.jsonc"
 {
   "name": "my-blog",
   "main": "./src/app.ts",
   "compatibility_date": "2026-12-01",
-  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }]
+  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }],
+  "alias": { "mighty-pages": "./astro/dist/mighty/pages.json" },
+  "assets": {
+    "directory": "./astro/dist/mighty/assets",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "not_found_handling": "none",
+    "run_worker_first": ["/*", "!/_astro/*"]
+  }
 }
 ```
 
+<Aside type="caution" title="Keep HTML private">
+
+Static Assets normally serves matching files before Hono runs. Keep `/*` first and exclude only the public assets prefix. For example, with Astro’s `base: "/app/"` and `build.assets: "static"`, use `!/app/static/*`. Never exclude `/__mighty__/pages/*`, add rewrites to it or forward unmatched requests to `ASSETS`.
+
+When [upgrading from redirects](/guides/core-concepts/production-server#upgrade-from-redirects), replace the old asset directory and routing settings together. Check that GET and HEAD requests to both the old HTML path and the path in the registry return 404 on each public deployment.
+
+</Aside>
+
 #### Develop locally
+
+Create `development.json` containing only `null`. Point a separate Wrangler configuration at it so Mighty uses live Astro routes even if a previous build exists.
+
+```json title="wrangler.dev.jsonc"
+{
+  "name": "my-blog",
+  "main": "./src/app.ts",
+  "compatibility_date": "2026-12-01",
+  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }],
+  "alias": { "mighty-pages": "./development.json" }
+}
+```
 
 Give Astro and Wrangler the same project-local registry so they can find each other without connecting to Workers in other checkouts.
 
@@ -375,7 +409,7 @@ Give Astro and Wrangler the same project-local registry so they can find each ot
   "scripts": {
     "dev": "cross-env CLOUDFLARE_DEV_REGISTRY_PATH=.wrangler/dev-registry concurrently -k npm:dev:*",
     "dev:astro": "astro dev --root ./astro",
-    "dev:backend": "wrangler dev --inspector-port 0",
+    "dev:backend": "wrangler dev --config wrangler.dev.jsonc --inspector-port 0",
     "build": "astro build --root ./astro"
   }
 }
@@ -392,6 +426,8 @@ npm run build
 (cd astro && npx cf deploy --prebuilt)
 npx wrangler deploy
 ```
+
+For an entirely prerendered app without runtime image optimization, omit `services` from the production configuration and skip `cf deploy --prebuilt`. Still run the Astro build before `wrangler deploy`.
 
 <Aside type="caution" title="Updating a live app">
 

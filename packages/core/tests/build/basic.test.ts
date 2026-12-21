@@ -18,9 +18,16 @@ describe("build basic fixture", () => {
   it("can build a static output", async () => {
     await expect(fixture.build({ config: { output: "static" } })).resolves.toBeUndefined();
 
-    const output = await readFile(path.join(fixture.outDir, "client", "index.html"), {
-      encoding: "utf-8",
+    const directory = path.join(fixture.outDir, "mighty");
+    const registry = JSON.parse(await readFile(path.join(directory, "pages.json"), "utf8"));
+    expect(registry).toEqual({
+      imageEndpoint: "/_image",
+      pages: { index: { prerendered: "__mighty__/pages/index.html" } },
     });
+    const output = await readFile(
+      path.join(directory, "assets/__mighty__/pages/index.html"),
+      "utf8",
+    );
 
     expect(output).toBe("<!DOCTYPE html><p>Hello World!</p>");
   });

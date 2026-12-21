@@ -82,8 +82,8 @@ it.each([
     .get("/", (c) => c.render({ component: "index" }))
     .get("*", (c) => c.text("backend"));
   const response = await app.request("/");
-  expect(response.status).toBe(302);
-  expect(response.headers.get("Location")).toBe("/index.html");
+  expect(response.status).toBe(200);
+  expect(await response.text()).toContain("Hello World!");
   expect(await (await app.request("/@fs/image.png")).text()).toBe("backend");
   expect(await (await app.request("/__mighty__/@vite/client")).text()).toBe("backend");
 });

@@ -39,9 +39,8 @@ export type MightyPartialResult = {
 export type NotFound = { status: 404; content: string };
 export type Page = { status: 200; content: string };
 export type Overlay = { status: 500; content: string };
-export type Redirect = { redirectTo: string };
 
-export type MightyRenderResult = Page | MightyPartialResult | NotFound | Overlay | Redirect;
+export type MightyRenderResult = Page | MightyPartialResult | NotFound | Overlay;
 
 type JsonValue = string | number | boolean | null | JsonValue[] | JsonRecord;
 export type JsonRecord = { [key: string]: JsonValue };

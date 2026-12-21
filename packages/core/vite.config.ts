@@ -17,7 +17,7 @@ export default defineConfig({
     dts: true,
     clean: true,
     exports: { devExports: true },
-    deps: { neverBundle: [/^(cloudflare:|virtual:)/] },
+    deps: { neverBundle: [/^(cloudflare:|virtual:|mighty-pages$)/] },
   },
   test: {
     include: ["tests/**/*.test.ts"],

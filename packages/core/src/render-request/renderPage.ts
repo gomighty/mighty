@@ -1,4 +1,4 @@
-import type { SSRManifest } from "astro";
+import type { RouteInfo, SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 
@@ -9,7 +9,7 @@ import { renderDocument } from "./head";
 import type { ResolvedRenderRequest } from "./resolveRenderRequest";
 
 export async function renderPage(
-  request: Exclude<ResolvedRenderRequest, { kind: "notFound" }>,
+  request: Exclude<ResolvedRenderRequest<RouteInfo, RouteInfo>, { kind: "notFound" }>,
   page: AstroComponentFactory,
   manifest: SSRManifest,
   resolveAsset: (id: string) => Promise<string>,

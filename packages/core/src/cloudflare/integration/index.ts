@@ -1,7 +1,7 @@
 import type { AstroIntegration } from "astro";
 
 import { ASSET_MOUNT, IMAGE_ROUTE } from "#/asset-request/paths";
-import { unusedPublicDir } from "#/integration";
+import { pageRegistry, unusedPublicDir } from "#/integration";
 
 import { developmentPlugin } from "./dev.ts";
 
@@ -11,6 +11,7 @@ export default function mighty(): AstroIntegration {
     hooks: {
       "astro:config:setup": ({ command, config, updateConfig }) => {
         updateConfig({
+          integrations: command === "build" ? [pageRegistry("cloudflare")] : [],
           publicDir: unusedPublicDir(config.root),
           image: { endpoint: { route: IMAGE_ROUTE } },
         });

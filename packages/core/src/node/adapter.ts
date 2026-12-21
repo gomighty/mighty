@@ -1,7 +1,7 @@
 import type { AstroIntegration } from "astro";
 
 import { IMAGE_ROUTE } from "#/asset-request/paths";
-import { unusedPublicDir } from "#/integration";
+import { pageRegistry, unusedPublicDir } from "#/integration";
 
 export default function node(): AstroIntegration {
   return {
@@ -9,6 +9,7 @@ export default function node(): AstroIntegration {
     hooks: {
       "astro:config:setup": ({ command, config, updateConfig }) => {
         updateConfig({
+          integrations: command === "build" ? [pageRegistry("node")] : [],
           publicDir: unusedPublicDir(config.root),
           image: {
             endpoint: {

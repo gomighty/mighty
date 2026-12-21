@@ -18,9 +18,7 @@ export function createMiddleware(renderer: Renderer): MightyMiddlewareHandler {
     });
     c.setRenderer(async (request) => {
       const response = await renderer.render({ ...request, context });
-      return "redirectTo" in response
-        ? c.redirect(response.redirectTo)
-        : c.html(response.content, response.status);
+      return c.html(response.content, response.status);
     });
     return next();
   };

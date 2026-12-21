@@ -3,26 +3,34 @@ import { fileURLToPath } from "node:url";
 
 import type { RouteData, RouteInfo, SSRManifest } from "astro";
 
+import type { PageEntry } from "./resolveRenderRequest";
+
 export function indexPages(
   manifest: Pick<SSRManifest, "routes" | "rootDir" | "srcDir">,
-): ReadonlyMap<string, RouteInfo> {
+): ReadonlyMap<string, PageEntry<RouteInfo, RouteInfo>> {
   const { routes, rootDir, srcDir } = manifest;
-  const pagesDir = path
-    .relative(fileURLToPath(rootDir.href), fileURLToPath(new URL("pages/", srcDir).href))
-    .split(path.sep)
-    .join("/");
-
-  const pages = new Map<string, RouteInfo>();
+  const pagesDir = pagesDirectory(rootDir, srcDir);
+  const pages = new Map<string, PageEntry<RouteInfo, RouteInfo>>();
   for (const route of routes) {
     const pageName = getPageName(route.routeData, pagesDir);
     if (pageName) {
-      pages.set(pageName, route);
+      pages.set(pageName, route.routeData.prerender ? { prerendered: route } : { onDemand: route });
     }
   }
   return pages;
 }
 
-function getPageName(route: RouteData, pagesDir: string): string | undefined {
+export function pagesDirectory(rootDir: URL, srcDir: URL): string {
+  return path
+    .relative(fileURLToPath(rootDir.href), fileURLToPath(new URL("pages/", srcDir).href))
+    .split(path.sep)
+    .join("/");
+}
+
+export function getPageName(
+  route: Pick<RouteData, "type" | "origin" | "params" | "component">,
+  pagesDir: string,
+): string | undefined {
   if (route.type !== "page" || route.origin !== "project" || route.params.length > 0) {
     return undefined;
   }

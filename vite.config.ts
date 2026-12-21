@@ -110,7 +110,15 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             {
-              patterns: ["**", "!cloudflare:workers", "!./transport", "!#/errors", "!#/types"],
+              patterns: [
+                "**",
+                "!cloudflare:workers",
+                "!mighty-pages",
+                "!#/render-request/resolveRenderRequest",
+                "!./transport",
+                "!#/errors",
+                "!#/types",
+              ],
             },
           ],
         },

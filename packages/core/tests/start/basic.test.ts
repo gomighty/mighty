@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import path from "node:path";
 
 import { getFixture } from "@tests/fixture";
@@ -23,11 +23,30 @@ describe("start basic fixture", () => {
     const response = await render({
       component: "index",
     });
-    expect(response).toEqual({ redirectTo: "/index.html" });
+    expect(response).toEqual({ status: 200, content: "<!DOCTYPE html><p>Hello World!</p>" });
+  });
 
-    expect(await readFile(path.join(fixture.outDir, "client", "index.html"), "utf-8")).toBe(
-      "<!DOCTYPE html><p>Hello World!</p>",
+  it("serves a fully prerendered build without a server entry", async () => {
+    await fixture.build();
+    await rm(path.join(fixture.outDir, "server"), { recursive: true, force: true });
+    const app = await fixture.startProdServer();
+    await expect(
+      app.handleAssetRequest(new Request("https://example.org/src/_image")),
+    ).resolves.toBeUndefined();
+    const { content } = await app.render({ component: "imgTag" });
+    const src = content.match(/<img src="([^"]+)"/)?.[1];
+    assert(src);
+    expect(await readFile(path.join(fixture.outDir, "client", src))).toEqual(
+      await readFile(path.join(fixture.fixtureRoot, "src/assets/sample.png")),
     );
+    await expect(app.render({ component: "missing" })).resolves.toMatchObject({ status: 404 });
+  });
+
+  it("rejects missing HTML without falling back to the renderer", async () => {
+    await fixture.build();
+    const { render } = await fixture.startProdServer();
+    await rm(path.join(fixture.outDir, "mighty/assets/__mighty__/pages/index.html"));
+    await expect(render({ component: "index" })).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("can render an on-demand page", async () => {
@@ -53,7 +72,6 @@ describe("start basic fixture", () => {
       component: "imgTag",
       partial: true,
     });
-    assert("content" in response);
     expect(response.status).toBe(200);
 
     const imageSrc = response.content.match(
@@ -80,12 +98,8 @@ describe("start basic fixture", () => {
       component: "styles",
       partial: false,
     });
-    expect(response).toEqual({ redirectTo: "/styles/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "styles", "index.html"),
-      "utf-8",
-    );
+    expect(response.status).toBe(200);
+    const output = response.content;
 
     const styleContent = getContentFromMatchingTags({
       html: output,
@@ -106,12 +120,8 @@ describe("start basic fixture", () => {
       component: "styles",
       partial: false,
     });
-    expect(response).toEqual({ redirectTo: "/styles/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "styles", "index.html"),
-      "utf-8",
-    );
+    expect(response.status).toBe(200);
+    const output = response.content;
 
     const matchingTags = getMatchingTags({
       html: output,
@@ -142,7 +152,6 @@ describe("start basic fixture", () => {
       component: "styles",
       partial: false,
     });
-    assert("content" in response);
     expect(response.status).toBe(200);
 
     const styleContent = getContentFromMatchingTags({
@@ -164,7 +173,6 @@ describe("start basic fixture", () => {
       component: "styles",
       partial: false,
     });
-    assert("content" in response);
     expect(response.status).toBe(200);
 
     const matchingTags = getMatchingTags({
@@ -196,12 +204,8 @@ describe("start basic fixture", () => {
       component: "scriptTag",
       partial: false,
     });
-    expect(response).toEqual({ redirectTo: "/scriptTag/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "scriptTag", "index.html"),
-      "utf-8",
-    );
+    expect(response.status).toBe(200);
+    const output = response.content;
 
     expect(output).toContain('<script type="module">');
     expect(output).toContain("Hello World!");
@@ -219,12 +223,8 @@ describe("start basic fixture", () => {
       component: "scriptTag",
       partial: false,
     });
-    expect(response).toEqual({ redirectTo: "/scriptTag/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "scriptTag", "index.html"),
-      "utf-8",
-    );
+    expect(response.status).toBe(200);
+    const output = response.content;
 
     const matchingTags = getMatchingTags({
       html: output,
@@ -255,7 +255,6 @@ describe("start basic fixture", () => {
       component: "scriptTag",
       partial: false,
     });
-    assert("content" in response);
     expect(response.status).toBe(200);
 
     expect(response.content).toContain('<script type="module">');
@@ -274,7 +273,6 @@ describe("start basic fixture", () => {
       component: "scriptTag",
       partial: false,
     });
-    assert("content" in response);
     expect(response.status).toBe(200);
 
     const matchingTags = getMatchingTags({
@@ -316,23 +314,26 @@ describe("start basic fixture", () => {
         ["404/index", "/404/index.html"],
       ],
     ],
-  ] as const)(
-    "redirects prerendered pages to their built files with %s",
-    async (_, config, cases) => {
-      await fixture.build({ config });
-      const { render } = await fixture.startProdServer();
-      const base = "base" in config ? config.base : "/";
+  ] as const)("serves the emitted HTML privately with %s", async (_, config, cases) => {
+    await fixture.build({ config });
+    const { render } = await fixture.startProdServer();
+    const base = "base" in config ? config.base : "/";
 
-      await Promise.all(
-        cases.map(async ([component, redirectTo]) => {
-          await expect(render({ component })).resolves.toEqual({ redirectTo });
-          await expect(
-            readFile(path.join(fixture.outDir, "client", redirectTo.slice(base.length)), "utf-8"),
-          ).resolves.toContain("<p>");
-        }),
-      );
-    },
-  );
+    await Promise.all(
+      cases.map(async ([component, pathname]) => {
+        const file = pathname.slice(base.length);
+        const content = await readFile(
+          path.join(fixture.outDir, "mighty/assets/__mighty__/pages", file),
+          "utf8",
+        );
+        expect(content).toContain("<p>");
+        await expect(render({ component })).resolves.toEqual({ status: 200, content });
+        await expect(
+          readFile(path.join(fixture.outDir, "client", file), "utf-8"),
+        ).rejects.toMatchObject({ code: "ENOENT" });
+      }),
+    );
+  });
 
   it("loads a custom server directory and nested entrypoint", async () => {
     const build = { server: "./custom/server", serverEntry: "nested/main.mjs" };
