@@ -55,6 +55,8 @@ it("redirects to the encoded HTML path under the app base", async () => {
 });
 
 it("leaves backend routes and errors to Hono", async () => {
+  const echo = await app.request("/echo", { method: "POST", body: "hello" });
+  expect(await echo.text()).toBe("hello");
   expect((await app.request("/show/missing")).status).toBe(404);
   expect(await (await app.request("/src/backend.js")).text()).toBe("backend");
   expect((await app.request("/__mighty__/@vite/client")).status).toBe(404);

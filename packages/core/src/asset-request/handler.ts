@@ -9,16 +9,12 @@ type AssetHandlers<DevAsset> = {
 
 export async function handleAssetRequest<DevAsset = never>(
   request: Request,
-  handlers: AssetHandlers<DevAsset> | AssetHandler,
+  handlers: AssetHandlers<DevAsset>,
 ): Promise<Response | DevAsset | undefined> {
   if (request.method !== "GET" && request.method !== "HEAD") return undefined;
   const { pathname } = new URL(request.url);
-  let kind: keyof AssetHandlers<DevAsset>;
-  if (pathname.endsWith(IMAGE_ROUTE)) kind = "image";
-  else if (isDevAsset(pathname)) kind = "development";
-  else if (/\.[^/]+$/.test(pathname)) kind = "file";
-  else return undefined;
-
-  const handle = typeof handlers === "function" ? handlers : handlers[kind];
-  return handle?.(request);
+  if (pathname.endsWith(IMAGE_ROUTE)) return handlers.image(request);
+  if (isDevAsset(pathname)) return handlers.development?.(request);
+  if (/\.[^/]+$/.test(pathname)) return handlers.file?.(request);
+  return undefined;
 }

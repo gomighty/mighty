@@ -1,6 +1,5 @@
 import { env } from "cloudflare:workers";
 
-import { handleAssetRequest as dispatchAssetRequest } from "#/asset-request/handler";
 import { MightyConnectionError } from "#/errors";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
@@ -32,10 +31,14 @@ export async function render(request: MightyRenderRequest): Promise<MightyRender
   return unwrap(await sendRenderRequest(request));
 }
 
-async function sendAssetRequest(request: Request): Promise<Response | undefined> {
+export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
+  // Workers RPC transfers the body stream, which the backend still needs after a miss.
+  const assetRequest = request.body
+    ? new Request(request.url, { method: request.method })
+    : request;
   let reply: AssetReply;
   try {
-    reply = await binding().handleAssetRequest(request);
+    reply = await binding().handleAssetRequest(assetRequest);
   } catch {
     return undefined;
   }
@@ -43,8 +46,4 @@ async function sendAssetRequest(request: Request): Promise<Response | undefined>
   // Workers RPC cannot serialize the WebSocket in Vite's HMR upgrade response.
   if (asset && "viteUrl" in asset) return fetch(new Request(asset.viteUrl, request));
   return asset;
-}
-
-export function handleAssetRequest(request: Request): Promise<Response | undefined> {
-  return dispatchAssetRequest(request, sendAssetRequest);
 }

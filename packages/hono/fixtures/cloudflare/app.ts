@@ -14,6 +14,7 @@ interface Props {
 
 const app = new Hono().use(secureHeaders()).use(mighty());
 app.get("/health", (c) => c.text("OK"));
+app.post("/echo", async (c) => c.text(await c.req.text()));
 app.get("/src/*", (c) => c.text("backend"));
 app.get("/show/:page", (c) => {
   c.var.share({ user: c.req.query("user") ?? "guest" });
