@@ -93,6 +93,14 @@ describe("with a renderer", () => {
     },
   );
 
+  it("keeps prerendered pages under the public asset prefix private", async () => {
+    const page = await app.request("/show/static%2Fprivate");
+    expect(await page.text()).toContain("Private page");
+    expect((await app.request("/app/static/private.html", { redirect: "manual" })).status).toBe(
+      404,
+    );
+  });
+
   it("excludes HTML and the registry from the renderer upload", async () => {
     const files = await readdir(app.rendererAssets, { recursive: true });
     expect(files.some((file) => file.endsWith(".webp"))).toBe(true);

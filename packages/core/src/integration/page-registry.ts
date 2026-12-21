@@ -1,5 +1,4 @@
-import { existsSync } from "node:fs";
-import { cp, mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,11 +8,7 @@ import { IMAGE_ROUTE } from "#/asset-request/paths";
 import { getPageName, pagesDirectory } from "#/render-request/pages";
 import type { PageRegistry } from "#/render-request/resolveRenderRequest";
 
-export function unusedPublicDir(root: URL): URL {
-  return new URL(".astro/.unused-public-dir-for-mighty/", root);
-}
-
-export function pageRegistry(platform: "node" | "cloudflare"): AstroIntegration {
+export function pageRegistry(): AstroIntegration {
   let config: AstroConfig;
   let routes: IntegrationResolvedRoute[];
   return {
@@ -57,15 +52,6 @@ export function pageRegistry(platform: "node" | "cloudflare"): AstroIntegration 
             registry.pages[name] = { kind: "prerendered", file };
           }),
         );
-        if (platform === "cloudflare") {
-          const prefix = path.posix.join(base, config.build.assets);
-          if (prefix.split("/").includes("__mighty__"))
-            throw new Error("Public assets overlap Mighty pages");
-          const directory = path.join(client, config.build.assets);
-          if (existsSync(directory)) {
-            await cp(directory, path.join(output, "assets", prefix), { recursive: true });
-          }
-        }
         await writeFile(path.join(output, "pages.json"), JSON.stringify(registry, null, 2));
       },
     },

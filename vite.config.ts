@@ -95,7 +95,7 @@ export default defineConfig({
           "packages/core/src/asset-request/integration.ts",
           "packages/core/src/node/adapter.ts",
           "packages/core/src/cloudflare/integration/**/*.ts",
-          "packages/core/src/integration.ts",
+          "packages/core/src/integration/**/*.ts",
         ],
         rules: {
           "no-restricted-imports": [
