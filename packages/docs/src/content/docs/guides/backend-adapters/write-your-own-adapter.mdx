@@ -222,20 +222,23 @@ declare module "@gomighty/your-adapter" {
 export {};
 ```
 
-## Read the page registry
+## Read the build metadata
 
-Adapters in any language can read `dist/mighty/pages.json` at startup. Fail startup if it is missing. Development uses Astro’s live routes and needs no registry.
+Adapters in any language can read the build metadata in `dist/mighty/build.json` at startup. Fail startup if the file is missing. Development uses Astro’s live routes and needs no build.
 
 ```json
 {
-  "imageEndpoint": "/app/_image",
   "pages": {
     "about": { "kind": "prerendered", "file": "__mighty__/pages/about/index.html" },
     "posts/index": { "kind": "onDemand" }
-  }
+  },
+  "imageEndpoint": "/app/_image"
 }
 ```
 
-Look up the exact page name in `pages`. Return 404 for a missing key. Forward on-demand render requests to the renderer. Only the exact `imageEndpoint` path needs a production asset check for GET or HEAD.
+Every build includes both fields, even when all pages are prerendered.
+
+- `pages` is the page registry. Look up the exact page name, return 404 for a missing key and forward on-demand render requests to the renderer.
+- `imageEndpoint` is the exact path for runtime image requests, including Astro’s `base`. Only check GET and HEAD requests to this path for image optimization. Its presence does not guarantee that a runtime optimizer is deployed.
 
 For a prerendered page, reject nonempty props and partial requests. Ignore shared context. After authorization, read the UTF-8 HTML from the entry’s `file` relative to `dist/mighty/assets/`. The backend URL plays no part in locating the file. If the read fails, pass the error to the backend. On success, return the HTML with status 200 and the backend’s [cache policy](/guides/core-concepts/production-server#control-caching).

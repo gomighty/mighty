@@ -7,12 +7,12 @@ Your backend chooses the URL and checks access before it renders a page. For exa
 
 ## How it works
 
-Each build writes a [page registry](/guides/backend-adapters/write-your-own-adapter#read-the-page-registry) to `dist/mighty/pages.json`. An unknown name returns 404.
+Mighty writes [build metadata](/guides/backend-adapters/write-your-own-adapter#read-the-build-metadata) to `dist/mighty/build.json`. It includes the page registry and the image endpoint path. An unknown page name returns 404.
 
 - For a **prerendered page**, the backend reads the HTML Astro built. It can serve the page even if the renderer is offline. Prerendered pages cannot receive props, read shared context or render as partials.
 - For an **on-demand page**, Mighty uses Astro’s server build to render a document or a [partial](/guides/backend-adapters/write-your-own-adapter#partial-option). Hono runs the renderer in the Node.js process or calls a separate Worker on Cloudflare.
 
-An entirely prerendered app can run without deploying the renderer. Keep the registry and HTML private. Serve public styles, scripts, images and fonts at the URLs in the HTML. Set Astro’s `build.assetsPrefix` before building if those files live on a CDN.
+An entirely prerendered app can run without deploying the renderer. Keep the build metadata and HTML private. Serve public styles, scripts, images and fonts at the URLs in the HTML. Set Astro’s `build.assetsPrefix` before building if those files live on a CDN.
 
 ## Control caching
 
@@ -20,7 +20,7 @@ Your backend sets the response headers. You can opt a public route such as `/abo
 
 ## Upgrade from redirects
 
-Rebuild Astro and deploy the registry, HTML and public assets from the same build. Remove old public copies of the HTML and purge any cached copies and redirects. Existing render calls stay the same. If you wrote your own adapter, return the result’s status and content directly and remove the redirect branch.
+Rebuild Astro and deploy the build metadata, HTML and public assets from the same build. Remove old public copies of the HTML and purge any cached copies and redirects. Existing render calls stay the same. If you wrote your own adapter, return the result’s status and content directly and remove the redirect branch.
 
 ## Run the production server
 

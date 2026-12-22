@@ -9,8 +9,8 @@ declare module "virtual:mighty-dev" {
   export const overlay: boolean;
 }
 
-declare module "mighty-pages" {
-  import type { PageRegistry } from "#/render-request/resolveRenderRequest";
-  const registry: PageRegistry | null;
-  export default registry;
+declare module "mighty-build" {
+  import type { BuildMetadata } from "#/types";
+  const metadata: BuildMetadata | null;
+  export default metadata;
 }

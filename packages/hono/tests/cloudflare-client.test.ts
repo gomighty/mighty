@@ -13,7 +13,7 @@ const fetchHtml = vi.hoisted(() => vi.fn<typeof fetch>());
 vi.mock("cloudflare:workers", () => ({
   env: { GOMIGHTY_RENDERER: renderer, ASSETS: { fetch: fetchHtml } },
 }));
-vi.mock("mighty-pages", () => ({
+vi.mock("mighty-build", () => ({
   default: {
     imageEndpoint: "/app/_image",
     pages: { about: { kind: "prerendered", file: "__mighty__/pages/about.html" } },

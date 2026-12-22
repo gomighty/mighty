@@ -113,7 +113,7 @@ export default defineConfig({
               patterns: [
                 "**",
                 "!cloudflare:workers",
-                "!mighty-pages",
+                "!mighty-build",
                 "!#/render-request/resolveRenderRequest",
                 "!./transport",
                 "!#/errors",

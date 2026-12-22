@@ -81,10 +81,10 @@ describe("with a renderer", () => {
   });
 
   it.each(["GET", "HEAD"])(
-    "blocks %s access to both HTML paths and the registry",
+    "blocks %s access to both HTML paths and build metadata",
     async (method) => {
       await Promise.all(
-        ["/app/caf%C3%A9.html", "/__mighty__/pages/caf%C3%A9.html", "/pages.json"].map(
+        ["/app/caf%C3%A9.html", "/__mighty__/pages/caf%C3%A9.html", "/build.json"].map(
           async (url) => {
             expect((await app.request(url, { method, redirect: "manual" })).status).toBe(404);
           },
@@ -101,10 +101,10 @@ describe("with a renderer", () => {
     );
   });
 
-  it("excludes HTML and the registry from the renderer upload", async () => {
+  it("excludes HTML and build metadata from the renderer upload", async () => {
     const files = await readdir(app.rendererAssets, { recursive: true });
     expect(files.some((file) => file.endsWith(".webp"))).toBe(true);
-    expect(files.filter((file) => /\.html$|pages\.json$/.test(file))).toEqual([]);
+    expect(files.filter((file) => /\.html$|build\.json$/.test(file))).toEqual([]);
   });
 
   it("leaves backend routes and errors to Hono", async () => {

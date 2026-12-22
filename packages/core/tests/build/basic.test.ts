@@ -19,8 +19,8 @@ describe("build basic fixture", () => {
     await expect(fixture.build({ config: { output: "static" } })).resolves.toBeUndefined();
 
     const directory = path.join(fixture.outDir, "mighty");
-    const registry = JSON.parse(await readFile(path.join(directory, "pages.json"), "utf8"));
-    expect(registry).toEqual({
+    const metadata = JSON.parse(await readFile(path.join(directory, "build.json"), "utf8"));
+    expect(metadata).toEqual({
       imageEndpoint: "/_image",
       pages: { index: { kind: "prerendered", file: "__mighty__/pages/index.html" } },
     });
@@ -33,12 +33,17 @@ describe("build basic fixture", () => {
   });
 
   it("can build a server output", async () => {
-    await expect(fixture.build({ config: { output: "server" } })).resolves.toBeUndefined();
+    await expect(
+      fixture.build({ config: { output: "server", base: "/app/" } }),
+    ).resolves.toBeUndefined();
 
-    const registry = JSON.parse(
-      await readFile(path.join(fixture.outDir, "mighty/pages.json"), "utf8"),
+    const metadata = JSON.parse(
+      await readFile(path.join(fixture.outDir, "mighty/build.json"), "utf8"),
     );
-    expect(registry.pages).toEqual({ index: { kind: "onDemand" } });
+    expect(metadata).toEqual({
+      pages: { index: { kind: "onDemand" } },
+      imageEndpoint: "/app/_image",
+    });
 
     const serverDir = path.join(fixture.outDir, "server");
     const entryExists = await readFile(path.join(serverDir, "entry.mjs"), {

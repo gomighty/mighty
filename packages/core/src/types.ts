@@ -1,3 +1,12 @@
+type RegisteredPage = { kind: "prerendered"; file: string } | { kind: "onDemand" };
+export type PageKind = RegisteredPage["kind"];
+export type PageRegistry = Record<string, RegisteredPage>;
+
+export type BuildMetadata = {
+  pages: PageRegistry;
+  imageEndpoint: string;
+};
+
 /** HTTP statuses Mighty renders with. */
 export type MightyRenderStatus = 200 | 404 | 500;
 

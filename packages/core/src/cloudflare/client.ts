@@ -1,5 +1,5 @@
 import { env } from "cloudflare:workers";
-import registry from "mighty-pages";
+import metadata from "mighty-build";
 
 import { MightyConnectionError } from "#/errors";
 import { createProductionRender } from "#/render-request/resolveRenderRequest";
@@ -32,8 +32,8 @@ async function readHtml(file: string): Promise<string> {
   return response.text();
 }
 
-export const render: typeof renderRemote = registry
-  ? createProductionRender(registry, readHtml, renderRemote)
+export const render: typeof renderRemote = metadata
+  ? createProductionRender(metadata.pages, readHtml, renderRemote)
   : renderRemote;
 
 async function renderRemote(request: MightyRenderRequest): Promise<MightyRenderResult> {
@@ -51,7 +51,7 @@ async function renderRemote(request: MightyRenderRequest): Promise<MightyRenderR
 export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
   if (request.method !== "GET" && request.method !== "HEAD") return undefined;
 
-  if (registry && new URL(request.url).pathname !== registry.imageEndpoint) return undefined;
+  if (metadata && new URL(request.url).pathname !== metadata.imageEndpoint) return undefined;
 
   let asset: AssetResult;
   try {

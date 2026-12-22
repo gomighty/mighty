@@ -1,13 +1,10 @@
-import type { MightyRenderRequest, MightyRenderResult, NotFound } from "#/types";
-
-type RegisteredPage = { kind: "prerendered"; file: string } | { kind: "onDemand" };
-
-export type PageRegistry = {
-  imageEndpoint: string;
-  pages: Record<string, RegisteredPage>;
-};
-
-export type PageKind = RegisteredPage["kind"];
+import type {
+  MightyRenderRequest,
+  MightyRenderResult,
+  NotFound,
+  PageKind,
+  PageRegistry,
+} from "#/types";
 
 export function resolveRenderRequest<Page extends { kind: PageKind }>(
   request: MightyRenderRequest,
@@ -35,7 +32,7 @@ export function createProductionRender(
   readHtml: (file: string) => Promise<string>,
   renderOnDemand: (request: MightyRenderRequest) => Promise<MightyRenderResult>,
 ) {
-  const pages = new Map(Object.entries(registry.pages));
+  const pages = new Map(Object.entries(registry));
   return async (request: MightyRenderRequest): Promise<MightyRenderResult> => {
     const page = resolveRenderRequest(request, pages);
     if (page.kind === "notFound") return page.response;

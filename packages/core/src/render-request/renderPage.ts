@@ -3,10 +3,14 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 
 import { runInContext } from "#/context/run";
-import type { MightyPartialResult, MightyRenderRequest, MightyRenderResult } from "#/types";
+import type {
+  MightyPartialResult,
+  MightyRenderRequest,
+  MightyRenderResult,
+  PageKind,
+} from "#/types";
 
 import { renderDocument } from "./head";
-import type { PageKind } from "./resolveRenderRequest";
 
 export async function renderPage(
   request: MightyRenderRequest & { kind: PageKind },

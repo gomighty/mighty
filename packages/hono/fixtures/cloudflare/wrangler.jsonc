@@ -1,6 +1,6 @@
 {
   "name": "mighty-backend-test",
-  "alias": { "mighty-pages": "./astro/dist/mighty/pages.json" },
+  "alias": { "mighty-build": "./astro/dist/mighty/build.json" },
   "main": "app.ts",
   "compatibility_date": "2026-12-01",
   "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "mighty-pages-test" }],

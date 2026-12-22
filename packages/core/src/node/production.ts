@@ -7,7 +7,8 @@ import type { AstroInlineConfig, SSRManifest } from "astro";
 import { createImageHandler } from "#/asset-request/image";
 import { createProductionRuntime } from "#/render-request/production";
 import { render } from "#/render-request/renderer";
-import { createProductionRender, type PageRegistry } from "#/render-request/resolveRenderRequest";
+import { createProductionRender } from "#/render-request/resolveRenderRequest";
+import type { BuildMetadata } from "#/types";
 
 import type { ProductionInstance } from "./types";
 
@@ -15,9 +16,9 @@ export function createProductionInstance(config?: AstroInlineConfig): Promise<Pr
 export async function createProductionInstance(config: AstroInlineConfig = {}) {
   const output = path.resolve(config.root ?? ".", config.outDir ?? "dist");
   const directory = path.join(output, "mighty");
-  const registry: PageRegistry = JSON.parse(
-    await readFile(path.join(directory, "pages.json"), "utf8").catch((cause: unknown) => {
-      throw new Error(`Failed to load pages.json at ${directory}. Did you build your project?`, {
+  const metadata: BuildMetadata = JSON.parse(
+    await readFile(path.join(directory, "build.json"), "utf8").catch((cause: unknown) => {
+      throw new Error(`Failed to load build.json at ${directory}. Did you build your project?`, {
         cause,
       });
     }),
@@ -38,12 +39,12 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     stop: async () => {},
     async handleAssetRequest(request: Request) {
       if (request.method !== "GET" && request.method !== "HEAD") return undefined;
-      if (new URL(request.url).pathname !== registry.imageEndpoint) return undefined;
+      if (new URL(request.url).pathname !== metadata.imageEndpoint) return undefined;
       const { manifest } = await (runtime ??= loadRuntime());
       return (await (image ??= createImageHandler(manifest)))(request);
     },
     render: createProductionRender(
-      registry,
+      metadata.pages,
       (file) => readFile(path.join(directory, "assets", file), "utf8"),
       async (request) => render(request, await (runtime ??= loadRuntime())),
     ),
