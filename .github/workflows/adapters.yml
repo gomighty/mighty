@@ -1,0 +1,48 @@
+name: Laravel adapters
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  php:
+    name: Laravel PHP
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: adapters/laravel-php
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.5"
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer test
+
+  rust:
+    name: Laravel Rust
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: adapters/laravel-rust
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+
+  go:
+    name: Laravel Go
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: adapters/laravel-go
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: adapters/laravel-go/go.mod
+          cache-dependency-path: adapters/laravel-go/go.sum
+      - run: go vet ./...
+      - run: go test ./...
