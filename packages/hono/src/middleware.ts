@@ -18,6 +18,7 @@ export function createMiddleware(renderer: Renderer): MightyMiddlewareHandler {
     });
     c.setRenderer(async (request) => {
       const response = await renderer.render({ ...request, context });
+      if (response.status === 404) return c.text(response.content, 404);
       return c.html(response.content, response.status);
     });
     return next();

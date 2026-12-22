@@ -1,0 +1,10 @@
+import cloudflare from "@astrojs/cloudflare";
+import mighty from "@gomighty/core/cloudflare/integration";
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  output: "server",
+  adapter: cloudflare({ remoteBindings: false }),
+  integrations: [mighty()],
+  session: false,
+});

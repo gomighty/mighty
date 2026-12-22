@@ -1,0 +1,30 @@
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { createMighty } from "@gomighty/core";
+import { serve } from "@hono/node-server";
+import { serveStatic } from "@hono/node-server/serve-static";
+import { Hono } from "hono";
+
+import { sidecar } from "./sidecar";
+
+export async function start(port: number, hono: boolean, development: boolean, hostname: string) {
+  const app = new Hono();
+  if (!development) app.use("/_astro/*", serveStatic({ root: "./astro/dist/client" }));
+  if (hono) {
+    const { default: backend }: { default: Hono } = await import(
+      pathToFileURL(path.resolve("app.ts")).href
+    );
+    app.all("*", (c) => backend.fetch(c.req.raw));
+  } else {
+    const renderer = await createMighty({
+      mode: development ? "development" : "production",
+      config: { root: "./astro" },
+    });
+    const handle = sidecar(renderer);
+    app.all("*", (c) => handle(c.req.raw, process.env));
+  }
+  serve({ fetch: app.fetch, port, hostname, overrideGlobalObjects: false }, () => {
+    console.log(`Mighty listening on http://${hostname}:${port}`);
+  });
+}

@@ -26,7 +26,7 @@ export default defineConfig({
       },
       test: {
         command: "vp test",
-        dependsOn: ["@gomighty/core#build", "@gomighty/hono#build"],
+        dependsOn: ["@gomighty/core#build", "@gomighty/hono#build", "@gomighty/cli#build"],
       },
     },
   },

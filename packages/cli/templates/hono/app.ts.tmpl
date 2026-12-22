@@ -1,0 +1,17 @@
+import { mighty } from "@gomighty/hono";
+import { Hono } from "hono";
+
+declare module "@gomighty/hono" {
+  interface SharedContext {
+    backend: string;
+  }
+}
+
+const app = new Hono().use(mighty());
+
+app.get("/", (c) => {
+  c.var.share({ backend: "Hono" });
+  return c.render({ component: "index", props: { name: "Mighty" } });
+});
+
+export default app;

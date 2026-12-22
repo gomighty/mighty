@@ -1,0 +1,56 @@
+---
+import { getContext } from "@gomighty/core/context";
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const { backend } = getContext();
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to {name}</title>
+  </head>
+  <body>
+    <main>
+      <p>{backend} + Astro</p>
+      <h1>Welcome to {name}.</h1>
+      <p>Edit <code>astro/src/pages/index.astro</code> to get started.</p>
+      <a href="https://github.com/gomighty/mighty">Explore Mighty ↗</a>
+    </main>
+  </body>
+</html>
+
+<style>
+  body {
+    margin: 0;
+    background: #eff8f3;
+    color: #103f38;
+    font: 1.1rem/1.6 system-ui, sans-serif;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+  }
+  main {
+    padding: 8vw;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(3rem, 8vw, 7rem);
+    letter-spacing: -0.07em;
+    line-height: 1.05;
+  }
+  p:first-child, a {
+    font: 600 1rem monospace;
+    color: #126959;
+  }
+  a {
+    display: inline-block;
+    margin-top: 2rem;
+  }
+</style>
