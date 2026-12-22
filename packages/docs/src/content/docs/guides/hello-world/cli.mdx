@@ -1,0 +1,57 @@
+---
+title: CLI reference
+description: Create a project, run its development server, preview a build and deploy with Mighty.
+sidebar:
+  order: 4
+---
+
+Use `pnpm mighty new` in the [Mighty checkout](/guides/hello-world/installation/). Inside the generated app, `npm run dev` runs the installed `mighty dev` binary. Use `npx mighty --help` there for a command summary.
+
+## Commands
+
+| Command                   | Behavior                                                                                                                                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `mighty new [directory]`  | Prompt for the directory, adapter and runtime. Pass `--adapter` (or `-a`) with `hono`, `laravel-php`, `laravel-rust` or `laravel-go`. Add `--workers` to select Workers, or `--no-install` to skip package installation. |
+| `mighty dev`              | Start the selected backend and Astro with hot updates.                                                                                                                                                                   |
+| `mighty build`            | Build `astro/` and prepare the selected backend.                                                                                                                                                                         |
+| `mighty preview`          | Serve the existing build locally, including a native Laravel process when applicable.                                                                                                                                    |
+| `mighty start`            | Serve a production Node.js app or standalone Laravel renderer. Use `npm start`.                                                                                                                                          |
+| `mighty deploy`           | Build and deploy using the [configured target](/guides/core-concepts/production-server/).                                                                                                                                |
+| `mighty deploy --dry-run` | Build, check Worker bundles when applicable and print the host command without running it.                                                                                                                               |
+
+`dev`, `preview` and `start` accept `--port` or `-p`. A flag takes precedence over `PORT`. The default is `4321`. Local servers listen on loopback. Set `HOST` to change the bind address for `start`.
+
+```sh
+npm run dev -- --port 3000
+# Stop development with Ctrl+C before previewing.
+npm run build
+npm run preview
+npm run deploy -- --dry-run
+```
+
+## Project configuration
+
+The installer records the choices in `package.json`. Keep these values in sync with the generated Astro and Worker configuration.
+
+```json title="package.json"
+{
+  "mighty": {
+    "adapter": "laravel-go",
+    "workers": false,
+    "deploy": ["fly", "deploy"]
+  }
+}
+```
+
+`deploy` is an optional command and argument list run from the app root. This example requires an already configured Fly app and its CLI. Use the command for your own hosting provider. Node projects require this setting to deploy. Workers projects run it after both Workers have deployed, which lets a Laravel project deploy its native backend too. Do not put secrets in the argument list.
+
+## Backend commands
+
+| Adapter      | Development                            | Build                                       | Local preview                        |
+| ------------ | -------------------------------------- | ------------------------------------------- | ------------------------------------ |
+| Hono         | Watch `app.ts` on Node or run Wrangler | Check the Node entry or bundle the Worker   | Run `app.ts` against the Astro build |
+| Laravel PHP  | `php artisan serve`                    | Composer install with optimized autoloading | `php artisan serve`                  |
+| Laravel Rust | `cargo run`                            | `cargo build --release`                     | `cargo run --release`                |
+| Laravel Go   | `go run .`                             | `go build -o build/app .`                   | `./build/app`                        |
+
+For Laravel, the CLI supplies the local backend address, a per-run render token and the full render URL. Workers development runs Astro and Wrangler locally. Workers preview loads the compiled renderer and public Worker together. See [development](/guides/core-concepts/development-server/) and [deployment](/guides/core-concepts/production-server/) for request routing.

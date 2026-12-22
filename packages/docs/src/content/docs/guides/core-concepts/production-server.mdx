@@ -1,31 +1,62 @@
 ---
-title: The production server
-description: Learn about Mighty's production server, how it renders optimized Astro components on-demand, and how to run it with your specific backend adapter.
+title: Build and deploy
+description: Preview your production app, deploy both Workers or run a Node renderer alongside Laravel.
+sidebar:
+  order: 2
 ---
 
-Your backend chooses the URL and checks access before it renders a page. For example, a route at `/about-us` can render the page named `about`. The browser receives HTML in one response and stays at `/about-us`.
+Run `npm run build` and then `npm run preview` to exercise a production build on your machine. Preview starts local processes, including Laravel's development server for PHP. Deploy the native backend with its production tooling.
 
-## How it works
+## What to ship
 
-Mighty writes [build metadata](/guides/backend-adapters/write-your-own-adapter#read-the-build-metadata) to `dist/mighty/build.json`. It includes the page registry and the image endpoint path. An unknown page name returns 404.
+Mighty writes [build metadata](/guides/backend-adapters/write-your-own-adapter/#read-the-build-metadata) to `astro/dist/mighty/build.json`. The page registry identifies on-demand pages and the private HTML files for prerendered pages. In either case the browser stays at the backend URL.
 
-- For a **prerendered page**, the backend reads the HTML Astro built. It can serve the page even if the renderer is offline. Prerendered pages cannot receive props, read shared context or render as partials.
-- For an **on-demand page**, Mighty uses Astro’s server build to render a document or a [partial](/guides/backend-adapters/write-your-own-adapter#partial-option). Hono runs the renderer in the Node.js process or calls a separate Worker on Cloudflare.
+- For **Hono**, the Node process or the public Worker reads prerendered HTML directly. It needs the Astro renderer for on-demand pages and runtime image optimization.
+- For **Laravel**, the adapter sends every render request to the sidecar. The sidecar reads prerendered HTML or invokes Astro. It must be available even for an entirely prerendered site.
 
-An entirely prerendered app can run without deploying the renderer. Keep the build metadata and HTML private. Serve public styles, scripts, images and fonts at the URLs in the HTML. Set Astro’s `build.assetsPrefix` before building if those files live on a CDN.
+Keep `astro/dist/mighty/` and `astro/dist/server/` out of public file servers. The starters serve generated files under `/_astro/` and route image requests to `/_image`. The backend owns other public files such as `robots.txt`. Preserve previous hashed assets while cached documents may reference them.
+
+## Node.js
+
+Ship the project with its dependencies and `astro/dist/` from the same build. Hono also needs `app.ts` and its imports. Run `npm start` to serve Hono or start a standalone Laravel sidecar. The default bind address is `127.0.0.1:4321`. Set `HOST` and `PORT` to match your service network.
+
+Configure a host command in [`package.json`](/guides/hello-world/cli/#project-configuration). `npm run deploy` builds and runs that command. It must deploy your app, including both the sidecar and native backend for Laravel. `npm run deploy -- --dry-run` prints the host command without invoking it.
+
+## Cloudflare Workers
+
+Create the starter with `--workers`. The public Worker runs Hono or handles Laravel's HTTP render requests. It calls the Astro Worker over the `GOMIGHTY_RENDERER` service binding. Check the names in `astro/cloudflare.config.ts` and both Wrangler files before deploying.
+
+1. Configure credentials for [Cloudflare's CLI](https://developers.cloudflare.com/cf/) and [Wrangler](https://developers.cloudflare.com/workers/wrangler/).
+2. Run `npm run deploy -- --dry-run`. This builds the app and checks both bundles without uploading them.
+3. Run `npm run deploy`. Mighty deploys the renderer first with `cf deploy --prebuilt` from `astro/`, then the public Worker with Wrangler. A configured host command runs last. Keep old and new page data compatible during this transition.
+
+Wrangler binds `astro/dist/mighty/assets` as `ASSETS`. The generated `run_worker_first` rule sends every path except `/_astro/*` through the Worker so private HTML cannot bypass the backend. Never forward arbitrary paths to `ASSETS`. If changing the asset prefix, update the rule and any reverse proxy together.
+
+## Connect Laravel in production
+
+Host Laravel PHP, Rust or Go separately from the rendering process. A Workers deployment alone only ships the rendering infrastructure.
+
+1. Set the same high-entropy secret as `MIGHTY_TOKEN` in the Laravel and renderer environments. On Workers, use `npx wrangler secret put MIGHTY_TOKEN` for the **public Worker** from the app root. The HTTP endpoint refuses requests until a token is set.
+2. Set Laravel's `MIGHTY_URL` to the full render URL, such as `http://127.0.0.1:4321/__mighty__/render` for a colocated process or `https://pages.example.com/__mighty__/render` for a remote sidecar. Use HTTPS across networks. Keep both values server-side.
+3. Route ordinary requests to Laravel. Proxy `/_astro/*` and `/_image`, including query strings, to the sidecar. Keep `MIGHTY_BACKEND` unset in production. It enables local forwarding during development and preview.
+4. Configure the native application's production key, public URL and environment. Disable debug output. See the [PHP](/guides/backend-adapters/laravel/), [Rust](/guides/backend-adapters/laravel-rust/) and [Go](/guides/backend-adapters/laravel-go/) guides for framework details.
+
+For example, these Nginx locations inside your Laravel virtual host forward the default asset paths to a local Node sidecar.
+
+```nginx
+location ^~ /_astro/ {
+    proxy_pass http://127.0.0.1:4321;
+}
+
+location = /_image {
+    proxy_pass http://127.0.0.1:4321;
+}
+```
 
 ## Control caching
 
-Your backend sets the response headers. You can opt a public route such as `/about-us` into CDN caching. A shared cache hit skips your middleware, so use `Cache-Control: private, no-store` on routes that require an access check on every request. You can cache public assets independently.
+The backend sets the response headers. A shared cache hit skips your middleware. Use `Cache-Control: private, no-store` when every visit requires an access check. Cache public assets independently.
 
 ## Upgrade from redirects
 
-Rebuild Astro and deploy the build metadata, HTML and public assets from the same build. Remove old public copies of the HTML and purge any cached copies and redirects. Existing render calls stay the same. If you wrote your own adapter, return the result’s status and content directly and remove the redirect branch.
-
-## Run the production server
-
-To run the production server, refer to the instructions your backend adapter provides:
-
-- [Laravel](/guides/backend-adapters/laravel#start-the-production-server)
-- [Hono on Node.js](/guides/backend-adapters/hono#nodejs)
-- [Hono on Cloudflare Workers](/guides/backend-adapters/hono#deploy-the-workers)
+Rebuild Astro and deploy all outputs together. Remove public copies of prerendered HTML and purge cached copies and redirects. Check that GET and HEAD requests to both old HTML paths and private registry paths return 404. Custom adapters should return the render result's status and content directly.

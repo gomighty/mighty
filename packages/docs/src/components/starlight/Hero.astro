@@ -1,146 +1,599 @@
 ---
-import { LinkButton } from "@astrojs/starlight/components";
+import { Code } from "astro:components";
 
 import MightyLogo from "@/assets/mighty.svg";
 
-const { data } = Astro.locals.starlightRoute.entry;
-const { title = data.title, tagline, actions = [] } = data.hero || {};
-
-const PAGE_TITLE_ID = "_top";
-
-const GROOVES_SIZE = 1800;
-const GROOVE_COUNT = 105;
-const FIRST_GROOVE_RADIUS = 16;
-const GROOVE_SPACING = 17;
-const grooveRadii = Array.from(
-  { length: GROOVE_COUNT },
-  (_, i) => FIRST_GROOVE_RADIUS + i * GROOVE_SPACING,
-);
+const examples = [
+  {
+    name: "Hono",
+    id: "hono",
+    lang: "ts",
+    file: "app.ts",
+    guide: "hono",
+    code: `app.get("/", (c) => {
+  return c.render({
+    component: "index",
+    props: { name: "Ada" },
+  });
+});`,
+  },
+  {
+    name: "Laravel PHP",
+    id: "laravel-php",
+    lang: "php",
+    file: "routes/web.php",
+    guide: "laravel",
+    code: `Route::get('/', function () {
+    return mighty('index', [
+        'name' => 'Ada',
+    ]);
+});`,
+  },
+  {
+    name: "Laravel Rust",
+    id: "laravel-rust",
+    lang: "rust",
+    file: "src/routes/web.rs",
+    guide: "laravel-rust",
+    code: `route.get("/", async || {
+    mighty::render(
+        "index",
+        data! { name => "Ada" },
+    ).await
+});`,
+  },
+  {
+    name: "Laravel Go",
+    id: "laravel-go",
+    lang: "go",
+    file: "routes/web.go",
+    guide: "laravel-go",
+    code: `route.Get("/", func(r *web.Request) *web.Response {
+    return mighty.Render(r, "index", mighty.Props{
+        "name": "Ada",
+    })
+})`,
+  },
+] as const;
+const page = "---\nconst { name } = Astro.props;\n---\n<h1>Hello, {name}!</h1>";
 ---
 
-<div class="hero">
-  <label class="logo-toggle">
-    <input type="checkbox" hidden />
-    <MightyLogo class="mighty-logo" width="400" height="400" />
-  </label>
-  <div class="sl-flex stack">
-    <div class="sl-flex copy">
-      <h1 id={PAGE_TITLE_ID} data-page-title set:html={title} />
-      {tagline && <div class="tagline" set:html={tagline} />}
-    </div>
-    {actions.length > 0 && (
-      <div class="sl-flex actions">
-        {actions.map(({ attrs = {}, icon, link, text, variant }) => {
-          const { class: className, ...rest } = attrs;
-          return (
-            <LinkButton
-              href={link}
-              variant={variant}
-              icon={icon?.name}
-              class:list={[className]}
-              {...rest}
-            >
-              {text}
-              {icon?.html && <Fragment set:html={icon.html} />}
-            </LinkButton>
-          );
-        })}
+<div class="home">
+  <div class="hero">
+    <div class="copy">
+      <h1 id="_top" data-page-title>
+        Astro pages.
+        <br />
+        <span>Your backend.</span>
+      </h1>
+      <p>
+        Keep your routes, sessions and controllers. Return an Astro page from Hono or Laravel in
+        PHP, Rust or Go.
+      </p>
+      <div class="actions">
+        <a class="primary" href="/guides/hello-world/installation/">
+          Get started <span aria-hidden="true">→</span>
+        </a>
+        <a href="/guides/hello-world/introduction/">How it works</a>
       </div>
-    )}
+    </div>
+
+    <div class="demo">
+      <svg class="orbits" viewBox="0 0 900 800" aria-hidden="true">
+        {Array.from({ length: 28 }, (_, i) => (
+          <path
+            d={`M${48 - i * 10} 840 V${485 + i * 4} a${180 + i * 10} ${180 + i * 10} 0 0 1 ${180 + i * 10} ${-180 - i * 10} H525 a${146 - i * 5} ${146 - i * 5} 0 1 0 0 ${-292 + i * 10} H410`}
+          />
+        ))}
+      </svg>
+      <div class="source">
+        <fieldset>
+          <legend class="sr-only">Backend example and starter</legend>
+          {examples.map(({ name, id }, i) => (
+            <label>
+              <input class="sr-only" type="radio" name="backend" value={id} checked={i === 0} />
+              <span>{name}</span>
+            </label>
+          ))}
+        </fieldset>
+        {examples.map(({ id, lang, file, code, name, guide }, i) => (
+          <div
+            class="example"
+            data-backend={id}
+            data-guide={guide}
+            data-name={name}
+            hidden={i !== 0}
+          >
+            <div class="filename">{file}</div>
+            <Code code={code} lang={lang} theme="vitesse-dark" />
+          </div>
+        ))}
+      </div>
+      <div class="bridge" aria-hidden="true">
+        <svg viewBox="0 0 100 90" fill="none">
+          {[0, 1, 2].map((i) => (
+            <path
+              stroke-width="4"
+              stroke-linecap="round"
+              d={`M${24 + 10 * i} 8 V37 Q${24 + 10 * i} ${80 - 10 * i} 67 ${80 - 10 * i} H92`}
+            />
+          ))}
+        </svg>
+        <MightyLogo class="mark" />
+      </div>
+      <div class="page-source">
+        <div class="filename">astro/src/pages/index.astro</div>
+        <Code code={page} lang="astro" theme="vitesse-light" />
+      </div>
+    </div>
   </div>
+  <section class="starter">
+    <div>
+      <h2>
+        Start with <span id="adapter-name">Hono</span>
+      </h2>
+      <p>
+        Run from the <a href="/guides/hello-world/installation/#prerequisites">Mighty checkout</a>.
+      </p>
+    </div>
+    <div class="terminal">
+      <div class="line">
+        <code id="create-command">pnpm mighty new ../my-app --adapter hono</code>
+        <button type="button" id="copy-command" aria-label="Copy command" title="Copy command">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            aria-hidden="true"
+          >
+            <rect x="6" y="6" width="12" height="12" rx="2" />
+            <path d="M13 4V3a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v8a1 1 0 0 0 1 1h1" />
+          </svg>
+        </button>
+      </div>
+      <div class="options">
+        <label>
+          <input type="checkbox" id="workers" /> Cloudflare Workers
+        </label>
+        <span role="status" id="copy-status"></span>
+        <a id="backend-guide" href="/guides/backend-adapters/hono/">
+          Hono guide →
+        </a>
+      </div>
+    </div>
+  </section>
+  <section class="features" aria-label="Features">
+    <a href="/guides/backend-adapters/what-is-an-adapter/">
+      <h2>
+        Pass data once <span>↗</span>
+      </h2>
+      <p>Send props to the page and share request data with every component in the tree.</p>
+    </a>
+    <a href="/guides/backend-adapters/laravel/#include-a-partial-in-blade">
+      <h2>
+        Keep your layouts <span>↗</span>
+      </h2>
+      <p>Render a complete document or drop an Astro partial into an existing Blade view.</p>
+    </a>
+    <a href="/guides/core-concepts/production-server/">
+      <h2>
+        Choose when to render <span>↗</span>
+      </h2>
+      <p>Mix prerendered HTML with on-demand pages. Run Astro on Node.js or Cloudflare Workers.</p>
+    </a>
+  </section>
 </div>
-<!-- After the hero, so Starlight's spacing between siblings doesn't push the hero down. -->
-<svg
-  class="grooves"
-  width={GROOVES_SIZE}
-  height={GROOVES_SIZE}
-  viewBox={`0 0 ${GROOVES_SIZE} ${GROOVES_SIZE}`}
-  aria-hidden="true"
->
-  {grooveRadii.map((r, i) => (
-    <path
-      pathLength="1"
-      style={`--i: ${i}`}
-      d={`M${GROOVES_SIZE - r} 0A${r} ${r} 0 0 0 ${GROOVES_SIZE} ${r}`}
-    />
-  ))}
-</svg>
+
+<script>
+  const panels = document.querySelectorAll<HTMLElement>("[data-backend]");
+  const choices = document.querySelectorAll<HTMLInputElement>('input[name="backend"]');
+  const workers = document.querySelector<HTMLInputElement>("#workers")!;
+  const command = document.querySelector<HTMLElement>("#create-command")!;
+  const guide = document.querySelector<HTMLAnchorElement>("#backend-guide")!;
+  const status = document.querySelector<HTMLElement>("#copy-status")!;
+  function update() {
+    const adapter = Array.from(choices).find((input) => input.checked)?.value;
+    for (const panel of panels) {
+      panel.hidden = panel.dataset.backend !== adapter;
+      if (panel.hidden) continue;
+      const { name, guide: slug } = panel.dataset;
+      document.querySelector("#adapter-name")!.textContent = name ?? "";
+      command.textContent = `pnpm mighty new ../my-app --adapter ${adapter}${workers.checked ? " --workers" : ""}`;
+      guide.href = `/guides/backend-adapters/${slug}/`;
+      guide.textContent = name + " guide →";
+    }
+    status.textContent = "";
+  }
+  for (const input of [...choices, workers]) input.addEventListener("change", update);
+  update();
+  document.querySelector("#copy-command")?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(command.textContent);
+      status.textContent = "Copied";
+    } catch {
+      window.getSelection()?.selectAllChildren(command);
+      status.textContent = "Selected";
+    }
+  });
+</script>
 
 <style>
-  @layer starlight.core {
+  .home {
+    --display: "Space Grotesk Variable", system-ui, sans-serif;
+    --green: var(--sl-color-accent-high);
+    color: var(--sl-color-white);
+  }
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 1.06fr;
+    align-items: center;
+    gap: 4%;
+    padding-block: clamp(3rem, 5vw, 4.5rem);
+  }
+  .copy,
+  .demo,
+  .terminal {
+    min-width: 0;
+  }
+  .home h1,
+  .home h2 {
+    font-family: var(--display);
+    line-height: 1;
+  }
+  .home h1 {
+    font-weight: 650;
+    font-size: clamp(3rem, 6.2vw, 5.25rem);
+    letter-spacing: -0.063em;
+  }
+  h1 span {
+    color: var(--sl-color-accent);
+  }
+  .copy p {
+    margin-block: 1.65rem 2.1rem;
+    max-width: 36ch;
+    text-wrap: balance;
+    font-size: clamp(1.08rem, 1.5vw, 1.3rem);
+    line-height: 1.55;
+    color: var(--sl-color-gray-2);
+  }
+  .actions,
+  .options,
+  .line,
+  fieldset {
+    display: flex;
+    align-items: center;
+  }
+  .actions {
+    gap: 1.6rem;
+    flex-wrap: wrap;
+  }
+  .home a {
+    color: var(--green);
+    text-underline-offset: 0.22em;
+    font-weight: 550;
+  }
+  .home a:hover {
+    text-decoration-thickness: 2px;
+  }
+  .home a.primary {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    background: var(--green);
+    color: var(--sl-color-black);
+    border-radius: 0.55rem;
+    text-decoration: none;
+    padding: 0.72rem 1.3rem;
+  }
+  .primary span {
+    font-size: 1.35rem;
+    line-height: 1;
+  }
+  .demo {
+    position: relative;
+    isolation: isolate;
+    font-family: var(--font-geist-mono);
+  }
+  .orbits {
+    pointer-events: none;
+    position: absolute;
+    color: var(--mighty-grooves-ink);
+    width: 158%;
+    max-width: none;
+    left: -8%;
+    top: -26%;
+    z-index: -1;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    mask-image:
+      linear-gradient(90deg, transparent, black 14%),
+      linear-gradient(20deg, transparent 5%, black 42%);
+    mask-composite: intersect;
+  }
+  .source,
+  .page-source {
+    box-shadow:
+      0 16px 36px -15px #062a2540,
+      0 3px 6px #062a250d;
+    border-radius: 1rem;
+  }
+  .source {
+    position: relative;
+    width: 94%;
+    background: #102c2b;
+    color: #d3f2e3;
+    border: 1px solid #33544b;
+  }
+  fieldset {
+    padding: 0.55rem;
+    border: none;
+    gap: 0.18rem;
+    border-bottom: 1px solid #33544b;
+    min-width: 0;
+    margin: 0;
+  }
+  fieldset label {
+    flex: 1 1 auto;
+    text-align: center;
+    cursor: pointer;
+  }
+  fieldset span {
+    display: block;
+    padding: 0.45rem 0.15rem;
+    border-radius: 0.5rem;
+    font-size: clamp(0.7rem, 1vw, 0.83rem);
+    color: #bbd2c9;
+    white-space: nowrap;
+  }
+  fieldset input:checked + span {
+    background: #c8f1dd;
+    color: #103b35;
+    font-weight: 650;
+  }
+  fieldset input:focus-visible + span {
+    outline: 2px solid #ffbe86;
+    outline-offset: 2px;
+  }
+  fieldset label:hover span {
+    color: white;
+    background: #1a5147;
+  }
+  .example {
+    min-height: 13.6rem;
+    padding: 1.25rem 1.65rem;
+  }
+  .filename {
+    font-size: 0.78rem;
+    opacity: 0.8;
+    margin-bottom: 0.65rem;
+  }
+  .demo :global(pre.astro-code) {
+    background: transparent !important;
+    font: 450 clamp(0.8rem, 1.1vw, 0.92rem)/1.6 var(--font-geist-mono);
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0;
+    padding: 0;
+  }
+  .source :global(pre code) {
+    filter: brightness(1.38);
+  }
+  .page-source :global(pre code) {
+    filter: brightness(0.76);
+  }
+  .demo :global(pre code) {
+    display: block;
+    font: inherit;
+  }
+  .page-source {
+    margin-left: 16%;
+    background: #f9fffc;
+    color: #195949;
+    border: 1px solid #c4e3d7;
+    padding: 1.2rem 1.7rem;
+  }
+  .bridge {
+    position: relative;
+    height: 1.6rem;
+    color: var(--sl-color-accent);
+  }
+  .bridge svg:first-child {
+    position: absolute;
+    left: 3.4%;
+    width: 15%;
+    top: 50%;
+    transform: translateY(-50%);
+    stroke: currentColor;
+  }
+  .bridge .mark {
+    position: absolute;
+    width: 3.2rem;
+    right: 9%;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0.38rem;
+    background: #ffbb83;
+    color: #113734;
+    border-radius: 50%;
+    box-shadow: 0 3px 8px #062a2520;
+  }
+  .starter {
+    position: relative;
+    background: var(--sl-color-gray-6);
+    display: grid;
+    grid-template-columns: 1fr 1.65fr;
+    align-items: center;
+    gap: 1.5rem;
+    padding: clamp(1.3rem, 3vw, 2.6rem);
+    border-radius: 1.15rem;
+  }
+  .home h2 {
+    font-size: clamp(1.6rem, 2.3vw, 2rem);
+    letter-spacing: -0.06em;
+    line-height: 1.15;
+  }
+  .starter p,
+  .features p {
+    margin-top: 0.6rem;
+    color: var(--sl-color-gray-2);
+    font-weight: 400;
+    line-height: 1.6;
+  }
+  .line {
+    padding: 0.85rem 1.05rem;
+    background: var(--sl-color-black);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    gap: 0.55rem;
+  }
+  .line::before {
+    content: "$";
+    font-family: var(--font-geist-mono);
+    color: var(--sl-color-accent);
+  }
+  .line code {
+    font: 500 clamp(0.8rem, 1.13vw, 0.95rem)/1.5 var(--font-geist-mono);
+    overflow-wrap: anywhere;
+  }
+  .line button {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    padding: 0.25rem;
+    cursor: pointer;
+    background: none;
+    border: none;
+    color: var(--green);
+  }
+  .options {
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.875rem;
+    margin-top: 0.85rem;
+  }
+  .options label {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+  }
+  .options input {
+    width: 1.05rem;
+    height: 1.05rem;
+    accent-color: var(--sl-color-accent);
+  }
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5%;
+    padding: 4.5rem 0 2rem;
+  }
+  .features a {
+    text-decoration: none;
+  }
+  .features a:hover h2 {
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+  }
+  .features h2 {
+    font-size: 1.4rem;
+  }
+  .features span {
+    color: var(--sl-color-accent);
+    font-weight: 400;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .example {
+      animation: appear 0.28s ease-out;
+    }
+    @keyframes appear {
+      from {
+        opacity: 0;
+        translate: 0 4px;
+      }
+    }
+    .bridge svg:first-child path {
+      stroke-dasharray: 180;
+      animation: connect 0.8s var(--mighty-ease) backwards;
+    }
+    @keyframes connect {
+      from {
+        stroke-dashoffset: 180;
+      }
+    }
+  }
+  @media (max-width: 58rem) {
+    .hero,
+    .starter,
+    .features {
+      grid-template-columns: 1fr;
+      gap: 2rem;
+    }
+    .home {
+      max-width: 38rem;
+      margin: auto;
+    }
+    .copy p {
+      max-width: 45ch;
+    }
     .hero {
-      display: grid;
-      align-items: center;
-      gap: 1rem;
-      padding-bottom: 1rem;
+      padding-block: 2rem 3rem;
+      gap: 3rem;
     }
-
-    .logo-toggle > .mighty-logo,
-    .hero > .hero-html {
-      object-fit: contain;
-      width: min(70%, 20rem);
-      height: auto;
-      margin-inline: auto;
+    .home h1 {
+      font-size: clamp(2.75rem, 11.5vw, 4.5rem);
     }
-
-    .stack {
-      flex-direction: column;
-      gap: clamp(1.5rem, calc(1.5rem + 1vw), 2rem);
-      text-align: center;
+    .orbits {
+      top: 0;
     }
-
-    .copy {
-      flex-direction: column;
-      gap: 1rem;
-      align-items: center;
+    .features {
+      padding-block: 2.5rem 1rem;
     }
-
-    .copy > * {
-      max-width: 50ch;
-    }
-
-    h1 {
-      font-size: clamp(var(--sl-text-3xl), calc(0.25rem + 5vw), var(--sl-text-6xl));
-      line-height: var(--sl-line-height-headings);
-      font-weight: 600;
-      color: var(--sl-color-white);
-    }
-
-    .tagline {
-      font-size: clamp(var(--sl-text-base), calc(0.0625rem + 2vw), var(--sl-text-xl));
-      color: var(--sl-color-gray-2);
-    }
-
+  }
+  @media (max-width: 34rem) {
     .actions {
-      gap: 1rem 2rem;
-      flex-wrap: wrap;
-      justify-content: center;
+      gap: 1rem;
+      font-size: 0.94rem;
     }
-
-    @media (min-width: 50rem) {
-      .hero {
-        grid-template-columns: 7fr 4fr;
-        gap: 3%;
-        padding-block: clamp(2.5rem, calc(1rem + 10vmin), 10rem);
-      }
-
-      .logo-toggle > .mighty-logo,
-      .hero > .hero-html {
-        order: 2;
-        width: min(100%, 25rem);
-      }
-
-      .stack {
-        text-align: start;
-      }
-
-      .copy {
-        align-items: flex-start;
-      }
-
-      .actions {
-        justify-content: flex-start;
-      }
+    .source {
+      width: 100%;
+    }
+    .example {
+      padding: 1rem;
+      min-height: 11.5rem;
+    }
+    .page-source {
+      margin-left: 8%;
+      padding: 1.25rem 1rem;
+    }
+    fieldset {
+      padding: 0.32rem;
+    }
+    fieldset span {
+      font-size: clamp(0.59rem, 2.65vw, 0.8rem);
+    }
+    .bridge svg:first-child {
+      left: -2%;
+      width: 14%;
+    }
+    .bridge .mark {
+      right: 6%;
+      width: 2.7rem;
+    }
+    .starter {
+      gap: 1.2rem;
+    }
+    .options {
+      font-size: 0.8rem;
+    }
+    #copy-status:empty {
+      display: none;
     }
   }
 </style>

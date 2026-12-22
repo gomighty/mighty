@@ -1,34 +1,31 @@
 ---
-title: What is an adapter?
-description: Understand what Mighty backend adapters are, and how they work to make integrating Astro with your backend seamless.
+title: How adapters work
+description: Choose a backend adapter and understand the contract between a route and a page.
 sidebar:
   order: 1
 ---
 
-Backend adapters are what connect Mighty to your backend framework. They have two main responsibilities:
+An adapter turns your backend's page name, props and shared context into a render request. It returns the resulting HTML and status through the framework's response system. Authentication, validation, URL generation, cookies and caching stay with your backend.
 
-- Rendering Astro components on your backend.
-- Providing backend context (request info, user info, etc.) to your Astro components.
+| Backend                                                | Render a page                             | Share request data             |
+| ------------------------------------------------------ | ----------------------------------------- | ------------------------------ |
+| [Hono](/guides/backend-adapters/hono/)                 | `c.render({ component: "index", props })` | `c.var.share(data)`            |
+| [Laravel PHP](/guides/backend-adapters/laravel/)       | `mighty('index', $props)`                 | `mighty()->share($data)`       |
+| [Laravel Rust](/guides/backend-adapters/laravel-rust/) | `mighty::render("index", props).await`    | `mighty::share("key", value)?` |
+| [Laravel Go](/guides/backend-adapters/laravel-go/)     | `mighty.Render(r, "index", props)`        | `r = mighty.Share(r, data)`    |
 
-While Mighty's [development server](/guides/core-concepts/development-server) and [production server](/guides/core-concepts/production-server) provide core functionality, adapters are highly specific to the backend you are using.
+## Name a page
+
+Page names are relative to `astro/src/pages/` in the starters. Drop only the `.astro` extension. Use `posts/index` for `posts/index.astro` and `posts` for `posts.astro`. An unknown name returns 404. Dynamic routes such as `[slug].astro` and private files such as `_helper.astro` are excluded. Match the URL in the backend and pass route values as props.
+
+## Send data
+
+Use JSON-serializable objects. A page reads its own props with `Astro.props`. Any component in an on-demand render can access shared context with `getContext()` from `@gomighty/core/context`. Select only the fields the page needs.
+
+On-demand pages can return full documents or partials. On a prerendered page, omit props, avoid context access and request a full document. See [render requests](/guides/backend-adapters/write-your-own-adapter/#render-pages-from-your-backend-code) for the contract.
 
 ## Astro middleware
 
-Mighty does not support Astro middleware, including middleware registered by Astro integrations.
+Mighty renders with Astro's Container API. `Astro.request` does not represent the original browser request. Astro middleware, including middleware from integrations, does not run. Use the middleware and routing facilities of your backend.
 
-Use your backend middleware for authentication, redirects and other request handling.
-
-## Available adapters
-
-We officially support the following backend adapters:
-
-- [Laravel](/guides/backend-adapters/laravel)
-- [Hono](/guides/backend-adapters/hono)
-
-## Write your own adapter
-
-If your backend doesn't have an adapter yet, you can write your own!
-
-Mighty provides a unified backend adapter interface, making it easy to implement initial support for other backends, then progressively add features as you go.
-
-Learn how to integrate Mighty with your backend in the [**Write Your Own Adapter**](/guides/backend-adapters/write-your-own-adapter) guide.
+For another framework, [write an adapter](/guides/backend-adapters/write-your-own-adapter/) using the Node interface or the HTTP render endpoint.

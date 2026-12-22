@@ -1,0 +1,123 @@
+---
+title: Laravel Rust
+description: Render Astro pages from Laravel Rust handlers, share request data, and compose partials.
+sidebar:
+  order: 4
+---
+
+Laravel owns your routes, middleware and sessions. Your Rust handlers choose an Astro page and pass it data through the Mighty sidecar.
+
+## Start a project
+
+Install Rust 1.99 or newer for [Laravel Rust](https://laravel.com/rust/docs/installation). Follow the [Mighty installation guide](/guides/hello-world/installation) to prepare the checkout, then run these commands from its root.
+
+```sh
+pnpm mighty new ../my-app --adapter laravel-rust
+cd ../my-app
+npm run dev
+```
+
+Wait for Cargo to finish compiling and Laravel to start, then open the public URL printed by Mighty. The first build can take a few minutes. Astro updates the page as you edit it. Restart the command after changing Rust code.
+
+Add `--workers` to `mighty new` to run the renderer on Cloudflare Workers. Laravel still runs as a native Rust process.
+
+## Render a page
+
+The starter registers `mighty::MightyServiceProvider` in `src/main.rs`. Edit [Laravel's web routes](https://laravel.com/rust/docs/routing) to choose a page for each URL.
+
+```rust title="src/routes/web.rs"
+use laravel::prelude::*;
+
+pub fn routes(route: &mut Router) {
+    route.get("/", async || {
+        mighty::share("backend", "Laravel Rust")?;
+        mighty::render("index", data! { name => "Mighty" }).await
+    });
+}
+```
+
+`render` accepts the same data as a Laravel view. Pass `data!`, a serializable struct or map, or `()` for a page without props. The name `index` selects `index.astro`. For a nested page such as `posts/index.astro`, use `posts/index`.
+
+```astro title="astro/src/pages/index.astro"
+---
+import { getContext } from "@gomighty/core/context";
+
+export const prerender = false;
+
+interface Props {
+  name: string;
+}
+
+const { name } = Astro.props;
+const { backend } = getContext();
+---
+
+<h1>Hello, {name}!</h1>
+<p>Rendered from {backend}</p>
+```
+
+Use `mighty::share` in a handler or middleware to set a value for every subsequent render in the current request. Laravel stores it in [hidden context](https://laravel.com/rust/docs/context#hidden-values). A later call with the same key replaces the value. Any component in an on-demand page can read it with `getContext()`.
+
+Prerendered pages have no shared context. Pass `()` to render one.
+
+## Compose partials
+
+Use `mighty::partial` for an on-demand page that produces a fragment. Its result includes `status`, `content` and an ordered list of `head` tags. Check the status before embedding the markup. Pass the fragments in document order to `render_head` to include each asset once.
+
+```rust
+use laravel::prelude::*;
+use laravel::view::Html;
+
+pub async fn dashboard() -> laravel::Result<Html> {
+    let chart = mighty::partial("chart", data! { days => 7 }).await?;
+    let legend = mighty::partial("legend", ()).await?;
+    if chart.status == 404 || legend.status == 404 {
+        return Err(laravel::abort(404));
+    }
+
+    let head = mighty::render_head(&[&chart, &legend]);
+    Ok(Html::raw(format!(
+        "<!doctype html><head>{head}</head><body>{}{}</body>",
+        chart.content, legend.content
+    )))
+}
+```
+
+Only pass trusted markup to `Html::raw`. Leave user input in props so Astro can escape it.
+
+## Add Mighty to an existing project
+
+The adapter targets Laravel Rust 0.4. Generate a starter alongside your app to get the matching frontend and local crate.
+
+1. Copy `astro/`, `mighty/` and the hidden `.mighty/` directory of packed npm dependencies into your application root. For Workers, also copy `worker.ts`, `development.json` and both Wrangler configuration files.
+2. Merge the starter's npm dependencies, scripts and `mighty` settings into your `package.json`. Set `mighty.adapter` to `laravel-rust`. Include the starter's Astro types in your TypeScript configuration.
+3. Run `npm install` from the application root.
+
+Add the adapter under `[dependencies]` in your `Cargo.toml`.
+
+```toml
+mighty = { package = "mighty-laravel", path = "mighty" }
+```
+
+Register its [service provider](https://laravel.com/rust/docs/packages#registering-the-provider) in your existing application builder, typically in `src/app.rs`. During development and preview, [trust the CLI's loopback proxy](https://laravel.com/rust/docs/middleware#trusting-proxies) so Laravel generates absolute URLs with the port the browser uses.
+
+```rust
+.with_providers(|providers| {
+    providers.add(mighty::MightyServiceProvider);
+})
+.with_middleware(|middleware, _| {
+    if std::env::var_os("MIGHTY_BACKEND").is_some() {
+        middleware.trust_proxies(["127.0.0.1"]);
+    }
+})
+```
+
+Keep the application's own `APP_KEY`. The CLI passes `SERVER_HOST`, `SERVER_PORT`, `MIGHTY_BACKEND`, `MIGHTY_URL` and `MIGHTY_TOKEN` to `cargo run` for local development and preview. Leave `MIGHTY_BACKEND` unset in production.
+
+## Responses and deployment
+
+`render` returns a Laravel response with the page's status. A missing page returns 404 as plain text. A development error overlay returns HTML with status 500. If the sidecar cannot be reached, rejects a request or returns invalid JSON, both rendering functions return a Laravel error. Let `?` pass it to Laravel's error handler.
+
+`npm run build` builds Astro and runs `cargo build --release`. The starter's binary is `target/release/app`. Follow the [Laravel Rust deployment guide](https://laravel.com/rust/docs/deployment) to set a production `APP_KEY`, set `APP_ENV=production` and `APP_DEBUG=false`, and point `APP_URL` at the public origin.
+
+Set `MIGHTY_URL` to the full sidecar URL ending in `/__mighty__/render` and set the same secret `MIGHTY_TOKEN` on the backend and sidecar. See the [production guide](/guides/core-concepts/production-server) for asset routing and deployment.

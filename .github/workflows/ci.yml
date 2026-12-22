@@ -12,6 +12,7 @@ jobs:
           node-version: "24"
           cache: true
       - run: vp run check
+      - run: vp run build:docs
 
   eslint:
     name: ESLint (.astro)

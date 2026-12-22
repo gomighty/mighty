@@ -1,68 +1,46 @@
 ---
 title: Write your own adapter
+description: Use the Node.js renderer directly or send authenticated render requests over HTTP.
 sidebar:
-  order: 4
+  order: 6
 ---
 
-import { Aside, FileTree } from "@astrojs/starlight/components";
+An adapter translates a backend request into a page name, props and shared context. Return the rendered content with its status and let the backend decide who can see it.
 
-<Aside>This is a work in progress! PRs welcome.</Aside>
+## HTTP interface
 
-While Mighty provides backend adapters for Laravel and Hono, you might want to use another backend.
+For a native backend, start from a Laravel starter's renderer configuration. Run `npm run build` and set `MIGHTY_TOKEN` before starting the Node sidecar with `npm start`, or [deploy the Workers](/guides/core-concepts/production-server/#cloudflare-workers). The CLI's local process management only starts the built-in backends.
 
-Mighty provides a Node.js-based adapter interface, making it easy to add support for your favorite backend.
+Send a server-side POST to the full `MIGHTY_URL`, with `Authorization: Bearer <MIGHTY_TOKEN>` and `Content-Type: application/json`. Keep the token out of browser code. The default local path is `/__mighty__/render`.
 
-## Backend adapter building pieces
+```json
+{
+  "component": "posts/index",
+  "props": { "title": "A field guide" },
+  "context": { "locale": "en" },
+  "partial": true
+}
+```
 
-A backend adapter consists of the following building pieces:
+A successful HTTP exchange returns status 200 and a JSON render result. For example, a partial without styles or scripts returns the following object.
 
-- A way to start Mighty's development and production servers (usually by calling Mighty's helper functions).
-- An interface for rendering Astro components from your backend code (usually written in your backend's programming language).
-- Additional helper functions and types to improve developer experience (optional, usually written in JS/TS).
+```json
+{ "status": 200, "content": "<h1>A field guide</h1>", "head": [] }
+```
 
-A backend adapter is considered "usable" if it implements the first two building pieces.
+Return the inner `status` to the browser. It can be 200 for HTML, 404 for an unknown page or 500 for the development overlay. Only a successful partial includes `head`. For 404, treat the message as plain text. A non-200 **HTTP** response signals a transport or rendering failure. Never render it as a successful page. A missing or invalid secret gives HTTP 403.
 
-<Aside>
+Route public assets separately. The [production guide](/guides/core-concepts/production-server/#connect-laravel-in-production) describes the same setup for Laravel.
 
-Providing helper functions is recommended, but optional!
+## Node.js interface
 
-Focusing first on making the backend adapter usable is a viable strategy.
+Use the [starter structure](/guides/hello-world/installation/) with the Astro project under `astro/`, then run `npx astro build --root ./astro` before starting your production backend.
 
-</Aside>
-
-## Set up the project structure
-
-First, set up your project structure as follows:
-
-<FileTree>
-
-- astro
-  - components
-  - layouts
-  - pages
-    - posts
-      - index.astro
-- astro.config.ts
-- tsconfig.astro.json
-
-</FileTree>
-
-Your project should have at the very least:
-
-- An Astro config file (`astro.config.ts`).
-- A TypeScript config file for Astro components (`tsconfig.astro.json`).
-- A `pages` directory for your components.
-
-## Start Mighty's development and production servers
-
-Configure Astro to use Mighty’s Node.js adapter and run `astro build` before starting your backend in production.
-
-```ts title="astro.config.ts"
+```ts title="astro/astro.config.ts"
 import node from "@gomighty/core/node/adapter";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  srcDir: "./astro",
   output: "server",
   adapter: node(),
 });
@@ -74,7 +52,7 @@ Pass the mode to `createMighty()` and reuse the returned instance across request
 import { createMighty } from "@gomighty/core";
 
 const mode = process.env.NODE_ENV === "development" ? "development" : "production";
-const server = await createMighty({ mode });
+const server = await createMighty({ mode, config: { root: "./astro" } });
 ```
 
 Call `await server.stop()` when your backend shuts down.
@@ -110,6 +88,7 @@ To use another origin for development assets instead of root-relative URLs, set 
 ```ts
 const server = await createMighty({
   mode: "development",
+  config: { root: "./astro" },
   assetOrigin: "http://localhost:4321",
 });
 ```
@@ -158,16 +137,7 @@ export type MightyRenderRequest = {
 
 The path of the page to render, relative to the pages directory and without the `.astro` extension.
 
-`posts/index` refers to the following path:
-
-<FileTree>
-
-- astro
-  - pages
-    - posts
-      - **index.astro**
-
-</FileTree>
+`posts/index` refers to `astro/src/pages/posts/index.astro`.
 
 ### `props` option
 
@@ -195,7 +165,7 @@ When combining partials, pass them to `renderHead()` in document order to avoid 
 
 ## Provide helper functions
 
-You might want to provide a way to access data from [the Mighty render context](#context-option).
+You might want to provide a way to access data from [shared context](#context-option).
 
 To do so, you can use Mighty's `getContext` helper function:
 

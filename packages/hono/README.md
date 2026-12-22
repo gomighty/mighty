@@ -1,15 +1,16 @@
-# hono
+# @gomighty/hono
 
-To install dependencies:
+Serve Astro pages from Hono on Node.js or Cloudflare Workers. From the [Mighty checkout](../../README.md), run `pnpm mighty new ../my-app --adapter hono`. Add `--workers` to use Cloudflare.
 
-```bash
-bun install
+```ts
+import { mighty } from "@gomighty/hono";
+import { Hono } from "hono";
+
+const app = new Hono().use(mighty());
+
+app.get("/", (c) => c.render({ component: "index", props: { name: "Ada" } }));
+
+export default app;
 ```
 
-To run:
-
-```bash
-bun run index.ts
-```
-
-This project was created using `bun init` in bun v1.2.23. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+Read the [Hono guide](../docs/src/content/docs/guides/backend-adapters/hono.mdx) for shared context, partials and existing projects.
