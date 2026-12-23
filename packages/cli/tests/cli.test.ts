@@ -6,10 +6,14 @@ import { promisify } from "node:util";
 
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
+import { portNumber, reservePort } from "../src/commands";
+
 const execute = promisify(execFile);
 const bin = path.resolve(import.meta.dirname, "../dist/mighty.mjs");
+const listen = (port: string) =>
+  `require("node:net").createServer().listen(Number(${port}), "127.0.0.1");`;
 
-async function fixture() {
+async function fixture(env: NodeJS.ProcessEnv = {}) {
   const cwd = await mkdtemp(path.join(tmpdir(), "mighty-"));
   onTestFinished(() => rm(cwd, { recursive: true, force: true }));
   const dir = path.join(cwd, "node_modules/.bin");
@@ -20,10 +24,25 @@ async function fixture() {
         mode: 0o755,
       });
     },
-    run: (...args: string[]) => execute(process.execPath, [bin, ...args], { cwd }),
+    run: (...args: string[]) =>
+      execute(process.execPath, [bin, ...args], { cwd, env: { ...process.env, ...env } }),
     read: (filename: string) => readFile(path.join(cwd, filename), "utf8"),
-    write: (filename: string, value: string) => writeFile(path.join(cwd, filename), value),
+    async write(filename: string, value: string) {
+      const file = path.join(cwd, filename);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, value);
+    },
   };
+}
+
+// Leave a listener on an OS-assigned port and check that its successor is free.
+async function occupiedPort(): Promise<number> {
+  const server = await reservePort();
+  onTestFinished(() => server[Symbol.asyncDispose]());
+  const port = portNumber(server);
+  if (port === 65535) return occupiedPort();
+  await using next = await reservePort(port + 1);
+  return portNumber(next) === port + 1 ? port : occupiedPort();
 }
 
 describe.each([
@@ -112,6 +131,68 @@ it("leaves existing projects alone and rejects unknown adapters", async () => {
     "Choose an adapter",
   );
   expect(await app.read("package.json")).toBe("existing");
+});
+
+it("uses the next port for both Wrangler and Laravel's render URL in dev", async () => {
+  const port = await occupiedPort();
+  const app = await fixture();
+  await app.write(
+    "package.json",
+    JSON.stringify({ mighty: { adapter: "laravel-rust", workers: true } }),
+  );
+  const portArg = "process.argv[process.argv.indexOf('--port') + 1]";
+  await app.tool(
+    "cargo",
+    "console.log(process.env.MIGHTY_URL);" + listen("process.env.SERVER_PORT"),
+  );
+  await app.tool("astro", listen(portArg));
+  await app.tool("wrangler", `console.log("wrangler", ${portArg});`);
+  const { stdout } = await app.run("dev", "--port", String(port));
+  expect(stdout).toContain(`Port ${port} is in use`);
+  expect(stdout).toContain(`http://127.0.0.1:${port + 1}/__mighty__/render`);
+  expect(stdout).toContain(`wrangler ${port + 1}`);
+});
+
+async function builtApp(port: number) {
+  const app = await fixture({ PORT: String(port), HOST: "127.0.0.1" });
+  await app.write("package.json", JSON.stringify({ type: "module", mighty: { adapter: "hono" } }));
+  await app.write("astro/dist/mighty/build.json", "{}");
+  await app.write("app.ts", "export default { fetch: () => new Response('ok') };");
+  return app;
+}
+
+it("starts a Node preview on the next port when PORT is occupied", async () => {
+  const port = await occupiedPort();
+  const app = await builtApp(port);
+  const preview = app.run("preview");
+  onTestFinished(() => {
+    preview.child.kill();
+  });
+  preview.child.stdout?.on("data", (chunk) => {
+    if (String(chunk).includes("Mighty listening on")) preview.child.kill();
+  });
+  await expect(preview).rejects.toMatchObject({
+    code: 143,
+    stdout: expect.stringContaining(`Mighty listening on http://127.0.0.1:${port + 1}`),
+  });
+});
+
+it("keeps the configured port in production", async () => {
+  const app = await builtApp(await occupiedPort());
+  await expect(app.run("start")).rejects.toMatchObject({
+    code: 1,
+    stderr: expect.stringContaining("EADDRINUSE"),
+  });
+});
+
+it("fails on an occupied port when --strict-port is set", async () => {
+  const port = await occupiedPort();
+  const app = await fixture();
+  await app.write("package.json", JSON.stringify({ mighty: { adapter: "hono" } }));
+  await expect(app.run("dev", "-p", String(port), "--strict-port")).rejects.toMatchObject({
+    code: 1,
+    stderr: `Port ${port} is in use.\n`,
+  });
 });
 
 it("requires an explicit Node host command before deploying", async () => {

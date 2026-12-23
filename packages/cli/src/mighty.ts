@@ -13,7 +13,9 @@ const usage = `Mighty · Astro with your backend
   mighty build                   Build the frontend and backend
   mighty preview [--port 4321]   Run the production build locally
   mighty start [--port 4321]     Serve Hono or a standalone Node renderer
-  mighty deploy [--dry-run]      Build and deploy to the configured host`;
+  mighty deploy [--dry-run]      Build and deploy to the configured host
+
+  dev and preview try the next available port. Use --strict-port to require the requested port.`;
 
 async function main() {
   const {
@@ -27,11 +29,13 @@ async function main() {
       workers: { type: "boolean" },
       "no-install": { type: "boolean" },
       port: { type: "string", short: "p" },
+      "strict-port": { type: "boolean" },
       "dry-run": { type: "boolean" },
     },
   });
   if (!command || values.help) return console.log(usage);
   if (extra.length || (directory && command !== "new")) throw new Error(usage);
+  if (values["strict-port"] && command !== "dev" && command !== "preview") throw new Error(usage);
   if (command !== "new" && (values.workers || values.adapter || values["no-install"]))
     throw new Error("Choose the backend and runtime with mighty new or in package.json.");
   if (command === "new")
@@ -48,7 +52,7 @@ async function main() {
   switch (command) {
     case "dev":
     case "preview":
-      return local(project, command === "dev", port);
+      return local(project, command === "dev", port, values["strict-port"]);
     case "start": {
       if (project.workers) throw new Error("Run mighty preview for a local Workers build.");
       if (project.adapter !== "hono" && !process.env.MIGHTY_TOKEN)

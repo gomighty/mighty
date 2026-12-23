@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
-import { type Process, freePort, run, supervise } from "./commands";
+import { type Process, freePort, portNumber, reservePort, run, supervise } from "./commands";
 import { native, type Project } from "./project";
 import { renderPath } from "./sidecar";
 import { deployWorkers, workers } from "./workers";
@@ -30,10 +30,17 @@ export async function deploy(project: Project, dryRun: boolean) {
   }
 }
 
-export async function local(project: Project, dev: boolean, port: number) {
+export async function local(project: Project, dev: boolean, requested: number, strict = false) {
+  await using reservation = await reservePort(requested, strict);
+  const port = portNumber(reservation);
+  if (port !== requested)
+    console.log(`Port ${requested} is in use. Using http://127.0.0.1:${port} instead.`);
   if (project.prepareLocal) await run(project.prepareLocal);
   const tasks: Process[] = [];
-  const env: NodeJS.ProcessEnv = { NODE_ENV: dev ? "development" : "production" };
+  const env: NodeJS.ProcessEnv = {
+    NODE_ENV: dev ? "development" : "production",
+    PORT: String(port),
+  };
   if (project.adapter !== "hono") {
     const readyPort = await freePort();
     tasks.push({ command: native[project.adapter].serve(dev, readyPort), readyPort });
@@ -47,10 +54,11 @@ export async function local(project: Project, dev: boolean, port: number) {
     env.CLOUDFLARE_DEV_REGISTRY_PATH = path.resolve(".wrangler/dev-registry");
     env.ASTRO_DEV_BACKGROUND = "0";
     env.CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV = "false";
-    tasks.push(...(await workers(dev, port, env.MIGHTY_BACKEND, env.MIGHTY_TOKEN)));
+    tasks.push(...(await workers(dev, reservation, env.MIGHTY_BACKEND, env.MIGHTY_TOKEN)));
   } else {
     if (dev) env.MIGHTY_HMR_PORT = String(await freePort());
     tasks.push({
+      reservation,
       command: [
         process.execPath,
         ...(dev && project.adapter === "hono" ? ["--watch"] : []),

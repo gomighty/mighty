@@ -1,9 +1,10 @@
 import { writeFile } from "node:fs/promises";
+import type { Server } from "node:net";
 import path from "node:path";
 
 import { readBuildOutput } from "@cloudflare/build-output-utils";
 
-import { type Command, freePort, type Process, run } from "./commands";
+import { type Command, freePort, portNumber, type Process, run } from "./commands";
 
 // Preview the actual Astro build alongside the public Worker with Wrangler's multi-Worker dev server.
 export async function previewConfig() {
@@ -26,14 +27,14 @@ export async function previewConfig() {
   return filename;
 }
 
-export async function workers(dev: boolean, port: number, backend?: string, token?: string) {
+export async function workers(dev: boolean, reservation: Server, backend?: string, token?: string) {
   const commands: Process[] = [];
   const wrangler: Command = [
     "wrangler",
     "dev",
     "--local",
     "--port",
-    String(port),
+    String(portNumber(reservation)),
     "--inspector-port",
     "0",
   ];
@@ -56,7 +57,7 @@ export async function workers(dev: boolean, port: number, backend?: string, toke
   } else wrangler.push("-c", "wrangler.jsonc", "-c", await previewConfig());
   if (backend)
     wrangler.push("--var", `MIGHTY_BACKEND:${backend}`, "--var", `MIGHTY_TOKEN:${token}`);
-  commands.push({ command: wrangler });
+  commands.push({ command: wrangler, reservation });
   return commands;
 }
 

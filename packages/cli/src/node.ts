@@ -1,7 +1,7 @@
+import { once } from "node:events";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createMighty } from "@gomighty/core";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
@@ -17,6 +17,7 @@ export async function start(port: number, hono: boolean, development: boolean, h
     );
     app.all("*", (c) => backend.fetch(c.req.raw, c.env));
   } else {
+    const { createMighty } = await import("@gomighty/core");
     const renderer = await createMighty({
       mode: development ? "development" : "production",
       config: { root: "./astro" },
@@ -24,7 +25,7 @@ export async function start(port: number, hono: boolean, development: boolean, h
     const handle = sidecar(renderer);
     app.all("*", (c) => handle(c.req.raw, process.env));
   }
-  serve({ fetch: app.fetch, port, hostname, overrideGlobalObjects: false }, () => {
-    console.log(`Mighty listening on http://${hostname}:${port}`);
-  });
+  const server = serve({ fetch: app.fetch, port, hostname, overrideGlobalObjects: false });
+  await once(server, "listening");
+  console.log(`Mighty listening on http://${hostname}:${port}`);
 }

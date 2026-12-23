@@ -3,9 +3,15 @@ import { once } from "node:events";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
-const [cwd, port = "4321", mode = "preview"] = process.argv.slice(2);
+import { freePort } from "../src/commands.ts";
+
+const [cwd, requested = "0", mode = "preview"] = process.argv.slice(2);
+const port = String(await freePort(Number(requested)));
 const origin = "http://127.0.0.1:" + port;
-const app = spawn("node_modules/.bin/mighty", [mode, "--port", port], { cwd, stdio: "inherit" });
+const app = spawn("node_modules/.bin/mighty", [mode, "--port", port, "--strict-port"], {
+  cwd,
+  stdio: "inherit",
+});
 const exit = once(app, "exit");
 
 async function waitForApp(deadline = Date.now() + 90_000) {

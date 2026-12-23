@@ -19,10 +19,16 @@ Use `pnpm mighty new` in the [Mighty checkout](/guides/hello-world/installation/
 | `mighty deploy`           | Build and deploy using the [configured target](/guides/core-concepts/production-server/).                                                                                                                                |
 | `mighty deploy --dry-run` | Build, check Worker bundles when applicable and print the host command without running it.                                                                                                                               |
 
-`dev`, `preview` and `start` accept `--port` or `-p`. A flag takes precedence over `PORT`. The default is `4321`. Local servers listen on loopback. Set `HOST` to change the bind address for `start`.
+## Ports
+
+`dev`, `preview` and `start` use `--port` (or `-p`) first, then the `PORT` environment variable, then `4321`.
+
+`dev` and `preview` listen on `127.0.0.1`. If the requested port is busy, Mighty tries consecutive ports and prints the selected URL. For example, if both `4321` and `4322` are in use, the app starts on `4323`. Laravel's render URL follows the selected port automatically.
+
+Pass `--strict-port` to `dev` or `preview` when a script or callback requires a fixed port. The command exits with an error if that port is busy. Production `start` always requires its configured port. Set `HOST` to change its bind address.
 
 ```sh
-npm run dev -- --port 3000
+npm run dev -- --port 3000 --strict-port
 # Stop development with Ctrl+C before previewing.
 npm run build
 npm run preview

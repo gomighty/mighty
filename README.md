@@ -15,7 +15,9 @@ npm run dev
 
 Choose a backend and a renderer in the installer, or pass `--adapter hono`, `--adapter laravel-php`, `--adapter laravel-rust` or `--adapter laravel-go`. Add `--workers` to render on Cloudflare Workers. Laravel apps also need their native toolchain and host.
 
-Open `http://127.0.0.1:4321` and create an account. Every starter includes sign-in, a private task dashboard and settings for your display name and password. The Laravel kits use their framework's authentication. Hono uses Better Auth. Local storage is SQLite, or D1 for Hono on Workers.
+Open the app URL printed in your terminal and create an account. Mighty tries `http://127.0.0.1:4321` first and moves to the next free port if it's busy.
+
+Every starter includes sign-in, a private task dashboard and settings for your display name and password. The Laravel kits use their framework's authentication. Hono uses Better Auth. Local storage is SQLite, or D1 for Hono on Workers.
 
 The installer packs the local npm packages into your app's `.mighty/` folder and copies the native adapter into `mighty/` for Laravel. Keep both in source control. Use `npm run build`, `npm run preview` and `npm run deploy -- --dry-run` inside the app. Node deployments require a configured host command.
 

@@ -1,20 +1,38 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { connect, createServer } from "node:net";
+import { connect, createServer, type Server } from "node:net";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 export type Command = [string, ...string[]];
-export type Process = { command: Command; readyPort?: number };
+export type Process = { command: Command; readyPort?: number; reservation?: Server };
 
-export async function freePort() {
-  const socket = createServer();
-  socket.listen(0, "127.0.0.1");
-  await once(socket, "listening");
-  const address = socket.address();
-  socket.close();
+// Keep the public port reserved while the native backend compiles and starts.
+export async function reservePort(port = 0, strict = false): Promise<Server> {
+  const server = createServer((connection) => connection.destroy());
+  server.listen(port, "127.0.0.1");
+  try {
+    await once(server, "listening");
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "EADDRINUSE") || !port)
+      throw error;
+    if (strict) throw new Error(`Port ${port} is in use.`, { cause: error });
+    if (port === 65535)
+      throw new Error("Port 65535 is in use. Choose a lower port with --port.", { cause: error });
+    return reservePort(port + 1);
+  }
+  return server;
+}
+
+export function portNumber(server: Server) {
+  const address = server.address();
   if (!address || typeof address === "string") throw new Error("Expected a TCP port");
   return address.port;
+}
+
+export async function freePort(port = 0) {
+  await using server = await reservePort(port, true);
+  return portNumber(server);
 }
 
 async function waitUntilListening(port: number, signal: AbortSignal): Promise<void> {
@@ -58,6 +76,7 @@ export async function supervise(processes: Process[], env: NodeJS.ProcessEnv, cw
     const task = processes[index];
     if (!task || abort.signal.aborted) return;
     const [file, ...args] = task.command;
+    task.reservation?.close();
     const child = spawn(file, args, {
       cwd,
       detached: group,
