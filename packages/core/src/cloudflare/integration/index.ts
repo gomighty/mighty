@@ -21,6 +21,7 @@ export default function mighty(): AstroIntegration {
         updateConfig({
           vite: {
             base: ASSET_MOUNT,
+            server: { ws: { path: "hmr" } },
             plugins: [developmentPlugin()],
           },
         });

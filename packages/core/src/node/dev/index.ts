@@ -28,15 +28,7 @@ export async function createDevelopmentInstance(
   const mightyConfig: AstroInlineConfig = {
     vite: {
       base: ASSET_MOUNT,
-      plugins: [
-        {
-          name: "mighty:middleware",
-          enforce: "pre",
-          // Merging two vite.server objects before Astro hands off to Vite
-          // copies server.ws options through Vite's deprecated server.hmr setters.
-          config: () => ({ server: { middlewareMode: true, ...(origin && { origin }) } }),
-        },
-      ],
+      server: { middlewareMode: true, ...(origin && { origin }) },
     },
     integrations: [
       {
