@@ -19,6 +19,8 @@ npm run dev
 
 Wait for Cargo to finish compiling and Laravel to start, then open the public URL printed by Mighty. The first build can take a few minutes. Astro updates the page as you edit it. Restart the command after changing Rust code.
 
+The starter uses [Cargo profile overrides](https://doc.rust-lang.org/cargo/reference/profiles.html#overrides) to compile `bcrypt` and `blowfish` at optimization level 3 during development. This speeds up registration and sign-in while preserving [Laravel's password hashing cost](https://laravel.com/rust/docs/hashing). Your application code keeps its usual development settings.
+
 Add `--workers` to `mighty new` to run the renderer on Cloudflare Workers. The native Rust process owns the database in both setups.
 
 ## Explore the starter
