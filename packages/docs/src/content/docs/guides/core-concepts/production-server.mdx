@@ -16,6 +16,34 @@ Mighty writes [build metadata](/guides/backend-adapters/write-your-own-adapter/#
 
 Keep `astro/dist/mighty/` and `astro/dist/server/` out of public file servers. The starters serve generated files under `/_astro/` and route image requests to `/_image`. The backend owns other public files such as `robots.txt`. Preserve previous hashed assets while cached documents may reference them.
 
+## Configure the Hono starter
+
+Use HTTPS and set `BETTER_AUTH_URL` to your public origin, such as `https://tasks.example.com`. Generate a production `BETTER_AUTH_SECRET` with `openssl rand -hex 32` and keep it stable across releases. Both values belong on the Hono server. Keep account pages out of any shared cache.
+
+### SQLite on Node
+
+Set both environment variables on the host. Ship `migrations/` and mount a persistent, writable volume at `storage/`. The starter applies pending migrations to `storage/app.sqlite` when the server starts. The default configuration assumes one Node instance. Behind a reverse proxy, the login limiter sees the socket peer, so configure a trusted source for client addresses before serving multiple users through that proxy.
+
+### D1 on Workers
+
+From the project root, create the [D1 database](https://developers.cloudflare.com/d1/get-started/) named in `wrangler.jsonc`. For an app named `my-app`, run the following command.
+
+```sh
+npx wrangler d1 create my-app-db
+```
+
+Copy the returned `database_id` into the existing `DB` entry in `wrangler.jsonc`. Leave `preview_database_id` and `wrangler.dev.jsonc` unchanged so development and preview continue using the same local data.
+
+Store the public HTTPS origin and the generated secret as Worker secrets so that local preview keeps its loopback origin. Enter each value when prompted, then apply the [remote migrations](https://developers.cloudflare.com/d1/reference/migrations/) before serving traffic.
+
+```sh
+npx wrangler secret put BETTER_AUTH_URL --config wrangler.jsonc
+npx wrangler secret put BETTER_AUTH_SECRET --config wrangler.jsonc
+npx wrangler d1 migrations apply DB --remote --config wrangler.jsonc
+```
+
+Run the migration command again when releasing schema changes. `mighty deploy` ships the code. It leaves production data migrations to you.
+
 ## Node.js
 
 Ship the project with its dependencies and `astro/dist/` from the same build. Hono also needs `app.ts` and its imports. Run `npm start` to serve Hono or start a standalone Laravel sidecar. The default bind address is `127.0.0.1:4321`. Set `HOST` and `PORT` to match your service network.
@@ -39,7 +67,7 @@ Host Laravel PHP, Rust or Go separately from the rendering process. A Workers de
 1. Set the same high-entropy secret as `MIGHTY_TOKEN` in the Laravel and renderer environments. On Workers, use `npx wrangler secret put MIGHTY_TOKEN` for the **public Worker** from the app root. The HTTP endpoint refuses requests until a token is set.
 2. Set Laravel's `MIGHTY_URL` to the full render URL, such as `http://127.0.0.1:4321/__mighty__/render` for a colocated process or `https://pages.example.com/__mighty__/render` for a remote sidecar. Use HTTPS across networks. Keep both values server-side.
 3. Route ordinary requests to Laravel. Proxy `/_astro/*` and `/_image`, including query strings, to the sidecar. Keep `MIGHTY_BACKEND` unset in production. It enables local forwarding during development and preview.
-4. Configure the native application's production key, public URL and environment. Disable debug output. See the [PHP](/guides/backend-adapters/laravel/), [Rust](/guides/backend-adapters/laravel-rust/) and [Go](/guides/backend-adapters/laravel-go/) guides for framework details.
+4. Configure the native application's production key, public URL and environment. Disable debug output, configure persistent storage and apply the starter migrations before serving requests. See the [PHP](/guides/backend-adapters/laravel/), [Rust](/guides/backend-adapters/laravel-rust/) and [Go](/guides/backend-adapters/laravel-go/) guides for framework details.
 
 For example, these Nginx locations inside your Laravel virtual host forward the default asset paths to a local Node sidecar.
 

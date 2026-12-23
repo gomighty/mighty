@@ -6,8 +6,9 @@ rust-version = "1.99"
 publish = false
 
 [dependencies]
-laravel-rust = { version = "0.4", default-features = false }
+laravel-rust = { version = "0.4", default-features = false, features = ["database-sqlite"] }
 mighty = { package = "mighty-laravel", path = "mighty" }
+serde = { version = "1", features = ["derive"] }
 
 [profile.dev]
 debug = 0

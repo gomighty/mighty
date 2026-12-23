@@ -15,7 +15,7 @@ export async function start(port: number, hono: boolean, development: boolean, h
     const { default: backend }: { default: Hono } = await import(
       pathToFileURL(path.resolve("app.ts")).href
     );
-    app.all("*", (c) => backend.fetch(c.req.raw));
+    app.all("*", (c) => backend.fetch(c.req.raw, c.env));
   } else {
     const renderer = await createMighty({
       mode: development ? "development" : "production",

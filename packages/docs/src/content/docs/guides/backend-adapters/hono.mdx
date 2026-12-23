@@ -19,9 +19,19 @@ npm run dev
 
 Add `--workers` to `new` for Cloudflare. The CLI loads the default export from `app.ts`. It supplies the Node HTTP server or starts Wrangler and Astro together.
 
+## Authentication and dashboard
+
+The kit uses [Better Auth](https://better-auth.com/docs/introduction) for email and password accounts. Create an account at `/register` to open the dashboard.
+
+- `auth.ts` reads the session, protects POST requests with a signed CSRF token and shares the user's name, email and form feedback with Astro. It forwards only the fields each form needs to Better Auth.
+- `app.ts` handles the forms and queries tasks by the authenticated user's ID. The session middleware treats `/`, `/login` and `/register` as guest pages. Add new protected routes after that middleware.
+- `database.ts` connects to SQLite on Node or the `DB` binding on Workers. Both use the numbered SQL files in `migrations/`. Add a new file for each schema change.
+
+The installer writes `BETTER_AUTH_SECRET` to `.env` on Node or `.dev.vars` on Workers. The default configuration allows local development at `127.0.0.1` and `localhost`. Follow the [deployment guide](/guides/core-concepts/production-server/#configure-the-hono-starter) to set a public origin, configure a production secret and prepare storage.
+
 ## Render a page
 
-Register `mighty()` before your routes. This example passes a prop to `astro/src/pages/index.astro` and shares the backend name with nested components.
+Register `mighty()` before your routes. This standalone example passes a prop to `astro/src/pages/hello.astro` and shares the backend name with nested components.
 
 ```ts title="app.ts"
 import { mighty } from "@gomighty/hono";
@@ -35,15 +45,15 @@ declare module "@gomighty/hono" {
 
 const app = new Hono().use(mighty());
 
-app.get("/", (c) => {
+app.get("/hello", (c) => {
   c.var.share({ backend: "Hono" });
-  return c.render({ component: "index", props: { name: "Mighty" } });
+  return c.render({ component: "hello", props: { name: "Mighty" } });
 });
 
 export default app;
 ```
 
-```astro title="astro/src/pages/index.astro"
+```astro title="astro/src/pages/hello.astro"
 ---
 import { shared } from "@gomighty/hono";
 

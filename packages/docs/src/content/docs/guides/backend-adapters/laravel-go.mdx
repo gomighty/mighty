@@ -1,6 +1,6 @@
 ---
 title: Laravel Go
-description: Render Astro pages from Laravel Go routes, share request data, and combine partials in a Go response.
+description: Start a Laravel Go app with authentication and a task dashboard, or render Astro pages and partials from your own handlers.
 sidebar:
   order: 5
 ---
@@ -9,7 +9,7 @@ The Laravel Go adapter turns an Astro page into a `*web.Response`. Laravel owns 
 
 ## Start a project
 
-Install [Go 1.27 or later](https://laravel.com/go/docs) and follow the [installation guide](/guides/hello-world/installation) to build the Mighty checkout. From its root, run the following commands.
+Install [Go 1.27 or later](https://laravel.com/go/docs) and follow the [installation guide](/guides/hello-world/installation) to prepare Node.js and the Mighty checkout. From its root, run the following commands.
 
 ```sh
 pnpm mighty new ../my-app --adapter laravel-go
@@ -17,13 +17,25 @@ cd ../my-app
 npm run dev
 ```
 
-Add `--workers` to the `new` command to use Cloudflare Workers for rendering. Your Go application runs separately in both setups.
+Add `--workers` to the `new` command to use Cloudflare Workers for rendering. The Go process owns the database in both setups.
 
-Wait for Go to finish compiling and Astro to start. Open the public URL printed by Mighty or Wrangler. The starter registers the adapter in `main.go`. The handler in `routes/web.go` renders `astro/src/pages/index.astro` at `/`. Restart the development command after editing Go files.
+Wait for Go to finish compiling and Astro to start. Open the public URL printed by Mighty or Wrangler. Restart the development command after editing Go files.
+
+## Explore the starter
+
+The installer generates a local `APP_KEY` in `.env`. The starter includes Laravel's [SQLite driver](https://laravel.com/go/docs/database), which runs without a C compiler. When Mighty starts development or preview with `APP_ENV=local`, the app creates `storage/` and runs pending migrations against `storage/database.sqlite`. Both commands use the same local accounts, sessions, and tasks.
+
+Register at `/register` to open your private `/dashboard`. Add, complete, and delete tasks. Change your name or password at `/settings`, then sign out and return through `/login`.
+
+- `main.go` registers the adapter, session middleware, and database migrations. `routes/web.go` groups guest and authenticated routes.
+- `handlers/auth.go` handles registration, throttled login, logout, and account updates. `handlers/pages.go` shares the current user, CSRF token, and form feedback with Astro.
+- `handlers/tasks.go` scopes task queries to the signed-in user and sends the newest tasks first to `astro/src/pages/dashboard.astro` as `Astro.props.tasks`.
+
+Run `go test ./...` to exercise the starter against an in-memory database.
 
 ## Render a page
 
-Add a [Laravel route](https://laravel.com/go/docs/routing) inside `routes.Web`. This one serves the page named `users/show` at `/profile`.
+For a standalone example, import `mighty "github.com/gomighty/mighty/adapters/laravel-go"` and `"go.laravel.com/web"` in `routes/web.go`. Add this [Laravel route](https://laravel.com/go/docs/routing) inside `routes.Web`. It serves a new page named `users/show` at `/profile` independently of the starter's account routes.
 
 ```go title="routes/web.go"
 route.Get("/profile", func(r *web.Request) *web.Response {
@@ -86,10 +98,10 @@ route.Get("/summary", func(r *web.Request) *web.Response {
 
 ## Add Mighty to an existing project
 
-Use an app compatible with the starter's `go.laravel.com` v0.4.0. Generate a starter alongside it to get the matching Astro files and Go module.
+Use an app compatible with the starter's `go.laravel.com` v0.4.0. Generate a starter alongside it with `--no-install` to get the matching Astro files and Go module. Keep your own authentication and migrations. Replace the starter pages with your own or supply the account data and form handlers they expect.
 
 1. Copy `astro/`, `mighty/`, and the hidden `.mighty/` directory containing the packed npm dependencies into the application root. For Workers, also copy `worker.ts`, `development.json`, and both Wrangler configuration files.
-2. Merge the starter's scripts, dependencies, and `mighty` settings into your `package.json`. Set `mighty.adapter` to `laravel-go`. Include the starter's Astro types in your TypeScript configuration.
+2. Merge the starter's scripts, dependencies, overrides, and `mighty` settings into your `package.json`. Set `mighty.adapter` to `laravel-go`. Include the starter's Astro types in your TypeScript configuration.
 3. Run `npm install`, then resolve the Go adapter locally from your application's module root.
 
 ```sh
@@ -103,10 +115,22 @@ Import `mighty "github.com/gomighty/mighty/adapters/laravel-go"` in the route fi
 Packages: []laravel.Package{mighty.Package{}},
 ```
 
-For local development and preview, copy the starter's `Middleware` callback into your options or merge it with your existing callback. When the CLI sets `MIGHTY_BACKEND`, Laravel [trusts the loopback proxy](https://laravel.com/go/docs/middleware#trusting-proxies) so generated links use the public host and port. Leave `MIGHTY_BACKEND` unset in production.
+For local development and preview, merge the starter's `MIGHTY_BACKEND` check and `m.Proxies` assignment into your existing `Middleware` callback. Laravel [trusts the loopback proxy](https://laravel.com/go/docs/middleware#trusting-proxies) so generated links use the public host and port. Leave `MIGHTY_BACKEND` unset in production.
 
 ## Build and deploy
 
-Keep the Go entrypoint at the project root and retain your own `APP_KEY`. The CLI runs `go run .` in development and builds `build/app` for preview. It supplies `SERVER_HOST`, `SERVER_PORT`, `MIGHTY_URL`, and `MIGHTY_TOKEN` for development and preview.
+Keep the Go entrypoint at the project root. The CLI runs `go run .` in development. `npm run build` builds Astro and compiles `build/app` for preview. The CLI supplies `SERVER_HOST`, `SERVER_PORT`, `MIGHTY_URL`, and `MIGHTY_TOKEN` for development and preview.
 
-In production, set `APP_ENV=production` and `APP_URL` to your public origin so [Laravel trusts the request host](https://laravel.com/go/docs/middleware#trusting-hosts). Set `MIGHTY_URL` to the full render endpoint, including `/__mighty__/render`, and configure the same private `MIGHTY_TOKEN` on Laravel and the sidecar. See the [production guide](/guides/core-concepts/production-server) for deployment and asset routing.
+In production, use a stable production `APP_KEY`, set `APP_ENV=production` and `APP_DEBUG=false`, and set `APP_URL` to your public origin so [Laravel trusts the request host](https://laravel.com/go/docs/middleware#trusting-hosts).
+
+For a single Go host, mount a persistent writable volume for SQLite. With a volume at `/data`, set the following production variables so accounts, tasks, sessions, and login throttling survive releases.
+
+```dotenv
+DATABASE_URL=sqlite:///data/database.sqlite
+SESSION_DRIVER=database
+CACHE_STORE=database
+```
+
+The starter registers its migrations in `database/migrations/migrations.go`. Back up the database and run [`./build/app migrate --force`](https://laravel.com/go/docs/deployment) on the Go host once per release before starting the new binary. Only the local CLI runs migrations automatically.
+
+Set `MIGHTY_URL` to the full render endpoint, including `/__mighty__/render`, and configure the same private `MIGHTY_TOKEN` on Laravel and the sidecar. See the [production guide](/guides/core-concepts/production-server) for deployment and asset routing.

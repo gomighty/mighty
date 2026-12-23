@@ -5,6 +5,7 @@
   "license": "MIT",
   "require": {
     "php": "^8.3",
+    "ext-pdo_sqlite": "*",
     "gomighty/laravel-php": "dev-main",
     "laravel/framework": "^13.0"
   },

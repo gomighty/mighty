@@ -45,6 +45,8 @@ The installer records the choices in `package.json`. Keep these values in sync w
 
 `deploy` is an optional command and argument list run from the app root. This example requires an already configured Fly app and its CLI. Use the command for your own hosting provider. Node projects require this setting to deploy. Workers projects run it after both Workers have deployed, which lets a Laravel project deploy its native backend too. Do not put secrets in the argument list.
 
+The optional `prepareLocal` command runs once before each `dev` or `preview` session. The Hono Workers kit uses it to run `wrangler d1 migrations apply DB --config wrangler.dev.jsonc --local --force`. It leaves the remote database untouched. The CLI skips this command for builds, production starts and deployments.
+
 ## Backend commands
 
 | Adapter      | Development                            | Build                                       | Local preview                        |

@@ -1,4 +1,4 @@
-name: Laravel adapters
+name: Adapters and starter kits
 on: push
 
 permissions:
@@ -46,3 +46,46 @@ jobs:
           cache-dependency-path: adapters/laravel-go/go.sum
       - run: go vet ./...
       - run: go test ./...
+
+  starter:
+    name: Starter (${{ matrix.adapter }}, ${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        adapter: [hono, laravel-php, laravel-rust, laravel-go]
+        runtime: [node, workers]
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          cache: true
+      - uses: shivammathur/setup-php@v2
+        if: matrix.adapter == 'laravel-php'
+        with:
+          php-version: "8.5"
+          extensions: pdo_sqlite
+          tools: composer:v2
+          coverage: none
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.adapter == 'laravel-rust'
+      - uses: actions/setup-go@v7
+        if: matrix.adapter == 'laravel-go'
+        with:
+          go-version-file: packages/cli/templates/laravel-go/go.mod
+          cache-dependency-path: packages/cli/templates/laravel-go/go.sum
+      - run: pnpm mighty new "$RUNNER_TEMP/my-app" --adapter "${{ matrix.adapter }}" ${{ matrix.runtime == 'workers' && '--workers' || '' }}
+      - run: npm run build
+        working-directory: ${{ runner.temp }}/my-app
+      # The native backend is identical for both renderers. Test it once per adapter.
+      - run: go test ./...
+        if: matrix.adapter == 'laravel-go' && matrix.runtime == 'node'
+        working-directory: ${{ runner.temp }}/my-app
+      - run: cargo test --release
+        if: matrix.adapter == 'laravel-rust' && matrix.runtime == 'node'
+        working-directory: ${{ runner.temp }}/my-app
+      - run: node packages/cli/e2e/run.mjs "$RUNNER_TEMP/my-app"

@@ -15,6 +15,10 @@ async function cloudflare(root: string, name: string, hono: boolean) {
     main: hono ? "app.ts" : "worker.ts",
     compatibility_date: "2026-12-01",
     services: [{ binding: "GOMIGHTY_RENDERER", service: renderer }],
+    // Keep the same local D1 database after a production database_id is configured.
+    ...(hono && {
+      d1_databases: [{ binding: "DB", database_name: name + "-db", preview_database_id: "DB" }],
+    }),
   };
   const save = (file: string, data: unknown) =>
     writeFile(path.join(root, file), JSON.stringify(data, null, 2) + "\n");
@@ -85,6 +89,10 @@ async function scaffold(root: string, project: Project) {
   const hono = adapter === "hono";
   await cp(path.join(templates, "common"), root, { recursive: true });
   await cp(path.join(templates, adapter), root, { recursive: true });
+  if (hono)
+    await cp(path.join(templates, workers ? "hono-workers" : "hono-node"), root, {
+      recursive: true,
+    });
   await cp(path.join(templates, workers ? "workers" : "node"), root, { recursive: true });
   const files = await readdir(root, { recursive: true });
   await Promise.all(
@@ -93,8 +101,17 @@ async function scaffold(root: string, project: Project) {
       .map((file) => rename(path.join(root, file), path.join(root, file.slice(0, -5)))),
   );
   if (workers) await cloudflare(root, name, hono);
-  if (!hono && adapter !== "laravel-php") {
-    const env = "APP_ENV=local\nAPP_KEY=\n";
+  if (hono) {
+    const file = workers ? ".dev.vars" : ".env";
+    const secret = randomBytes(32).toString("hex");
+    await writeFile(path.join(root, file), "BETTER_AUTH_SECRET=" + secret + "\n", { mode: 0o600 });
+    await writeFile(path.join(root, file + ".example"), "BETTER_AUTH_SECRET=\n");
+  } else if (adapter !== "laravel-php") {
+    const storage =
+      adapter === "laravel-go"
+        ? "DATABASE_URL=sqlite:storage/database.sqlite\nCACHE_STORE=database\n"
+        : "DB_CONNECTION=sqlite\nDATABASE_URL=sqlite://storage/app.sqlite?mode=rwc\nCACHE_STORE=database\n";
+    const env = "APP_ENV=local\nAPP_KEY=\nSESSION_DRIVER=database\n" + storage;
     await writeFile(path.join(root, ".env.example"), env);
     await writeFile(
       path.join(root, ".env"),
@@ -108,6 +125,8 @@ async function scaffold(root: string, project: Project) {
 .astro/
 dist/
 .dev.vars*
+!.dev.vars.example
+*.sqlite*
 .env
 .cloudflare/
 .wrangler/
@@ -122,7 +141,23 @@ target/
     name,
     private: true,
     type: "module",
-    mighty: project,
+    mighty: {
+      ...project,
+      ...(workers &&
+        hono && {
+          prepareLocal: [
+            "wrangler",
+            "d1",
+            "migrations",
+            "apply",
+            "DB",
+            "--config",
+            "wrangler.dev.jsonc",
+            "--local",
+            "--force",
+          ],
+        }),
+    },
     scripts: {
       dev: "mighty dev",
       build: "mighty build",
@@ -130,13 +165,18 @@ target/
       deploy: "mighty deploy",
       ...(!workers && { start: "mighty start" }),
     },
-    // SVGO 4.1 still selects the older parser through css-select.
-    overrides: { svgo: { "css-what": "8.1.0" } },
+    devDependencies: {
+      "@types/node": "^24",
+      ...(workers && hono && { "@cloudflare/workers-types": "5.20261208.1" }),
+    },
+    // Keep SVGO’s selector dependencies on patched versions.
+    overrides: { svgo: { "css-what": "8.1.0", "css-select": "7.0.0" } },
     dependencies: {
       ...(await packages(root, hono)),
       astro: "7.5.0",
       vite: "8.4.5",
-      ...(hono && { hono: "4.13.23" }),
+      "@fontsource-variable/space-grotesk": "5.3.1",
+      ...(hono && { hono: "4.13.28", "better-auth": "1.7.31" }),
       ...(workers && { "@astrojs/cloudflare": "15.0.0", cf: "1.1.0", wrangler: "4.173.1" }),
     },
   };
@@ -147,7 +187,11 @@ target/
       {
         extends: "astro/tsconfigs/strict",
         include: ["astro/.astro/types.d.ts", "astro/src/**/*", "*.ts"],
-        compilerOptions: { ...(workers && { customConditions: ["workerd"] }) },
+        compilerOptions: {
+          allowImportingTsExtensions: true,
+          ...(workers && { customConditions: ["workerd"] }),
+          ...(workers && hono && { types: ["@cloudflare/workers-types", "node"] }),
+        },
       },
       null,
       2,
@@ -193,5 +237,5 @@ export async function create(
   );
   if (!install)
     console.log("  npm install" + (adapter === "laravel-php" ? "\n  composer install" : ""));
-  console.log("  npm run dev\n");
+  console.log("  npm run dev\n\nOpen /register to create your first account.\n");
 }

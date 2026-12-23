@@ -1,0 +1,24 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
+if (existsSync(".env")) process.loadEnvFile();
+mkdirSync("storage", { recursive: true });
+export const database = new DatabaseSync("storage/app.sqlite");
+export const secret = process.env.BETTER_AUTH_SECRET;
+export const baseURL = process.env.BETTER_AUTH_URL;
+
+// Use the same numbered SQL migrations as the Workers starter.
+database.exec("CREATE TABLE IF NOT EXISTS migrations (name TEXT PRIMARY KEY)");
+for (const file of readdirSync("migrations")
+  .filter((f) => f.endsWith(".sql"))
+  .sort()) {
+  if (database.prepare("SELECT 1 FROM migrations WHERE name = ?").get(file)) continue;
+  database.exec("BEGIN IMMEDIATE");
+  database.exec(readFileSync("migrations/" + file, "utf8"));
+  database.prepare("INSERT INTO migrations VALUES (?)").run(file);
+  database.exec("COMMIT");
+}
+
+export async function query(sql: string, ...args: string[]) {
+  return database.prepare(sql).all(...args);
+}

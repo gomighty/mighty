@@ -31,6 +31,7 @@ export async function deploy(project: Project, dryRun: boolean) {
 }
 
 export async function local(project: Project, dev: boolean, port: number) {
+  if (project.prepareLocal) await run(project.prepareLocal);
   const tasks: Process[] = [];
   const env: NodeJS.ProcessEnv = { NODE_ENV: dev ? "development" : "production" };
   if (project.adapter !== "hono") {

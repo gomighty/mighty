@@ -1,30 +1,28 @@
-import { cp } from "node:fs/promises";
+import { cp, glob } from "node:fs/promises";
 import path from "node:path";
 
-// Only ship starter sources. Local installs, framework caches and secrets stay out of the package.
+// Only ship starter sources. Local databases, generated caches and secrets stay out of the package.
 const sources = [
-  "common/astro/src/pages/index.astro.tmpl",
-  "hono/app.ts.tmpl",
+  "common/astro/src/**/*.tmpl",
+  "hono*/*.tmpl",
+  "hono/migrations/*.sql",
   "node/astro/astro.config.ts.tmpl",
   "workers/astro/astro.config.ts.tmpl",
   "laravel-php/.env.example",
   "laravel-php/artisan",
   "laravel-php/composer.json",
-  "laravel-php/bootstrap/app.php",
-  "laravel-php/bootstrap/setup.php",
-  "laravel-php/public/index.php",
-  "laravel-php/routes/web.php",
-  "laravel-go/go.mod",
-  "laravel-go/go.sum",
-  "laravel-go/main.go",
-  "laravel-go/routes/web.go",
+  "laravel-php/{bootstrap,public,routes}/*.php",
+  "laravel-php/{app,database/migrations}/**/*.php",
+  "laravel-go/go.{mod,sum}",
+  "laravel-go/*.go",
+  "laravel-go/{database,handlers,models,routes}/**/*.go",
   "laravel-rust/Cargo.toml",
-  "laravel-rust/src",
+  "laravel-rust/build.rs",
+  "laravel-rust/{src,database/migrations}/**/*.rs",
 ];
+const sourceFiles = await Array.fromAsync(glob(sources, { cwd: "templates" }));
 await Promise.all(
-  sources.map((file) =>
-    cp(path.join("templates", file), path.join("dist/templates", file), { recursive: true }),
-  ),
+  sourceFiles.map((file) => cp(path.join("templates", file), path.join("dist/templates", file))),
 );
 const adapters = {
   "laravel-php": ["composer.json", "config", "src"],

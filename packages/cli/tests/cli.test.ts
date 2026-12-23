@@ -43,10 +43,19 @@ describe.each([
       ...(workers ? ["--workers"] : []),
     );
     const pkg = JSON.parse(await app.read("demo/package.json"));
-    expect(pkg.mighty).toEqual({ adapter, workers });
+    expect(pkg.mighty).toMatchObject({ adapter, workers });
     expect(pkg.scripts.dev).toBe("mighty dev");
     expect(await app.read("demo/" + route)).toContain("index");
-    expect(await app.read("demo/astro/src/pages/index.astro")).toContain("getContext()");
+    expect(await app.read("demo/astro/src/context.ts")).toContain("getContext()");
+    expect(await app.read("demo/astro/src/pages/dashboard.astro")).toContain('action="/tasks"');
+    expect(await app.read("demo/astro/src/pages/settings.astro")).toContain(
+      'action="/settings/password"',
+    );
+    expect(await app.read("demo/astro/src/components/Credentials.astro")).toContain(
+      'name="_token"',
+    );
+    expect(await app.read("demo/astro/src/pages/register.astro")).toContain("Credentials");
+    expect(await app.read("demo/astro/src/pages/login.astro")).toContain("Credentials");
     return app;
   }
 
@@ -73,6 +82,27 @@ it.each(["laravel-php", "laravel-rust", "laravel-go"])(
     expect(await app.read("demo/.env.example")).toContain("APP_KEY=\n");
   },
 );
+
+it("provisions independent local Hono secrets and applies migrations to local D1 only", async () => {
+  const app = await fixture();
+  await app.run("new", "demo", "-a", "hono", "--workers", "--no-install");
+  await app.run("new", "node", "-a", "hono", "--no-install");
+  const worker = JSON.parse(await app.read("demo/wrangler.jsonc"));
+  const development = JSON.parse(await app.read("demo/wrangler.dev.jsonc"));
+  expect(worker.d1_databases[0]).toEqual({
+    binding: "DB",
+    database_name: "demo-db",
+    preview_database_id: "DB",
+  });
+  expect(development.d1_databases).toEqual(worker.d1_databases);
+  expect(JSON.parse(await app.read("demo/package.json")).mighty.prepareLocal).toContain("--local");
+  expect(await app.read("demo/migrations/0001_auth.sql")).toContain('create table "user"');
+  expect(await app.read("node/migrations/0002_tasks.sql")).toContain("CREATE TABLE tasks");
+  const secret = await app.read("demo/.dev.vars");
+  expect(secret).toMatch(/^BETTER_AUTH_SECRET=[a-f0-9]{64}\n$/);
+  expect(await app.read("node/.env")).not.toBe(secret);
+  expect(await app.read("demo/.dev.vars.example")).toBe("BETTER_AUTH_SECRET=\n");
+});
 
 it("leaves existing projects alone and rejects unknown adapters", async () => {
   const app = await fixture();

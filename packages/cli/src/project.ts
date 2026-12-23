@@ -10,7 +10,12 @@ export const adapters = {
 };
 
 export type Adapter = keyof typeof adapters;
-export type Project = { adapter: Adapter; workers?: boolean; deploy?: Command };
+export type Project = {
+  adapter: Adapter;
+  workers?: boolean;
+  prepareLocal?: Command;
+  deploy?: Command;
+};
 
 function isAdapter(name: string): name is Adapter {
   return Object.hasOwn(adapters, name);

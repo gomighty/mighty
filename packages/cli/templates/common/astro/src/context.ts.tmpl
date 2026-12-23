@@ -1,0 +1,14 @@
+import { getContext } from "@gomighty/core/context";
+
+type Session = {
+  backend: string;
+  user: { name: string; email: string } | null;
+  csrf: string;
+  errors?: Record<string, string>;
+  old?: { name?: string; email?: string; title?: string };
+  status?: string;
+};
+
+export function session() {
+  return getContext() as Session;
+}
