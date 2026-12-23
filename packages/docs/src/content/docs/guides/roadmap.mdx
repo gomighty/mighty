@@ -6,6 +6,7 @@ description: What works with Mighty today, and which responsibilities stay with 
 ## Available today
 
 - [Four starter kits](/guides/hello-world/installation/) with registration, sign-in, account settings and a private task dashboard on Node.js or Cloudflare Workers.
+- [View transitions](/guides/hello-world/installation/#view-transitions) with Astro's `ClientRouter` in every starter.
 - [A common CLI](/guides/hello-world/cli/) for development, builds, preview and deployment.
 - On-demand Astro pages, private prerendered HTML, shared context and partials.
 - Scoped styles, client scripts, UI islands with their Astro integrations and Astro image optimization.
@@ -15,6 +16,6 @@ description: What works with Mighty today, and which responsibilities stay with 
 
 The backend owns routing and the original request. Mighty does not run Astro middleware, expose Astro endpoints as application routes, translate backend sessions into `Astro.session`, or provide an Astro Actions bridge. Use backend forms, validation and session handlers. Pass the values needed by the page through props or shared context.
 
-Navigation uses normal document requests. Use Astro client scripts or hydrated islands for interactivity. There is no built-in SPA router or automatic TypeScript generation from native backend types.
+Mighty does not generate TypeScript types from native backend types.
 
 Mighty uses Astro's experimental Container API. The starter versions are tested together. Review the [repository](https://github.com/gomighty/mighty) before updating Astro or either pre-1.0 Laravel framework.

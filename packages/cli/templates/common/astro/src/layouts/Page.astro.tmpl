@@ -1,6 +1,8 @@
 ---
 import "@fontsource-variable/space-grotesk";
 import "../styles/app.css";
+import { ClientRouter } from "astro:transitions";
+
 import Logo from "../components/Logo.astro";
 import { session } from "../context";
 
@@ -14,11 +16,12 @@ const { user, backend, csrf } = session();
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" transition:name="root" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} · Mighty</title>
+    <ClientRouter fallback="swap" />
   </head>
   <body>
     <header>

@@ -66,6 +66,9 @@ describe.each([
     expect(pkg.scripts.dev).toBe("mighty dev");
     expect(await app.read("demo/" + route)).toContain("index");
     expect(await app.read("demo/astro/src/context.ts")).toContain("getContext()");
+    const layout = await app.read("demo/astro/src/layouts/Page.astro");
+    expect(layout).toContain('transition:animate="none"');
+    expect(layout).toContain('<ClientRouter fallback="swap" />');
     expect(await app.read("demo/astro/src/pages/dashboard.astro")).toContain('action="/tasks"');
     expect(await app.read("demo/astro/src/pages/settings.astro")).toContain(
       'action="/settings/password"',

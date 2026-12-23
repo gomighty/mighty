@@ -77,6 +77,11 @@ class Browser {
     const response = await this.request(path);
     assert.equal(response.status, 200, `GET ${path}`);
     assert.match(response.headers.get("cache-control") ?? "", /no-store/i, `GET ${path}`);
+    assert.match(
+      response.html,
+      /name="astro-view-transitions-enabled"/,
+      `Missing ClientRouter on ${path}`,
+    );
     return response.html;
   }
 
@@ -131,6 +136,7 @@ class Browser {
 
 test("guests must sign in and registration requires a matching password confirmation", async () => {
   const guest = new Browser();
+  await guest.page("/");
   redirected(await guest.request("/dashboard"), "/login");
   redirected(await guest.request("/settings"), "/login");
 

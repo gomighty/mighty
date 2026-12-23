@@ -63,6 +63,12 @@ Edit `astro/src/pages/dashboard.astro` while the server is running. The backend 
 
 The kits include email and password sign-in, login throttling and sign-out. If your app needs email verification, password recovery or two-factor authentication, configure those with your chosen backend.
 
+## View transitions
+
+All four starters use Astro's [`ClientRouter`](https://docs.astro.build/en/guides/view-transitions/) on Node.js and Workers. Try switching between **Dashboard** and **Settings**. With JavaScript enabled, the router fetches the next HTML document and swaps the page without a full reload. The shared layout uses `transition:animate="none"` and `fallback="swap"` to keep navigation free of fades and motion.
+
+Internal links and form submissions still go to your backend, which checks the session and validates CSRF tokens on POST requests. Add `data-astro-reload` to an `<a>` or `<form>` tag to request a full page load. To disable client-side navigation across the starter, remove the `ClientRouter` component and its import from `astro/src/layouts/Page.astro`.
+
 ## Local data and secrets
 
 The installer runs `npm install` and, for PHP, `composer install`. With `--no-install`, run these yourself. Development and preview use the same local data for a given project.

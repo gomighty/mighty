@@ -10,6 +10,7 @@
     sans-serif;
   color: var(--ink);
   background: #f6f9f5;
+  scrollbar-gutter: stable;
 }
 
 * {
@@ -169,12 +170,11 @@ main {
 
 .split {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: stretch;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 6%;
 }
 .intro {
-  padding: 2.5rem 0;
   width: min(25rem, 100%);
   margin: auto;
 }
@@ -202,8 +202,7 @@ em {
   border-radius: 1.5rem;
 }
 .split .landscape {
-  height: 100%;
-  min-height: 34rem;
+  min-height: min(37rem, 63vw);
 }
 .fields,
 .field {
@@ -419,8 +418,12 @@ dd {
     padding-block: 1rem;
   }
   .split .landscape {
+    grid-row: 1;
     min-height: 0;
-    height: 12rem;
+    aspect-ratio: 3;
+  }
+  .split .scene {
+    transform: translateY(62px);
   }
   .dashboard {
     margin-top: 1rem;
