@@ -6,6 +6,8 @@ export function developmentPlugin(): Plugin {
   let vite: ViteDevServer;
   return {
     name: "mighty:development",
+    // Apply the path after Astro merges the app's WebSocket options.
+    config: () => ({ server: { ws: { path: "hmr" } } }),
     configureServer(server) {
       vite = server;
       server.middlewares.use(mountDevAsset);

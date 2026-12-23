@@ -20,8 +20,8 @@ test("loads imported and optimized images through Hono", async ({ page }) => {
 test("updates styles through Hono without reloading the page", async ({ page }) => {
   const file = "fixtures/cloudflare/astro/src/pages/hello.astro";
   const source = await readFile(file, "utf8");
-  const socketHosts: string[] = [];
-  page.on("websocket", (socket) => socketHosts.push(new URL(socket.url()).host));
+  const sockets: URL[] = [];
+  page.on("websocket", (socket) => sockets.push(new URL(socket.url())));
 
   await Promise.all([
     page.waitForEvent("console", (message) => message.text() === "[vite] connected."),
@@ -41,7 +41,9 @@ test("updates styles through Hono without reloading the page", async ({ page }) 
 
     await expect(paragraph).toHaveCSS("color", "rgb(0, 128, 128)");
     expect(reloaded).toBe(false);
-    expect(socketHosts).toEqual([new URL(page.url()).host]);
+    expect(sockets).toHaveLength(1);
+    expect(sockets[0]?.host).toBe(new URL(page.url()).host);
+    expect(sockets[0]?.pathname).toBe("/__mighty__/hmr");
   } finally {
     await writeFile(file, source);
   }

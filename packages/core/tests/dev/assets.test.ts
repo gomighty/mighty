@@ -1,3 +1,5 @@
+import { createServer } from "node:http";
+
 import { getFixture } from "@tests/fixture";
 import { getMatchingTags } from "@tests/utils";
 import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vite-plus/test";
@@ -69,6 +71,31 @@ describe("development asset routing", () => {
     expect(response?.status).toBe(500);
     expect(await response?.text()).toContain('required query param "file"');
   });
+});
+
+it("preserves the WebSocket port without triggering Vite's legacy HMR warning", async () => {
+  const fixture = getFixture("dev/basic");
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("VITE_DEPRECATION_TRACE", undefined);
+  const warn = vi.spyOn(console, "warn");
+  try {
+    const { handleAssetRequest } = await fixture.startDevServer({
+      config: {
+        logLevel: "silent",
+        // Supply the WebSocket server so the test doesn't need to bind a fixed port.
+        vite: { server: { ws: { port: 24679, server: createServer() } } },
+      },
+    });
+    const client = await handleAssetRequest(
+      new Request("http://localhost/__mighty__/@vite/client"),
+    );
+    expect(await client?.text()).toContain("24679");
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining("server.hmr.protocol"));
+  } finally {
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+    await fixture.clean();
+  }
 });
 
 it("serves imported images on the page origin with a separate asset origin", async () => {

@@ -16,5 +16,5 @@ export default defineConfig({
     assets: "static",
     inlineStylesheets: "never",
   },
-  vite: { build: { assetsInlineLimit: 0 } },
+  vite: { build: { assetsInlineLimit: 0 }, server: { ws: { timeout: 15_000 } } },
 });
