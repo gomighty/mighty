@@ -5,10 +5,8 @@
   "compatibility_date": "2026-12-01",
   "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "mighty-pages-test" }],
   "assets": {
-    "directory": "./astro/dist/mighty/assets",
+    "directory": "./astro/.cloudflare/output/v1/workers/default/assets",
     "binding": "ASSETS",
-    "run_worker_first": ["/*", "!/app/static/*"],
-    "not_found_handling": "none",
     "html_handling": "none",
   },
   "env": { "static": { "services": [] } },

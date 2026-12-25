@@ -4,7 +4,6 @@ import { unusedPublicDir } from "#/asset-request/integration";
 import { ASSET_MOUNT, IMAGE_ROUTE } from "#/asset-request/paths";
 import { buildMetadata } from "#/integration/build-metadata";
 
-import { backendAssets } from "./assets.ts";
 import { developmentPlugin } from "./dev.ts";
 
 export default function mighty(): AstroIntegration {
@@ -13,7 +12,7 @@ export default function mighty(): AstroIntegration {
     hooks: {
       "astro:config:setup": ({ command, config, updateConfig }) => {
         updateConfig({
-          integrations: [buildMetadata(), backendAssets()],
+          integrations: [buildMetadata(({ base }) => base.replace(/^\//, ""))],
           publicDir: unusedPublicDir(config.root),
           image: { endpoint: { route: IMAGE_ROUTE } },
         });

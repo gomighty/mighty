@@ -21,7 +21,7 @@ A page Astro renders at request time in production. It can receive props, and it
 _Avoid_: Dynamic page
 
 **Prerendered page**:
-A page Astro renders to HTML at build time so an adapter can serve it without a running renderer. The HTML is private to the backend by default, and the page cannot receive props or read shared context.
+A page Astro renders to HTML at build time so an adapter can serve it without a running renderer. The page cannot receive props or read shared context. The deployment determines whether the HTML file is publicly accessible.
 _Avoid_: Static page
 
 **Page name**:

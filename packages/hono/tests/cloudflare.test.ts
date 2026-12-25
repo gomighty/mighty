@@ -1,5 +1,3 @@
-import { readdir } from "node:fs/promises";
-
 import { beforeAll, describe, expect, it, vi, onTestFinished } from "vite-plus/test";
 
 import { imageEndpointUrl, startCloudflareFixture, startStaticWorker } from "./fixture";
@@ -16,7 +14,7 @@ it("serves an entirely prerendered build without deploying a renderer", async ()
   const response = await server.fetch("/show/index", { redirect: "manual" });
   expect(response.status).toBe(200);
   expect(await response.text()).toContain("Hello World!");
-  expect((await server.fetch("/__mighty__/pages/index.html")).status).toBe(404);
+  expect(await (await server.fetch("/app/index.html")).text()).toContain("Hello World!");
 });
 
 describe("with a renderer", () => {
@@ -54,7 +52,7 @@ describe("with a renderer", () => {
     );
   });
 
-  it("serves private HTML at the backend URL and its linked assets directly", async () => {
+  it("serves the original HTML at the backend URL and its linked assets directly", async () => {
     const response = await app.request("/show/café", { redirect: "manual" });
     const html = await response.text();
     expect(response.status).toBe(200);
@@ -62,6 +60,10 @@ describe("with a renderer", () => {
     expect(response.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response.headers.has("etag")).toBe(false);
     expect(html).toContain("Café");
+    const file = await app.request("/app/caf%C3%A9.html", { redirect: "manual" });
+    expect(file.status).toBe(200);
+    expect(file.headers.has("x-frame-options")).toBe(false);
+    expect(await file.text()).toBe(html);
     const links = html.match(/\/app\/static\/[^"]+/g) ?? [];
     expect(links).toHaveLength(3);
     await Promise.all(
@@ -80,31 +82,8 @@ describe("with a renderer", () => {
     );
   });
 
-  it.each(["GET", "HEAD"])(
-    "blocks %s access to both HTML paths and build metadata",
-    async (method) => {
-      await Promise.all(
-        ["/app/caf%C3%A9.html", "/__mighty__/pages/caf%C3%A9.html", "/build.json"].map(
-          async (url) => {
-            expect((await app.request(url, { method, redirect: "manual" })).status).toBe(404);
-          },
-        ),
-      );
-    },
-  );
-
-  it("keeps prerendered pages under the public asset prefix private", async () => {
-    const page = await app.request("/show/static%2Fprivate");
-    expect(await page.text()).toContain("Private page");
-    expect((await app.request("/app/static/private.html", { redirect: "manual" })).status).toBe(
-      404,
-    );
-  });
-
-  it("excludes HTML and build metadata from the renderer upload", async () => {
-    const files = await readdir(app.rendererAssets, { recursive: true });
-    expect(files.some((file) => file.endsWith(".webp"))).toBe(true);
-    expect(files.filter((file) => /\.html$|build\.json$/.test(file))).toEqual([]);
+  it("keeps build metadata outside Static Assets", async () => {
+    expect((await app.request("/build.json")).status).toBe(404);
   });
 
   it("leaves backend routes and errors to Hono", async () => {

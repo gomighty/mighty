@@ -86,7 +86,6 @@ export async function startStaticWorker(): Promise<TestHarness> {
 }
 
 export async function startCloudflareFixture(): Promise<{
-  rendererAssets: string;
   request: TestHarness["fetch"];
   setRendererAvailable: (available: boolean) => Promise<void>;
   stop: () => Promise<void>;
@@ -115,7 +114,6 @@ export async function startCloudflareFixture(): Promise<{
   const server = createTestHarness({ root, workers: [backend, renderer] });
   await server.listen();
   return {
-    rendererAssets: assetsDir,
     request: (url, init) => server.fetch(url, init),
     setRendererAvailable: (available) =>
       server.update({

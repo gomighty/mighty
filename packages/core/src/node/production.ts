@@ -45,7 +45,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     },
     render: createProductionRender(
       metadata.pages,
-      (file) => readFile(path.join(directory, "assets", file), "utf8"),
+      (file) => readFile(path.join(output, file), "utf8"),
       async (request) => render(request, await (runtime ??= loadRuntime())),
     ),
   };

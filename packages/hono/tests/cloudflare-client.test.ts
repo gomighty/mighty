@@ -16,7 +16,7 @@ vi.mock("cloudflare:workers", () => ({
 vi.mock("mighty-build", () => ({
   default: {
     imageEndpoint: "/app/_image",
-    pages: { about: { kind: "prerendered", file: "__mighty__/pages/about.html" } },
+    pages: { about: { kind: "prerendered", file: "app/about.html" } },
   },
 }));
 
@@ -33,7 +33,7 @@ it("handles prerendered pages and unknown names without even probing the rendere
     headers: { cookie: "session=private" },
   });
   expect(await result.text()).toBe("About");
-  expect(fetchHtml).toHaveBeenCalledWith("https://assets.invalid/__mighty__/pages/about.html", {
+  expect(fetchHtml).toHaveBeenCalledWith("https://assets.invalid/app/about.html", {
     redirect: "manual",
   });
   fetchHtml.mockResolvedValueOnce(new Response("Missing", { status: 404 }));

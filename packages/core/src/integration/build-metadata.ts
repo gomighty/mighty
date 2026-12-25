@@ -10,7 +10,9 @@ import type { BuildMetadata } from "#/types";
 
 import { buildPageRegistry } from "./page-registry.ts";
 
-export function buildMetadata(): AstroIntegration {
+export function buildMetadata(
+  getClientPrefix: (config: AstroConfig, clientDir: string) => string,
+): AstroIntegration {
   let config: AstroConfig;
   let imageEndpoint: string;
   let routes: IntegrationResolvedRoute[];
@@ -28,11 +30,12 @@ export function buildMetadata(): AstroIntegration {
         const metadataDir = fileURLToPath(new URL("mighty/", config.outDir).href);
         await mkdir(metadataDir, { recursive: true });
         const pages = indexBuildPages(config, routes);
-        const registry = await buildPageRegistry({
+        const clientDir = fileURLToPath(dir.href);
+        const registry = buildPageRegistry({
           pages,
           assets,
-          clientDir: fileURLToPath(dir.href),
-          backendAssetsDir: path.join(metadataDir, "assets"),
+          clientDir,
+          clientPrefix: getClientPrefix(config, clientDir),
         });
         const metadata: BuildMetadata = { pages: registry, imageEndpoint };
         await writeFile(path.join(metadataDir, "build.json"), JSON.stringify(metadata));

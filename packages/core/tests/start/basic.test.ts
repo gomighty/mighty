@@ -45,7 +45,7 @@ describe("start basic fixture", () => {
   it("rejects missing HTML without falling back to the renderer", async () => {
     await fixture.build();
     const { render } = await fixture.startProdServer();
-    await rm(path.join(fixture.outDir, "mighty/assets/__mighty__/pages/index.html"));
+    await rm(path.join(fixture.outDir, "client/index.html"));
     await expect(render({ component: "index" })).rejects.toMatchObject({ code: "ENOENT" });
   });
 
@@ -296,43 +296,42 @@ describe("start basic fixture", () => {
       "directory format with base",
       { base: "/app" },
       [
-        ["page", "/app/page/index.html"],
-        ["404/index", "/app/404.html"],
+        ["page", "page/index.html"],
+        ["404/index", "404.html"],
       ],
     ],
     [
       "file format with base",
       { base: "/app/", build: { format: "file" } },
-      [["page", "/app/page.html"]],
+      [["page", "page.html"]],
     ],
     [
       "preserve format",
       { build: { format: "preserve" } },
       [
-        ["page", "/page.html"],
-        ["nested/index", "/nested/index.html"],
-        ["404/index", "/404/index.html"],
+        ["page", "page.html"],
+        ["nested/index", "nested/index.html"],
+        ["404/index", "404/index.html"],
       ],
     ],
-  ] as const)("serves the emitted HTML privately with %s", async (_, config, cases) => {
+  ] as const)("serves the original client HTML with %s", async (_, config, cases) => {
     await fixture.build({ config });
     const { render } = await fixture.startProdServer();
-    const base = "base" in config ? config.base : "/";
 
     await Promise.all(
-      cases.map(async ([component, pathname]) => {
-        const file = pathname.slice(base.length);
-        const content = await readFile(
-          path.join(fixture.outDir, "mighty/assets/__mighty__/pages", file),
-          "utf8",
-        );
+      cases.map(async ([component, file]) => {
+        const content = await readFile(path.join(fixture.outDir, "client", file), "utf8");
         expect(content).toContain("<p>");
         await expect(render({ component })).resolves.toEqual({ status: 200, content });
-        await expect(
-          readFile(path.join(fixture.outDir, "client", file), "utf-8"),
-        ).rejects.toMatchObject({ code: "ENOENT" });
       }),
     );
+  });
+
+  it("reads HTML from a custom client directory recorded at build time", async () => {
+    await fixture.build({ config: { build: { client: "./custom/client" } } });
+    const { render } = await fixture.startProdServer();
+    const content = await readFile(path.join(fixture.outDir, "custom/client/index.html"), "utf8");
+    await expect(render({ component: "index" })).resolves.toEqual({ status: 200, content });
   });
 
   it("loads a custom server directory and nested entrypoint", async () => {

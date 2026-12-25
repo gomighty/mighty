@@ -22,12 +22,9 @@ describe("build basic fixture", () => {
     const metadata = JSON.parse(await readFile(path.join(directory, "build.json"), "utf8"));
     expect(metadata).toEqual({
       imageEndpoint: "/_image",
-      pages: { index: { kind: "prerendered", file: "__mighty__/pages/index.html" } },
+      pages: { index: { kind: "prerendered", file: "client/index.html" } },
     });
-    const output = await readFile(
-      path.join(directory, "assets/__mighty__/pages/index.html"),
-      "utf8",
-    );
+    const output = await readFile(path.join(fixture.outDir, "client/index.html"), "utf8");
 
     expect(output).toBe("<!DOCTYPE html><p>Hello World!</p>");
   });
