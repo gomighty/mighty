@@ -21,12 +21,19 @@ A page Astro renders at request time in production. It can receive props, and it
 _Avoid_: Dynamic page
 
 **Prerendered page**:
-A page Astro renders to static HTML at build time. A render request for it carries no props, and its components cannot read shared context; asking for either is an error.
+A page Astro renders to HTML at build time so an adapter can serve it without a running renderer. The page cannot receive props or read shared context. The deployment determines whether the HTML file is publicly accessible.
 _Avoid_: Static page
 
 **Page name**:
 The path of a page relative to the pages directory, without the `.astro` extension: `posts/index` names `posts/index.astro`, and `posts` names only `posts.astro`.
 _Avoid_: Component name, component path
+
+**Build metadata**:
+The information an adapter needs from a production build, including its page registry and Astro’s base path.
+
+**Page registry**:
+The complete set of pages in a build, keyed by page name. Each entry identifies an on-demand page or points to the HTML file for a prerendered page.
+_Avoid_: Page manifest, page map
 
 **Render request**:
 The unit of work an adapter hands to Mighty: which page to render, with which props and shared context, and whether to render it as a partial.

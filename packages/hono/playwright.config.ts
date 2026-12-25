@@ -23,7 +23,7 @@ const config: PlaywrightTestConfig = {
     },
     {
       ...server,
-      command: "wrangler dev --local --port 0 --inspector-port 0",
+      command: "wrangler dev --config wrangler.dev.jsonc --local --port 0 --inspector-port 0",
       wait: { stdout: /Ready on (?<HONO_ORIGIN>http:\/\/[^:]+:\d+)/ },
     },
   ],

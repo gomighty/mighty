@@ -3,23 +3,26 @@ title: The production server
 description: Learn about Mighty's production server, how it renders optimized Astro components on-demand, and how to run it with your specific backend adapter.
 ---
 
-import { Aside } from "@astrojs/starlight/components";
-
-Mighty’s production server uses your Astro build to handle render requests.
-
-<Aside>
-
-With Hono, Mighty renders pages in your Node.js app or in a separate Worker on Cloudflare.
-
-</Aside>
+For requests it handles, your backend chooses the URL and checks access before rendering a page. For example, a route at `/about-us` can render the page named `about`. The browser receives HTML in one response and stays at `/about-us`.
 
 ## How it works
 
-Mighty reads Astro’s build manifest to find pages, renderers, styles and scripts.
+Mighty writes [build metadata](/guides/backend-adapters/write-your-own-adapter#read-the-build-metadata) to `dist/mighty/build.json`. It includes the page registry and Astro’s base path. An unknown page name returns 404.
 
-It renders on-demand pages as complete HTML documents by default, or [partials](/guides/backend-adapters/write-your-own-adapter#partial-option) if requested.
+- For a **prerendered page**, the backend reads the HTML Astro built. It can serve the page even if the renderer is offline. Prerendered pages cannot receive props, read shared context or render as partials.
+- For an **on-demand page**, Mighty uses Astro’s server build to render a document or a [partial](/guides/backend-adapters/write-your-own-adapter#partial-option). Hono runs the renderer in the Node.js process or calls a separate Worker on Cloudflare.
 
-For a prerendered page, the adapter redirects to the HTML file Astro built.
+An entirely prerendered app can run without deploying the renderer. Mighty leaves prerendered HTML in Astro’s client output. Your deployment determines whether visitors can request those files directly. Direct requests served by a static host bypass backend middleware, including access checks.
+
+Serve styles, scripts, images and fonts at the URLs in the HTML. Set Astro’s `build.assetsPrefix` before building if those files live on a CDN.
+
+## Control caching
+
+Your backend sets the response headers for requests it handles. You can opt a public route such as `/about-us` into CDN caching. A shared cache hit skips your middleware, so use `Cache-Control: private, no-store` on routes that require an access check on every request. You can cache public assets independently.
+
+## Upgrade from redirects
+
+Rebuild Astro and deploy the build metadata, HTML and public assets from the same build. Purge cached redirects at backend URLs. Existing render calls stay the same. If you wrote your own adapter, return the result’s status and content directly and remove the redirect branch.
 
 ## Run the production server
 

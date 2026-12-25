@@ -1,100 +1,134 @@
-import { assert, beforeAll, expect, it, vi } from "vite-plus/test";
+import { beforeAll, describe, expect, it, vi, onTestFinished } from "vite-plus/test";
 
-import { imageEndpointUrl, startCloudflareFixture } from "./fixture";
+import { imageEndpointUrl, startCloudflareFixture, startStaticWorker } from "./fixture";
 
-let app: Awaited<ReturnType<typeof startCloudflareFixture>>;
-
-beforeAll(async () => {
+beforeAll(() => {
   vi.stubEnv("DEV", false);
   vi.stubEnv("BASE_URL", undefined);
-  try {
+  return () => vi.unstubAllEnvs();
+});
+
+it("serves an entirely prerendered build without deploying a renderer", async () => {
+  const server = await startStaticWorker();
+  onTestFinished(() => server.close());
+  const response = await server.fetch("/show/index", { redirect: "manual" });
+  expect(response.status).toBe(200);
+  expect(await response.text()).toContain("Hello World!");
+  expect(await (await server.fetch("/app/index.html")).text()).toContain("Hello World!");
+});
+
+describe("with a renderer", () => {
+  let app: Awaited<ReturnType<typeof startCloudflareFixture>>;
+
+  beforeAll(async () => {
     app = await startCloudflareFixture();
-  } finally {
-    vi.unstubAllEnvs();
-  }
-  return app.stop;
-});
+    return app.stop;
+  });
 
-it("renders a document and serves the emitted CSS and scripts", async () => {
-  const response = await app.request("/show/hello");
-  expect(response.status).toBe(200);
-  const html = await response.text();
-  expect(html).toMatch(/^<!DOCTYPE html>.*<head>.*<\/head>.*Hello \/ guest \/ first/s);
-  const assets = html.match(/\/app\/static\/[^"]+/g) ?? [];
-  expect(assets).toHaveLength(2);
-  await Promise.all(
-    assets.map(async (asset) => {
-      const file = await app.request(asset);
-      expect(file.status).toBe(200);
-      expect(await file.text()).toMatch(asset.endsWith(".css") ? /tomato/ : /dataset.loaded/);
-    }),
-  );
-});
+  it("renders a document and serves the emitted CSS and scripts", async () => {
+    const response = await app.request("/show/hello");
+    expect(response.status).toBe(200);
+    const html = await response.text();
+    expect(html).toMatch(/^<!DOCTYPE html>.*<head>.*<\/head>.*Hello \/ guest \/ first/s);
+    const assets = html.match(/\/app\/static\/[^"]+/g) ?? [];
+    expect(assets).toHaveLength(2);
+    await Promise.all(
+      assets.map(async (asset) => {
+        const file = await app.request(asset);
+        expect(file.status).toBe(200);
+        expect(await file.text()).toMatch(asset.endsWith(".css") ? /tomato/ : /dataset.loaded/);
+      }),
+    );
+  });
 
-it("isolates props and shared context across concurrent partials", async () => {
-  await Promise.all(
-    ["A", "B", "C"].map(async (user) => {
-      const response = await app.request(`/show/hello?partial=1&user=${user}&title=${user}`);
-      const html = await response.text();
-      expect(html).toMatch(/^<p /);
-      expect(html).toContain(`${user} / ${user} / first`);
-    }),
-  );
-});
+  it("isolates props and shared context across concurrent partials", async () => {
+    await Promise.all(
+      ["A", "B", "C"].map(async (user) => {
+        const response = await app.request(`/show/hello?partial=1&user=${user}&title=${user}`);
+        const html = await response.text();
+        expect(html).toMatch(/^<p /);
+        expect(html).toContain(`${user} / ${user} / first`);
+      }),
+    );
+  });
 
-it("redirects to the encoded HTML path under the app base", async () => {
-  const response = await app.request("/show/café", { redirect: "manual" });
-  expect(response.status).toBe(302);
-  expect(response.headers.get("location")).toBe("/app/caf%C3%A9.html");
-  const html = await (await app.request("/app/caf%C3%A9.html")).text();
-  expect(html).toContain("Café");
-  const src = html.match(/<img src="([^"]+)"/)?.[1];
-  assert(src);
-  expect((await app.request(src)).status).toBe(200);
-});
+  it("serves the original HTML at the backend URL and its linked assets directly", async () => {
+    const response = await app.request("/show/café", { redirect: "manual" });
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(response.headers.has("etag")).toBe(false);
+    expect(html).toContain("Café");
+    const file = await app.request("/app/caf%C3%A9.html", { redirect: "manual" });
+    expect(file.status).toBe(200);
+    expect(file.headers.has("x-frame-options")).toBe(false);
+    expect(await file.text()).toBe(html);
+    const links = html.match(/\/app\/static\/[^"]+/g) ?? [];
+    expect(links).toHaveLength(3);
+    await Promise.all(
+      links.map(async (link) => {
+        const asset = await app.request(link, { redirect: "manual" });
+        expect(asset.status).toBe(200);
+        expect(asset.headers.has("x-frame-options")).toBe(false);
+        const type = link.endsWith(".webp")
+          ? "image/webp"
+          : link.endsWith(".css")
+            ? "text/css"
+            : "javascript";
+        expect(asset.headers.get("content-type")).toContain(type);
+        expect((await asset.arrayBuffer()).byteLength).toBeGreaterThan(0);
+      }),
+    );
+  });
 
-it("leaves backend routes and errors to Hono", async () => {
-  const echo = await app.request("/echo", { method: "POST", body: "hello" });
-  expect(await echo.text()).toBe("hello");
-  expect((await app.request("/show/missing")).status).toBe(404);
-  expect(await (await app.request("/src/backend.js")).text()).toBe("backend");
-  expect((await app.request("/__mighty__/@vite/client")).status).toBe(404);
-  expect((await app.request("/app/robots.txt")).status).toBe(404);
-  const error = await app.request("/show/error");
-  expect(error.status).toBe(500);
-  expect(await error.text()).toBe("Page failed");
-  expect(await (await app.request("/show/error?partial=1")).text()).toBe("Page failed");
-});
+  it("keeps build metadata outside Static Assets", async () => {
+    expect((await app.request("/build.json")).status).toBe(404);
+  });
 
-it("recovers when the renderer binding becomes available again", async () => {
-  await app.setRendererAvailable(false);
-  try {
-    expect((await app.request("/show/hello")).status).toBe(503);
-    expect((await app.request("/app/caf%C3%A9.html")).status).toBe(200);
-    expect((await app.request("/health")).status).toBe(200);
-    expect((await app.request("/app/_image")).status).toBe(404);
+  it("leaves backend routes and errors to Hono", async () => {
+    const echo = await app.request("/echo", { method: "POST", body: "hello" });
+    expect(await echo.text()).toBe("hello");
+    expect((await app.request("/show/missing")).status).toBe(404);
     expect(await (await app.request("/src/backend.js")).text()).toBe("backend");
-  } finally {
-    await app.setRendererAvailable(true);
-  }
-  expect((await app.request("/show/hello")).status).toBe(200);
-  expect((await app.request("/app/_image")).status).toBe(403);
-});
+    expect((await app.request("/__mighty__/@vite/client")).status).toBe(404);
+    expect((await app.request("/app/robots.txt")).status).toBe(404);
+    const error = await app.request("/show/error");
+    expect(error.status).toBe(500);
+    expect(await error.text()).toBe("Page failed");
+    expect(await (await app.request("/show/error?partial=1")).text()).toBe("Page failed");
+  });
 
-it("serves the optimized image URL through Hono", async () => {
-  const src = imageEndpointUrl(await (await app.request("/show/image")).text());
-  const response = await app.request(src);
-  expect(response.status).toBe(200);
-  expect(response.headers.get("x-content-type-options")).toBe("nosniff");
-  const head = await app.request(src, { method: "HEAD" });
-  expect(head.status).toBe(200);
-  expect(head.body).toBeNull();
-});
+  it("recovers when the renderer binding becomes available again", async () => {
+    await app.setRendererAvailable(false);
+    try {
+      expect((await app.request("/show/hello")).status).toBe(503);
+      expect((await app.request("/show/café")).status).toBe(200);
+      expect((await app.request("/health")).status).toBe(200);
+      expect((await app.request("/app/_image")).status).toBe(404);
+      expect(await (await app.request("/src/backend.js")).text()).toBe("backend");
+    } finally {
+      await app.setRendererAvailable(true);
+    }
+    expect((await app.request("/show/hello")).status).toBe(200);
+    expect((await app.request("/app/_image")).status).toBe(403);
+  });
 
-it("leaves other paths and methods to Hono and preserves image errors", async () => {
-  expect(await (await app.request("/src/_image")).text()).toBe("backend");
-  expect((await app.request("/app/_image", { method: "POST" })).status).toBe(404);
-  const missing = await app.request("/app/_image?href=/missing.png");
-  expect(missing.status).toBe(404);
-  expect(await missing.text()).toBe("Not Found");
+  it("serves the optimized image URL through Hono", async () => {
+    const src = imageEndpointUrl(await (await app.request("/show/image")).text());
+    const response = await app.request(src);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+    const head = await app.request(src, { method: "HEAD" });
+    expect(head.status).toBe(200);
+    expect(head.body).toBeNull();
+  });
+
+  it("leaves other paths and methods to Hono and preserves image errors", async () => {
+    expect(await (await app.request("/src/_image")).text()).toBe("backend");
+    expect((await app.request("/app/_image", { method: "POST" })).status).toBe(404);
+    const missing = await app.request("/app/_image?href=/missing.png");
+    expect(missing.status).toBe(404);
+    expect(await missing.text()).toBe("Not Found");
+  });
 });

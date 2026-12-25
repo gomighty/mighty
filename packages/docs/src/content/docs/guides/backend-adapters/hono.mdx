@@ -158,7 +158,13 @@ const { posts } = Astro.props;
 
 By default, `c.render()` returns a complete HTML document.
 
-In production, Hono redirects requests for prerendered pages to the files Astro built.
+In production, Hono serves prerendered HTML at your route’s URL without contacting the renderer.
+
+```ts
+app.get("/about-us", (c) => c.render({ component: "about" }));
+```
+
+Run your access checks before calling `c.render()`. Hono controls [response caching](/guides/core-concepts/production-server#control-caching). Prerendered pages cannot receive props, read shared context or render as partials.
 
 Unknown pages return 404.
 
@@ -283,23 +289,23 @@ export default defineConfig({
 });
 ```
 
-After running `astro build --root ./astro`, deploy the entire `astro/dist` directory with your backend and serve static files from `astro/dist/client`.
+After running `astro build --root ./astro`, deploy `astro/dist` with your backend. Mighty reads the build metadata from `astro/dist/mighty/build.json` and prerendered HTML from Astro’s client output, normally `astro/dist/client`. If every page is prerendered and you don’t need runtime image optimization, you can omit `astro/dist/server`.
 
 #### Custom build paths
 
-| Astro setting                         | What to change in Hono                                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `root`                                | Build with `astro build --root ./pages-app` and use `mighty({ config: { root: "./pages-app" } })`.                         |
-| `outDir`                              | Pass the same directory to `mighty({ config: { outDir: "./output" } })` and serve static files from `astro/output/client`. |
-| `build.server` or `build.serverEntry` | Pass the same settings to `mighty()` as in your Astro config.                                                              |
+| Astro setting                                         | What to change in Hono                                                                                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `root`                                                | Build with `astro build --root ./pages-app` and use `mighty({ config: { root: "./pages-app" } })`.                         |
+| `outDir`                                              | Pass the same directory to `mighty({ config: { outDir: "./output" } })` and serve static files from `astro/output/client`. |
+| `build.client`, `build.server` or `build.serverEntry` | Pass the same settings to `mighty()` as in your Astro config.                                                              |
 
-For example, if Astro builds your server entry at `astro/dist/custom/server/main.mjs`, register the middleware with these paths.
+For example, if Astro writes client files to `astro/dist/custom/client` and the server entry to `astro/dist/custom/server/main.mjs`, pass both paths to the middleware.
 
 ```ts
 app.use(
   mighty({
     config: {
-      build: { server: "./custom/server", serverEntry: "main.mjs" },
+      build: { client: "./custom/client", server: "./custom/server", serverEntry: "main.mjs" },
     },
   }),
 );
@@ -340,7 +346,7 @@ export default defineConfig({
 });
 ```
 
-Set `htmlHandling` to `"none"` to preserve prerendered file paths such as `/about/index.html`.
+Configure the renderer Worker.
 
 ```ts title="astro/cloudflare.config.ts"
 import { defineConfig } from "cf/config";
@@ -355,18 +361,36 @@ export default defineConfig({
 });
 ```
 
-In the Hono Worker’s `GOMIGHTY_RENDERER` binding, set `service` to the renderer Worker’s name.
+For production, bundle the build metadata with the Hono Worker using Wrangler’s top-level `alias`. Bind the Cloudflare adapter’s asset output to `ASSETS`. Set `html_handling` to `"none"` so the binding returns the exact HTML file without redirecting. Set `service` to the renderer Worker’s name.
 
 ```json title="wrangler.jsonc"
 {
   "name": "my-blog",
   "main": "./src/app.ts",
   "compatibility_date": "2026-12-01",
-  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }]
+  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }],
+  "alias": { "mighty-build": "./astro/dist/mighty/build.json" },
+  "assets": {
+    "directory": "./astro/.cloudflare/output/v1/workers/default/assets",
+    "binding": "ASSETS",
+    "html_handling": "none"
+  }
 }
 ```
 
 #### Develop locally
+
+Create `development.json` containing only `null`. Point a separate Wrangler configuration at it so Mighty uses live Astro routes even if a previous build exists.
+
+```json title="wrangler.dev.jsonc"
+{
+  "name": "my-blog",
+  "main": "./src/app.ts",
+  "compatibility_date": "2026-12-01",
+  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }],
+  "alias": { "mighty-build": "./development.json" }
+}
+```
 
 Give Astro and Wrangler the same project-local registry so they can find each other without connecting to Workers in other checkouts.
 
@@ -375,7 +399,7 @@ Give Astro and Wrangler the same project-local registry so they can find each ot
   "scripts": {
     "dev": "cross-env CLOUDFLARE_DEV_REGISTRY_PATH=.wrangler/dev-registry concurrently -k npm:dev:*",
     "dev:astro": "astro dev --root ./astro",
-    "dev:backend": "wrangler dev --inspector-port 0",
+    "dev:backend": "wrangler dev --config wrangler.dev.jsonc --inspector-port 0",
     "build": "astro build --root ./astro"
   }
 }
@@ -392,6 +416,8 @@ npm run build
 (cd astro && npx cf deploy --prebuilt)
 npx wrangler deploy
 ```
+
+For an entirely prerendered app without runtime image optimization, omit `services` from the production configuration and skip `cf deploy --prebuilt`. Still run the Astro build before `wrangler deploy`.
 
 <Aside type="caution" title="Updating a live app">
 

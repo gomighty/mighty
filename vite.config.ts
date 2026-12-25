@@ -14,7 +14,7 @@ const tooling = [
 ];
 const assetPaths = {
   group: ["**/asset-request/paths", "**/asset-request/paths.ts"],
-  allowImportNames: ["ASSET_MOUNT", "IMAGE_ROUTE"],
+  allowImportNames: ["ASSET_MOUNT", "IMAGE_ROUTE", "getImageEndpoint"],
 };
 
 export default defineConfig({
@@ -67,7 +67,10 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ["packages/core/src/{asset-request,render-request,development,context}/**/*.ts"],
+        files: [
+          "packages/core/src/pages.ts",
+          "packages/core/src/{asset-request,render-request,development,context}/**/*.ts",
+        ],
         rules: {
           "no-restricted-imports": [
             "error",
@@ -95,7 +98,7 @@ export default defineConfig({
           "packages/core/src/asset-request/integration.ts",
           "packages/core/src/node/adapter.ts",
           "packages/core/src/cloudflare/integration/**/*.ts",
-          "packages/core/src/integration.ts",
+          "packages/core/src/integration/**/*.ts",
         ],
         rules: {
           "no-restricted-imports": [
@@ -110,7 +113,17 @@ export default defineConfig({
           "no-restricted-imports": [
             "error",
             {
-              patterns: ["**", "!cloudflare:workers", "!./transport", "!#/errors", "!#/types"],
+              patterns: [
+                "**",
+                "!cloudflare:workers",
+                "!mighty-build",
+                "!#/asset-request/paths",
+                "!#/render-request/resolveRenderRequest",
+                "!./transport",
+                "!#/errors",
+                "!#/types",
+                { group: ["#/asset-request/paths"], allowImportNames: ["getImageEndpoint"] },
+              ],
             },
           ],
         },

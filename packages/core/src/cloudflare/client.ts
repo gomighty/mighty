@@ -1,6 +1,9 @@
 import { env } from "cloudflare:workers";
+import metadata from "mighty-build";
 
+import { getImageEndpoint } from "#/asset-request/paths";
 import { MightyConnectionError } from "#/errors";
+import { createProductionRender } from "#/render-request/resolveRenderRequest";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
 import type { AssetResult, RenderResult } from "./transport";
@@ -18,7 +21,24 @@ function binding() {
   return renderer;
 }
 
-export async function render(request: MightyRenderRequest): Promise<MightyRenderResult> {
+async function readHtml(base: string, file: string): Promise<string> {
+  const { ASSETS }: { ASSETS?: Fetcher } = env;
+  if (!ASSETS) throw new Error("Missing ASSETS binding");
+  const url = new URL("https://assets.invalid");
+  const path = base.replace(/\/$/, "") + "/" + file;
+  url.pathname = path.split("/").map(encodeURIComponent).join("/");
+  const response = await ASSETS.fetch(url.href, { redirect: "manual" });
+  if (response.status !== 200 || !response.headers.get("content-type")?.startsWith("text/html")) {
+    throw new Error(`Failed to read prerendered page ${file} (${response.status})`);
+  }
+  return response.text();
+}
+
+export const render: typeof renderRemote = metadata
+  ? createProductionRender(metadata.pages, readHtml.bind(null, metadata.base), renderRemote)
+  : renderRemote;
+
+async function renderRemote(request: MightyRenderRequest): Promise<MightyRenderResult> {
   const renderer = binding();
   let result: RenderResult;
   try {
@@ -30,8 +50,12 @@ export async function render(request: MightyRenderRequest): Promise<MightyRender
   return result;
 }
 
+const imageEndpoint = metadata && getImageEndpoint(metadata.base);
+
 export async function handleAssetRequest(request: Request): Promise<Response | undefined> {
   if (request.method !== "GET" && request.method !== "HEAD") return undefined;
+
+  if (imageEndpoint && new URL(request.url).pathname !== imageEndpoint) return undefined;
 
   let asset: AssetResult;
   try {

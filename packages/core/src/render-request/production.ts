@@ -2,11 +2,10 @@ import path from "node:path";
 
 import type { SSRManifest } from "astro";
 
-import { collectHead } from "./assets";
-import { indexPages } from "./pages";
-import type { Runtime } from "./renderer";
+import { indexPages } from "#/pages";
 
-const statusPages = new Set(["/404", "/500", "/3xx"]);
+import { collectHead } from "./assets";
+import type { Runtime } from "./renderer";
 
 export function createProductionRuntime(manifest: SSRManifest): Runtime {
   function assetUrl(file: string) {
@@ -22,18 +21,6 @@ export function createProductionRuntime(manifest: SSRManifest): Runtime {
   return {
     manifest,
     pages: indexPages(manifest),
-    getPrerenderedPath(page) {
-      if (page.pathname === undefined) throw new Error(`Missing pathname for ${page.component}`);
-      const base = manifest.base.replace(/\/$/, "");
-      const pathname = encodeURI(page.pathname.replace(/\/$/, ""));
-      if (!pathname) return `${base}/index.html`;
-
-      const useIndex =
-        manifest.buildFormat === "preserve"
-          ? page.isIndex
-          : manifest.buildFormat === "directory" && !statusPages.has(pathname);
-      return `${base}${pathname}${useIndex ? "/index.html" : ".html"}`;
-    },
     async loadPage(component) {
       const loadPageModule = manifest.pageMap?.get(component);
       if (!loadPageModule) throw new Error(`The build has no entry module for ${component}`);
