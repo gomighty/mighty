@@ -1,3 +1,6 @@
+import { rm } from "node:fs/promises";
+import path from "node:path";
+
 import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
 import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -133,10 +136,8 @@ describe.each(modes)("render requests in $name", (mode) => {
         props: {},
         context: { user: { id: 1 } },
       });
-      const content = expect.stringContaining("<body><p>Prerendered</p></body>");
-      expect(response).toEqual(
-        mode.name === "dev" ? { status: 200, content } : { redirectTo: "/prerendered/index.html" },
-      );
+      const content = expect.stringContaining("<p>Prerendered</p>");
+      expect(response).toEqual({ status: 200, content });
     });
   });
 
@@ -164,4 +165,20 @@ describe.each(modes)("render requests in $name", (mode) => {
       await fixture.clean();
     }
   });
+});
+
+it("serves a mixed build when the renderer cannot load", async () => {
+  const fixture = getFixture("render-request/basic");
+  try {
+    await fixture.build();
+    await rm(path.join(fixture.outDir, "server/entry.mjs"));
+    const { render } = await fixture.startProdServer();
+    await expect(render({ component: "index" })).rejects.toThrow("entry.mjs");
+    await expect(render({ component: "prerendered" })).resolves.toEqual({
+      status: 200,
+      content: "<!DOCTYPE html><p>Prerendered</p>",
+    });
+  } finally {
+    await fixture.clean();
+  }
 });

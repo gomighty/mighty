@@ -68,7 +68,25 @@ export function imageEndpointUrl(html: string): string {
   return src.replaceAll("&amp;", "&");
 }
 
+export async function startStaticWorker(): Promise<TestHarness> {
+  const { createTestHarness } = await import("wrangler");
+  const { fixtureRoot: root } = getFixture("cloudflare");
+  await build({
+    root: path.join(root, "astro"),
+    output: "static",
+    srcDir: "../../basic/src/",
+    logLevel: "warn",
+  });
+  const server = createTestHarness({
+    root,
+    workers: [{ configPath: "wrangler.jsonc", env: "static" }],
+  });
+  await server.listen();
+  return server;
+}
+
 export async function startCloudflareFixture(): Promise<{
+  rendererAssets: string;
   request: TestHarness["fetch"];
   setRendererAvailable: (available: boolean) => Promise<void>;
   stop: () => Promise<void>;
@@ -80,7 +98,7 @@ export async function startCloudflareFixture(): Promise<{
   const { config, bundleDir, assetsDir } = (await readBuildOutput(astro)).workers.default;
   if (!bundleDir || !assetsDir || !config.manifest) throw new Error("Missing Worker output");
 
-  const backend = { configPath: "wrangler.jsonc", env: "production" };
+  const backend = { configPath: "wrangler.jsonc" };
   const renderer = {
     config: {
       name: config.name,
@@ -97,6 +115,7 @@ export async function startCloudflareFixture(): Promise<{
   const server = createTestHarness({ root, workers: [backend, renderer] });
   await server.listen();
   return {
+    rendererAssets: assetsDir,
     request: (url, init) => server.fetch(url, init),
     setRendererAvailable: (available) =>
       server.update({

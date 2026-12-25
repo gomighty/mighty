@@ -95,16 +95,14 @@ const server = await createMighty({
 
 ### Development assets
 
-Before routing a Fetch request, let Mighty handle development assets and Vite's `/__open-in-editor` endpoint.
+Before routing a Fetch request, let Mighty handle Astro’s image endpoint and development assets.
 
 ```ts
-if (server.mode === "development") {
-  const response = await server.handleAssetRequest(request);
-  if (response) return response;
-}
+const response = await server.handleAssetRequest(request);
+if (response) return response;
 ```
 
-- Return Mighty’s response for GET requests under `/__mighty__` and `/@fs/`, including 404s for missing assets.
+- In development, forward requests under `/__mighty__` and `/@fs/` and Vite’s `/__open-in-editor` endpoint. Return handled responses, including errors.
 - Continue to the backend router when the result is `undefined`.
 
 To use another origin for development assets instead of root-relative URLs, set `assetOrigin` to a same-site origin and configure Vite’s CORS settings as needed.
@@ -120,15 +118,11 @@ const server = await createMighty({
 
 By default, `server.render()` returns a complete HTML document with the page’s styles and scripts in both modes.
 
-Return the HTML and status from `server.render()`, or redirect to the built file for a prerendered page in production.
+Return the HTML and status from `server.render()` for both on-demand and prerendered pages.
 
 ```ts
-async function renderPage(request: Request, component: string) {
+async function renderPage(component: string) {
   const result = await server.render({ component });
-
-  if ("redirectTo" in result) {
-    return Response.redirect(new URL(result.redirectTo, request.url));
-  }
 
   if (result.status === 404) {
     return new Response(result.content, { status: 404 });
@@ -141,7 +135,7 @@ async function renderPage(request: Request, component: string) {
 }
 ```
 
-Configure your backend or static host to serve Astro’s client output.
+Serve only the public client output from your static host. Keep `dist/mighty` private.
 
 In development, the same handler returns the Vite error overlay with status 500 when rendering fails.
 
@@ -227,3 +221,24 @@ declare module "@gomighty/your-adapter" {
 
 export {};
 ```
+
+## Read the build metadata
+
+Adapters in any language can read the build metadata in `dist/mighty/build.json` at startup. Fail startup if the file is missing. Development uses Astro’s live routes and needs no build.
+
+```json
+{
+  "pages": {
+    "about": { "kind": "prerendered", "file": "__mighty__/pages/about/index.html" },
+    "posts/index": { "kind": "onDemand" }
+  },
+  "imageEndpoint": "/app/_image"
+}
+```
+
+Every build includes both fields, even when all pages are prerendered.
+
+- `pages` is the page registry. Look up the exact page name, return 404 for a missing key and forward on-demand render requests to the renderer.
+- `imageEndpoint` is the exact path for runtime image requests, including Astro’s `base`. Only check GET and HEAD requests to this path for image optimization. Its presence does not guarantee that a runtime optimizer is deployed.
+
+For a prerendered page, reject nonempty props and partial requests. Ignore shared context. After authorization, read the UTF-8 HTML from the entry’s `file` relative to `dist/mighty/assets/`. The backend URL plays no part in locating the file. If the read fails, pass the error to the backend. On success, return the HTML with status 200 and the backend’s [cache policy](/guides/core-concepts/production-server#control-caching).
