@@ -1,6 +1,3 @@
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import type { AstroIntegration } from "astro";
 
 import { unusedPublicDir } from "#/asset-request/integration";
@@ -13,11 +10,7 @@ export default function node(): AstroIntegration {
     hooks: {
       "astro:config:setup": ({ command, config, updateConfig }) => {
         updateConfig({
-          integrations: [
-            buildMetadata(({ outDir }, clientDir) =>
-              path.relative(fileURLToPath(outDir.href), clientDir),
-            ),
-          ],
+          integrations: [buildMetadata()],
           publicDir: unusedPublicDir(config.root),
           image: {
             endpoint: {

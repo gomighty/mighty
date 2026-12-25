@@ -29,7 +29,7 @@ The path of a page relative to the pages directory, without the `.astro` extensi
 _Avoid_: Component name, component path
 
 **Build metadata**:
-The information an adapter needs from a production build, including its page registry and the path of its image endpoint.
+The information an adapter needs from a production build, including its page registry and Astro’s base path.
 
 **Page registry**:
 The complete set of pages in a build, keyed by page name. Each entry identifies an on-demand page or points to the HTML file for a prerendered page.

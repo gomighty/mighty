@@ -4,24 +4,19 @@ import { fileURLToPath } from "node:url";
 
 import type { AstroConfig, AstroIntegration, IntegrationResolvedRoute } from "astro";
 
-import { IMAGE_ROUTE } from "#/asset-request/paths";
 import { indexBuildPages } from "#/pages";
 import type { BuildMetadata } from "#/types";
 
 import { buildPageRegistry } from "./page-registry.ts";
 
-export function buildMetadata(
-  getClientPrefix: (config: AstroConfig, clientDir: string) => string,
-): AstroIntegration {
+export function buildMetadata(): AstroIntegration {
   let config: AstroConfig;
-  let imageEndpoint: string;
   let routes: IntegrationResolvedRoute[];
   return {
     name: "mighty-build",
     hooks: {
       "astro:config:done": ({ config: resolved }) => {
         config = resolved;
-        imageEndpoint = config.base.replace(/\/$/, "") + IMAGE_ROUTE;
       },
       "astro:routes:resolved": (event) => {
         routes = event.routes;
@@ -29,15 +24,14 @@ export function buildMetadata(
       "astro:build:done": async ({ dir, assets }) => {
         const metadataDir = fileURLToPath(new URL("mighty/", config.outDir).href);
         await mkdir(metadataDir, { recursive: true });
-        const pages = indexBuildPages(config, routes);
-        const clientDir = fileURLToPath(dir.href);
-        const registry = buildPageRegistry({
-          pages,
-          assets,
-          clientDir,
-          clientPrefix: getClientPrefix(config, clientDir),
-        });
-        const metadata: BuildMetadata = { pages: registry, imageEndpoint };
+        const metadata: BuildMetadata = {
+          pages: buildPageRegistry({
+            pages: indexBuildPages(config, routes),
+            assets,
+            clientDir: fileURLToPath(dir.href),
+          }),
+          base: config.base,
+        };
         await writeFile(path.join(metadataDir, "build.json"), JSON.stringify(metadata));
       },
     },

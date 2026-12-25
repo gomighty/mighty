@@ -327,9 +327,10 @@ describe("start basic fixture", () => {
     );
   });
 
-  it("reads HTML from a custom client directory recorded at build time", async () => {
-    await fixture.build({ config: { build: { client: "./custom/client" } } });
-    const { render } = await fixture.startProdServer();
+  it("reads HTML from the configured client directory", async () => {
+    const build = { client: "./custom/client" };
+    await fixture.build({ config: { build } });
+    const { render } = await fixture.startProdServer({ config: { build } });
     const content = await readFile(path.join(fixture.outDir, "custom/client/index.html"), "utf8");
     await expect(render({ component: "index" })).resolves.toEqual({ status: 200, content });
   });

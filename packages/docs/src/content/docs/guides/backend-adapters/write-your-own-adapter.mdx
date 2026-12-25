@@ -229,16 +229,21 @@ Adapters in any language can read the build metadata in `dist/mighty/build.json`
 ```json
 {
   "pages": {
-    "about": { "kind": "prerendered", "file": "client/about/index.html" },
+    "about": { "kind": "prerendered", "file": "about/index.html" },
     "posts/index": { "kind": "onDemand" }
   },
-  "imageEndpoint": "/app/_image"
+  "base": "/app/"
 }
 ```
 
 Every build includes both fields, even when all pages are prerendered.
 
 - `pages` is the page registry. Look up the exact page name, return 404 for a missing key and forward on-demand render requests to the renderer.
-- `imageEndpoint` is the exact path for runtime image requests, including Astro’s `base`. Only check GET and HEAD requests to this path for image optimization. Its presence does not guarantee that a runtime optimizer is deployed.
+- `base` is Astro’s resolved base path. Remove any trailing slash and append `/_image` to get the runtime image endpoint, here `/app/_image`. Only forward GET and HEAD requests that match this path exactly.
 
-For a prerendered page, reject nonempty props and partial requests. Ignore shared context. Read the UTF-8 HTML at the entry’s `file` path. Node.js paths are relative to Astro’s `outDir` (normally `dist/`), as in the example above. Cloudflare paths are relative to the Static Assets directory and include Astro’s base path. The backend URL plays no part in locating the file. If the read fails, pass the error to the backend. On success, return the HTML with status 200 and the backend’s [cache policy](/guides/core-concepts/production-server#control-caching).
+For a prerendered page, reject nonempty props and partial requests. Ignore shared context. Each `file` is relative to Astro’s client directory. The backend URL plays no part in locating the file.
+
+- On Node.js, resolve `file` under `build.client` (normally `dist/client/`). The example reads `dist/client/about/index.html`.
+- On Cloudflare, prepend `base` to `file` and request `/app/about/index.html` from the Static Assets binding.
+
+Read the HTML as UTF-8. If the read fails, pass the error to the backend. On success, return the HTML with status 200 and the backend’s [cache policy](/guides/core-concepts/production-server#control-caching).

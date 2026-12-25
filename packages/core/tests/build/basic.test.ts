@@ -21,8 +21,8 @@ describe("build basic fixture", () => {
     const directory = path.join(fixture.outDir, "mighty");
     const metadata = JSON.parse(await readFile(path.join(directory, "build.json"), "utf8"));
     expect(metadata).toEqual({
-      imageEndpoint: "/_image",
-      pages: { index: { kind: "prerendered", file: "client/index.html" } },
+      base: "/",
+      pages: { index: { kind: "prerendered", file: "index.html" } },
     });
     const output = await readFile(path.join(fixture.outDir, "client/index.html"), "utf8");
 
@@ -37,7 +37,7 @@ describe("build basic fixture", () => {
     );
     expect(metadata).toEqual({
       pages: { index: { kind: "onDemand" } },
-      imageEndpoint: "/_image",
+      base: "/",
     });
 
     const serverDir = path.join(fixture.outDir, "server");
@@ -55,11 +55,16 @@ describe("build basic fixture", () => {
     expect(output.some((c) => c.includes("<p>Hello World!</p>"))).toBe(true);
   });
 
-  it("includes the configured base in the image endpoint", async () => {
-    await fixture.build({ config: { output: "server", base: "/app/" } });
+  it("records the configured base separately from page files", async () => {
+    await fixture.build({
+      config: { output: "static", base: "/app/", build: { client: "./custom" } },
+    });
     const metadata = JSON.parse(
       await readFile(path.join(fixture.outDir, "mighty/build.json"), "utf8"),
     );
-    expect(metadata.imageEndpoint).toBe("/app/_image");
+    expect(metadata).toEqual({
+      base: "/app/",
+      pages: { index: { kind: "prerendered", file: "index.html" } },
+    });
   });
 });

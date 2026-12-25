@@ -14,7 +14,7 @@ const tooling = [
 ];
 const assetPaths = {
   group: ["**/asset-request/paths", "**/asset-request/paths.ts"],
-  allowImportNames: ["ASSET_MOUNT", "IMAGE_ROUTE"],
+  allowImportNames: ["ASSET_MOUNT", "IMAGE_ROUTE", "getImageEndpoint"],
 };
 
 export default defineConfig({
@@ -117,10 +117,12 @@ export default defineConfig({
                 "**",
                 "!cloudflare:workers",
                 "!mighty-build",
+                "!#/asset-request/paths",
                 "!#/render-request/resolveRenderRequest",
                 "!./transport",
                 "!#/errors",
                 "!#/types",
+                { group: ["#/asset-request/paths"], allowImportNames: ["getImageEndpoint"] },
               ],
             },
           ],

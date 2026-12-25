@@ -7,7 +7,7 @@ For requests it handles, your backend chooses the URL and checks access before r
 
 ## How it works
 
-Mighty writes [build metadata](/guides/backend-adapters/write-your-own-adapter#read-the-build-metadata) to `dist/mighty/build.json`. It includes the page registry and the image endpoint path. An unknown page name returns 404.
+Mighty writes [build metadata](/guides/backend-adapters/write-your-own-adapter#read-the-build-metadata) to `dist/mighty/build.json`. It includes the page registry and Astro’s base path. An unknown page name returns 404.
 
 - For a **prerendered page**, the backend reads the HTML Astro built. It can serve the page even if the renderer is offline. Prerendered pages cannot receive props, read shared context or render as partials.
 - For an **on-demand page**, Mighty uses Astro’s server build to render a document or a [partial](/guides/backend-adapters/write-your-own-adapter#partial-option). Hono runs the renderer in the Node.js process or calls a separate Worker on Cloudflare.

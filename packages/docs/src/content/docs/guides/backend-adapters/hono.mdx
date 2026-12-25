@@ -293,19 +293,19 @@ After running `astro build --root ./astro`, deploy `astro/dist` with your backen
 
 #### Custom build paths
 
-| Astro setting                         | What to change in Hono                                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `root`                                | Build with `astro build --root ./pages-app` and use `mighty({ config: { root: "./pages-app" } })`.                         |
-| `outDir`                              | Pass the same directory to `mighty({ config: { outDir: "./output" } })` and serve static files from `astro/output/client`. |
-| `build.server` or `build.serverEntry` | Pass the same settings to `mighty()` as in your Astro config.                                                              |
+| Astro setting                                         | What to change in Hono                                                                                                     |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `root`                                                | Build with `astro build --root ./pages-app` and use `mighty({ config: { root: "./pages-app" } })`.                         |
+| `outDir`                                              | Pass the same directory to `mighty({ config: { outDir: "./output" } })` and serve static files from `astro/output/client`. |
+| `build.client`, `build.server` or `build.serverEntry` | Pass the same settings to `mighty()` as in your Astro config.                                                              |
 
-For example, if Astro builds your server entry at `astro/dist/custom/server/main.mjs`, register the middleware with these paths.
+For example, if Astro writes client files to `astro/dist/custom/client` and the server entry to `astro/dist/custom/server/main.mjs`, pass both paths to the middleware.
 
 ```ts
 app.use(
   mighty({
     config: {
-      build: { server: "./custom/server", serverEntry: "main.mjs" },
+      build: { client: "./custom/client", server: "./custom/server", serverEntry: "main.mjs" },
     },
   }),
 );

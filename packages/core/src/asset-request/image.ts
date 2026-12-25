@@ -1,7 +1,7 @@
 import type { SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 
-import { IMAGE_ROUTE } from "./paths";
+import { getImageEndpoint, IMAGE_ROUTE } from "./paths";
 
 type ImageHandler = (request: Request, locals?: App.Locals) => Promise<Response | undefined>;
 
@@ -14,7 +14,7 @@ export async function createImageHandler(manifest: SSRManifest): Promise<ImageHa
   );
   if (!route) return async () => undefined;
 
-  const path = manifest.base.replace(/\/$/, "") + IMAGE_ROUTE;
+  const path = getImageEndpoint(manifest.base);
   const { component } = route.routeData;
   const load = manifest.pageMap?.get(component);
   if (!load) throw new Error(`Missing image endpoint module for ${component}`);

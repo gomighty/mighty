@@ -4,7 +4,7 @@ export type PageRegistry = Record<string, RegisteredPage>;
 
 export type BuildMetadata = {
   pages: PageRegistry;
-  imageEndpoint: string;
+  base: string;
 };
 
 /** HTTP statuses Mighty renders with. */

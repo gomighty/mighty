@@ -15,8 +15,8 @@ vi.mock("cloudflare:workers", () => ({
 }));
 vi.mock("mighty-build", () => ({
   default: {
-    imageEndpoint: "/app/_image",
-    pages: { about: { kind: "prerendered", file: "app/about.html" } },
+    base: "/app",
+    pages: { about: { kind: "prerendered", file: "about.html" } },
   },
 }));
 

@@ -12,7 +12,7 @@ export default function mighty(): AstroIntegration {
     hooks: {
       "astro:config:setup": ({ command, config, updateConfig }) => {
         updateConfig({
-          integrations: [buildMetadata(({ base }) => base.replace(/^\//, ""))],
+          integrations: [buildMetadata()],
           publicDir: unusedPublicDir(config.root),
           image: { endpoint: { route: IMAGE_ROUTE } },
         });
