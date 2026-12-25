@@ -2,8 +2,9 @@ import path from "node:path";
 
 import type { SSRManifest } from "astro";
 
+import { indexPages } from "#/pages";
+
 import { collectHead } from "./assets";
-import { indexPages } from "./pages";
 import type { Runtime } from "./renderer";
 
 export function createProductionRuntime(manifest: SSRManifest): Runtime {

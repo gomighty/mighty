@@ -67,7 +67,10 @@ export default defineConfig({
     },
     overrides: [
       {
-        files: ["packages/core/src/{asset-request,render-request,development,context}/**/*.ts"],
+        files: [
+          "packages/core/src/pages.ts",
+          "packages/core/src/{asset-request,render-request,development,context}/**/*.ts",
+        ],
         rules: {
           "no-restricted-imports": [
             "error",

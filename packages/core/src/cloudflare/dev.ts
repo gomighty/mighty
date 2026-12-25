@@ -4,7 +4,7 @@ import type * as ServerInfo from "virtual:mighty-dev";
 
 import { ASSET_MOUNT } from "#/asset-request/paths";
 import { collectDevHead } from "#/development/head";
-import { indexPages } from "#/render-request/pages";
+import { indexPages } from "#/pages";
 import type { Runtime } from "#/render-request/renderer";
 
 export function getServerInfo(): Promise<typeof ServerInfo> {

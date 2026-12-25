@@ -8,7 +8,7 @@ import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServ
 
 import { collectDevHead } from "#/development/head";
 import { renderErrorOverlay } from "#/development/overlay";
-import { indexPages } from "#/render-request/pages";
+import { indexPages } from "#/pages";
 import { render as renderRequest, type Runtime } from "#/render-request/renderer";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 

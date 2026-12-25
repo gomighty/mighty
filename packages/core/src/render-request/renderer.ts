@@ -1,9 +1,9 @@
 import type { RouteInfo, SSRManifest } from "astro";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 
+import type { AstroPage } from "#/pages";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
-import type { AstroPage } from "./pages";
 import { renderPage } from "./renderPage";
 import { resolveRenderRequest } from "./resolveRenderRequest";
 
