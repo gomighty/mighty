@@ -34,7 +34,7 @@ export function buildMetadata(): AstroIntegration {
           output,
         });
         const metadata: BuildMetadata = { pages, imageEndpoint };
-        await writeFile(path.join(output, "build.json"), JSON.stringify(metadata, null, 2));
+        await writeFile(path.join(output, "build.json"), JSON.stringify(metadata));
       },
     },
   };

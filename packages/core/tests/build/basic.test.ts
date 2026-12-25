@@ -33,16 +33,14 @@ describe("build basic fixture", () => {
   });
 
   it("can build a server output", async () => {
-    await expect(
-      fixture.build({ config: { output: "server", base: "/app/" } }),
-    ).resolves.toBeUndefined();
+    await expect(fixture.build({ config: { output: "server" } })).resolves.toBeUndefined();
 
     const metadata = JSON.parse(
       await readFile(path.join(fixture.outDir, "mighty/build.json"), "utf8"),
     );
     expect(metadata).toEqual({
       pages: { index: { kind: "onDemand" } },
-      imageEndpoint: "/app/_image",
+      imageEndpoint: "/_image",
     });
 
     const serverDir = path.join(fixture.outDir, "server");
@@ -58,5 +56,13 @@ describe("build basic fixture", () => {
         .map((f) => readFile(path.join(serverDir, "chunks", f), { encoding: "utf-8" })),
     );
     expect(output.some((c) => c.includes("<p>Hello World!</p>"))).toBe(true);
+  });
+
+  it("includes the configured base in the image endpoint", async () => {
+    await fixture.build({ config: { output: "server", base: "/app/" } });
+    const metadata = JSON.parse(
+      await readFile(path.join(fixture.outDir, "mighty/build.json"), "utf8"),
+    );
+    expect(metadata.imageEndpoint).toBe("/app/_image");
   });
 });
