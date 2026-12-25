@@ -1,0 +1,8 @@
+CREATE TABLE tasks (
+  id INTEGER PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES user(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  completed INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX tasks_owner ON tasks(owner);

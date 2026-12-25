@@ -1,0 +1,37 @@
+{
+  "name": "@gomighty/cli",
+  "version": "0.0.1",
+  "description": "Create, develop, build and deploy Mighty apps.",
+  "license": "MIT",
+  "bin": {
+    "mighty": "./dist/mighty.mjs"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    "./worker": "./dist/worker.mjs"
+  },
+  "scripts": {
+    "build": "vp pack && node scripts/templates.mjs"
+  },
+  "dependencies": {
+    "@clack/prompts": "1.9.0",
+    "@cloudflare/build-output-utils": "1.0.2",
+    "@gomighty/core": "workspace:*",
+    "@hono/node-server": "2.1.13",
+    "hono": "catalog:"
+  },
+  "devDependencies": {
+    "@gomighty/tsconfig": "workspace:*",
+    "astro": "catalog:",
+    "vite": "catalog:"
+  },
+  "peerDependencies": {
+    "astro": "^7.5.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

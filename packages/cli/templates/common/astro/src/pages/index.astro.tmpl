@@ -1,0 +1,22 @@
+---
+import Landscape from "../components/Landscape.astro";
+import Page from "../layouts/Page.astro";
+---
+
+<Page title="Welcome">
+  <div class="split">
+    <div class="intro welcome">
+      <h1>
+        Welcome to <em>Mighty.</em>
+      </h1>
+      <p>Keep your tasks in one place and see what you’ve accomplished.</p>
+      <div class="actions">
+        <a class="button" href="/register">
+          Create account <span aria-hidden="true">→</span>
+        </a>
+        <a href="/login">Sign in</a>
+      </div>
+    </div>
+    <Landscape />
+  </div>
+</Page>

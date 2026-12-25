@@ -1,0 +1,94 @@
+---
+import Landscape from "../components/Landscape.astro";
+import { session } from "../context";
+import Page from "../layouts/Page.astro";
+
+interface Props {
+  tasks: { id: number; title: string; completed: boolean }[];
+}
+const { user, csrf, errors, old } = session();
+const { tasks } = Astro.props;
+const done = tasks.filter((task) => task.completed).length;
+const percent = tasks.length ? Math.round((100 * done) / tasks.length) : 0;
+---
+
+<Page title="Dashboard" active="dashboard">
+  <div class="banner">
+    <div>
+      <p>Dashboard</p>
+      <h1>Hello, {user!.name}.</h1>
+    </div>
+    <Landscape />
+  </div>
+  <div class="dashboard">
+    <section class="panel tasks">
+      <h2>My tasks</h2>
+      <form class="add" action="/tasks" method="post">
+        <input type="hidden" name="_token" value={csrf} />
+        <input
+          aria-label="Task title"
+          name="title"
+          placeholder="What needs doing?"
+          value={old?.title}
+          maxlength="120"
+          required
+        />
+        <button>Add task</button>
+      </form>
+      {errors?.title && <p role="alert">{errors.title}</p>}
+      {tasks.length === 0 && <p class="empty">No tasks yet. Add your first one above.</p>}
+      <ul>
+        {tasks.map((task) => (
+          <li>
+            <form action={`/tasks/${task.id}/toggle`} method="post">
+              <input type="hidden" name="_token" value={csrf} />
+              <button class="toggle" aria-pressed={task.completed ? "true" : "false"}>
+                <span class="check" aria-hidden="true">
+                  {task.completed && "✓"}
+                </span>
+                <span class="task-title">{task.title}</span>
+              </button>
+            </form>
+            <form action={`/tasks/${task.id}/delete`} method="post">
+              <input type="hidden" name="_token" value={csrf} />
+              <button class="remove" aria-label={`Delete ${task.title}`} title="Delete task">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7M14 10v7" />
+                </svg>
+              </button>
+            </form>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section class="panel summary">
+      <h2>Progress</h2>
+      <div class="ring" style={`--progress: ${percent}%`}>
+        <strong>{percent}%</strong>
+      </div>
+      <p>
+        {done} of {tasks.length} complete
+      </p>
+      <dl>
+        <div>
+          <dt>Open</dt>
+          <dd>{tasks.length - done}</dd>
+        </div>
+        <div>
+          <dt>Completed</dt>
+          <dd>{done}</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+</Page>

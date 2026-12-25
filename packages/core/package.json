@@ -52,7 +52,7 @@
   "dependencies": {
     "fetch-to-node": "^2.1.0",
     "html-escaper": "^3.0.3",
-    "parse5": "^7.3.0"
+    "parse5": "^8.1.1"
   },
   "devDependencies": {
     "@astrojs/alpinejs": "^1.0.0",

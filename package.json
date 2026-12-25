@@ -1,9 +1,10 @@
 {
   "type": "module",
   "scripts": {
-    "build": "vp run --filter @gomighty/core --filter @gomighty/hono build",
+    "build": "vp run --filter @gomighty/core --filter @gomighty/hono --filter @gomighty/cli build",
     "test:e2e": "vp run build && vp run --filter @gomighty/hono test:e2e",
-    "build:docs": "pnpm -C packages/docs run build"
+    "build:docs": "pnpm -C packages/docs run build",
+    "mighty": "node packages/cli/scripts/checkout.mjs"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "^0.5.3",

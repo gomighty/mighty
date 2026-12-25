@@ -24,7 +24,9 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     const response = await app.request("/index");
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("</head><body><p>Hello World!</p></body></html>");
-    expect((await app.request("/unknown")).status).toBe(404);
+    const missing = await app.request("/unknown");
+    expect(missing.status).toBe(404);
+    expect(missing.headers.get("content-type")).toContain("text/plain");
   });
 
   it("serves the optimized image URL from a partial", async () => {

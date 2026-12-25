@@ -1,444 +1,125 @@
 ---
 title: Hono
-description: Install Mighty in your Hono project, and learn how to render Astro components from your Hono code.
+description: Return Astro pages from Hono handlers on Node.js or Cloudflare Workers.
 sidebar:
   order: 3
 ---
 
-import { Aside, FileTree } from "@astrojs/starlight/components";
-import PackageManagerTabs from "@/components/PackageManagerTabs.astro";
+Hono's `mighty()` middleware serves development assets and optimized images, sets up shared context and connects `c.render()` to Astro. The same handler works on Node.js and Cloudflare Workers.
 
-The Hono backend adapter integrates Mighty with your Hono project, allowing you to render Astro components from your Hono code.
+## Start a project
 
-## Installation
+Follow the [installation guide](/guides/hello-world/installation/) to prepare the Mighty checkout. Then run these commands from its root.
 
-Follow the [manual setup](#manual-setup) for Node.js or Cloudflare Workers.
+```sh
+pnpm mighty new ../my-app --adapter hono
+cd ../my-app
+npm run dev
+```
 
-## Getting started
+Add `--workers` to `new` for Cloudflare. The CLI loads the default export from `app.ts`. It supplies the Node HTTP server or starts Wrangler and Astro together.
 
-### Project structure
+## Authentication and dashboard
 
-Once you are done setting up Mighty in your Hono project, you should have the following structure in place:
+The kit uses [Better Auth](https://better-auth.com/docs/introduction) for email and password accounts. Create an account at `/register` to open the dashboard.
 
-<FileTree>
+- `auth.ts` reads the session, protects POST requests with a signed CSRF token and shares the user's name, email and form feedback with Astro. It forwards only the fields each form needs to Better Auth.
+- `app.ts` handles the forms and queries tasks by the authenticated user's ID. The session middleware treats `/`, `/login` and `/register` as guest pages. Add new protected routes after that middleware.
+- `database.ts` connects to SQLite on Node or the `DB` binding on Workers. Both use the numbered SQL files in `migrations/`. Add a new file for each schema change.
 
-- astro
-  - astro.config.ts
-  - src
-    - components
-      - Welcome.astro
-    - layouts
-      - Layout.astro
-    - pages
-      - **index.astro**
-- tsconfig.astro.json
+The installer writes `BETTER_AUTH_SECRET` to `.env` on Node or `.dev.vars` on Workers. The default configuration allows local development at `127.0.0.1` and `localhost`. Follow the [deployment guide](/guides/core-concepts/production-server/#configure-the-hono-starter) to set a public origin, configure a production secret and prepare storage.
 
-</FileTree>
+## Render a page
 
-<Aside type="caution">
+Register `mighty()` before your routes. This standalone example passes a prop to `astro/src/pages/hello.astro` and shares the backend name with nested components.
 
-Mighty will **only** detect and render Astro components inside the `pages` directory.
-
-Components inside other directories (e.g. `components` and `layouts`) will not be detected, but can be used in components inside the `pages` directory.
-
-</Aside>
-
-### Run the development server
-
-Register the `mighty()` middleware before your routes in both development and production.
-
-```ts title="src/app.ts" {4}
-import { Hono } from "hono";
+```ts title="app.ts"
 import { mighty } from "@gomighty/hono";
+import { Hono } from "hono";
+
+declare module "@gomighty/hono" {
+  interface SharedContext {
+    backend: string;
+  }
+}
 
 const app = new Hono().use(mighty());
+
+app.get("/hello", (c) => {
+  c.var.share({ backend: "Hono" });
+  return c.render({ component: "hello", props: { name: "Mighty" } });
+});
 
 export default app;
 ```
 
-| Platform           | How to start development                                                                                                                     |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Node.js            | Start Hono with `NODE_ENV=development` to run Astro in [middleware mode](https://vite.dev/config/server-options.html#server-middlewaremode). |
-| Cloudflare Workers | Run [`npm run dev`](#develop-locally) and open the URL Wrangler prints.                                                                      |
-
-<Aside>
-
-On Node.js, you can set the mode explicitly or serve [development assets](/guides/backend-adapters/write-your-own-adapter#development-assets) from another origin.
-
-```ts
-const app = new Hono().use(mighty({ mode: "development", assetOrigin: "http://localhost:4321" }));
-```
-
-</Aside>
-
-### Build production assets
-
-From your project root, use Astro’s CLI to build the renderer separately from your backend.
-
-<PackageManagerTabs>
-  <Fragment slot="npm">
-
-```shell
-# build assets with npm
-npx astro build --root ./astro
-```
-
-  </Fragment>
-  <Fragment slot="pnpm">
-
-```shell
-# build assets with pnpm
-pnpm exec astro build --root ./astro
-```
-
-  </Fragment>
-  <Fragment slot="bun">
-
-```shell
-# build assets with bun
-bunx astro build --root ./astro
-```
-
-  </Fragment>
-</PackageManagerTabs>
-
-### Render Astro components from Hono code
-
-You can use Astro as a rendering engine for your application by returning Astro components from your Hono code.
-
-```ts {7-10}
-import { Hono } from "hono";
-import { db } from "./lib/db";
-import { mighty } from "@gomighty/hono";
-
-const app = new Hono().use(mighty());
-
-app.get("/", async (c) => {
-  const posts = await db.getPosts();
-  return c.render({ component: "posts/index", props: { posts } });
-});
-```
-
-This will render the following Astro component and pass it the `posts` prop:
-
-<FileTree>
-
-- astro
-  - src
-    - pages
-      - posts
-        - **index.astro**
-
-</FileTree>
-
-You can then use the `posts` prop in your Astro component:
-
-```astro title="astro/src/pages/posts/index.astro"
+```astro title="astro/src/pages/hello.astro"
 ---
-export const prerender = false;
+import { shared } from "@gomighty/hono";
 
 interface Props {
-  posts: { id: number; title: string; content: string }[];
+  name: string;
 }
 
-const { posts } = Astro.props;
+const { backend } = shared();
 ---
 
-<ul>
-  {posts.map((post) => (
-    <li>
-      <h2>{post.title}</h2>
-      <p>{post.content}</p>
-    </li>
-  ))}
-</ul>
+<h1>Welcome to {Astro.props.name}.</h1>
+<p>Rendered from {backend}</p>
 ```
 
-### Full pages and partials
+`shared()` reads the same context as `getContext()` from `@gomighty/core/context` with the types you declared on `SharedContext`. Each call to `c.var.share()` replaces matching top-level keys on this request. Send JSON-serializable data. Use Hono middleware for authentication and read the original request from `c.req`.
 
-By default, `c.render()` returns a complete HTML document.
+## Full pages and partials
 
-In production, Hono serves prerendered HTML at your route’s URL without contacting the renderer.
+`c.render()` returns a complete document by default. To serve a prerendered page, omit props and request it by its page name.
 
 ```ts
 app.get("/about-us", (c) => c.render({ component: "about" }));
 ```
 
-Run your access checks before calling `c.render()`. Hono controls [response caching](/guides/core-concepts/production-server#control-caching). Prerendered pages cannot receive props, read shared context or render as partials.
-
-Unknown pages return 404.
-
-To render an on-demand page as a fragment, pass `partial: true` to `c.render()`.
+Pass `partial: true` for fragment HTML from an on-demand page. Hono returns only the fragment and status. Supply the surrounding document's styles and scripts yourself, or use the [core interface](/guides/backend-adapters/write-your-own-adapter/#partial-option) to collect head assets.
 
 ```ts
-return c.render({ component: "posts/index", props: { posts }, partial: true });
+app.get("/summary", (c) => c.render({ component: "summary", props: { total: 12 }, partial: true }));
 ```
-
-Hono returns only the fragment HTML and status, so the surrounding document must supply the styles and scripts.
-
-### Shared properties
-
-You might want to pass properties to every Astro component, such as the current user or notification content.
-
-Call `c.var.share()` before rendering the page.
-
-```ts
-import { Hono } from "hono";
-import { db } from "./lib/db";
-import { mighty } from "@gomighty/hono";
-
-const app = new Hono().use(mighty());
-
-app.get("/", async (c) => {
-  c.var.share({ user: await db.getUser() });
-  const posts = await db.getPosts();
-  return c.render({ component: "posts/index", props: { posts } });
-});
-```
-
-Declare the type of your shared properties once, in any TypeScript file in your project:
-
-```ts
-declare module "@gomighty/hono" {
-  interface SharedContext {
-    user: { id: number; name: string } | undefined;
-  }
-}
-
-export {};
-```
-
-You can use shared properties in your Astro component by using the `shared` function:
-
-```astro
----
-import { shared } from "@gomighty/hono";
-
-const { user } = shared();
----
-
-{user ? `Welcome back, ${user.name}!` : "Please log in!"}
-```
-
-### Request data and middleware
-
-Use Hono middleware to handle incoming requests.
-
-<Aside type="caution">
-
-Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
-
-</Aside>
-
-As an example, you can read the `Save-Data` header from `c.req` and pass the preference to your page as a prop.
-
-```ts
-app.get("/", (c) => {
-  const saveData = c.req.header("Save-Data") === "on";
-  return c.render({ component: "index", props: { saveData } });
-});
-```
-
-Your on-demand page can then skip loading a large image when the visitor wants to use less data.
-
-```astro title="astro/src/pages/index.astro"
----
-export const prerender = false;
-
-interface Props {
-  saveData: boolean;
-}
-
-const { saveData } = Astro.props;
----
-
-{!saveData && <img src="/banner.jpg" alt="" />}
-```
-
-### Hono-specific utilities
-
-<Aside>
-
-Do you need any Hono-specific utilities?
-
-Let us know by opening an issue or submitting a pull request!
-
-</Aside>
 
 ## Manual setup
 
-Install the Hono adapter and its dependencies from the root of your project.
-
-```sh
-npm install @gomighty/hono hono@4.13.23 astro@7.5.0 vite@8.4.3
-```
-
-These examples use Node.js 24, ES modules (`"type": "module"`) and the default Astro root of `./astro`.
+Start from a Hono kit generated with `--no-install`. Follow [existing app setup](/guides/hello-world/installation/#add-mighty-to-an-existing-app), including the packed `@gomighty/hono` and `@gomighty/core` dependencies. Mount the middleware as above. If your own server already listens on a port, keep the app's default export separate from that listener.
 
 ### Node.js
 
-Use Mighty’s Node.js adapter to render Astro pages in your Hono process.
+The default Astro root is `./astro`. The starter uses the core adapter, also exported by `@gomighty/hono/astro/node`.
 
 ```ts title="astro/astro.config.ts"
-import node from "@gomighty/hono/astro/node";
+import node from "@gomighty/core/node/adapter";
 import { defineConfig } from "astro/config";
 
-export default defineConfig({
-  output: "server",
-  adapter: node(),
-});
+export default defineConfig({ output: "server", adapter: node() });
 ```
 
-After running `astro build --root ./astro`, deploy `astro/dist` with your backend. Serve static files only from `astro/dist/client`. Keep `astro/dist/mighty` private. It contains the required build metadata and prerendered HTML. If every page is prerendered and you don’t need runtime image optimization, you can omit `astro/dist/server`.
-
-#### Custom build paths
-
-| Astro setting                         | What to change in Hono                                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `root`                                | Build with `astro build --root ./pages-app` and use `mighty({ config: { root: "./pages-app" } })`.                         |
-| `outDir`                              | Pass the same directory to `mighty({ config: { outDir: "./output" } })` and serve static files from `astro/output/client`. |
-| `build.server` or `build.serverEntry` | Pass the same settings to `mighty()` as in your Astro config.                                                              |
-
-For example, if Astro builds your server entry at `astro/dist/custom/server/main.mjs`, register the middleware with these paths.
+Outside the CLI, start with `NODE_ENV=development` to enable Astro middleware mode. Otherwise the adapter loads a production build. You can also set `mode` explicitly and configure a separate [development asset origin](/guides/backend-adapters/write-your-own-adapter/#development-assets).
 
 ```ts
-app.use(
-  mighty({
-    config: {
-      build: { server: "./custom/server", serverEntry: "main.mjs" },
-    },
-  }),
-);
+app.use(mighty({ mode: "development", assetOrigin: "http://localhost:4321" }));
 ```
+
+If you manage the build yourself, run `npx astro build --root ./astro`. Serve public assets from `astro/dist/client`. Keep `astro/dist/mighty` private. For custom paths, supply the same `root`, `outDir`, `build.server` and `build.serverEntry` to `mighty({ config })` that you use when building.
 
 ### Cloudflare Workers
 
-Install the Cloudflare deployment adapter and CLI tools to run Hono and the Astro renderer as separate Workers.
+The Workers starter uses `@astrojs/cloudflare` and `@gomighty/core/cloudflare/integration` in Astro. The latter is also available from `@gomighty/hono/astro/cloudflare`. Use the `workerd` TypeScript condition in your Hono project. Node-specific middleware options are unavailable on Workers.
 
-```sh
-npm install @astrojs/cloudflare@15.0.0
-npm install -D cf@1.1.0 wrangler@4.173.1 concurrently@10.1.0 cross-env@10.1.0
-```
+- `astro/cloudflare.config.ts` selects `@gomighty/core/cloudflare` as the renderer entry. `@gomighty/hono/renderer` re-exports it.
+- `wrangler.dev.jsonc` binds the renderer and aliases `mighty-build` to `development.json` containing `null`, so the adapter uses live routes.
+- `wrangler.jsonc` binds private HTML and public assets, aliases `mighty-build` to the production metadata and points `GOMIGHTY_RENDERER` at the renderer.
 
-Add `workerd` to your Hono app’s TypeScript configuration so TypeScript flags Node.js options passed to `mighty()`.
+Follow the [Workers deployment guide](/guides/core-concepts/production-server/#cloudflare-workers). For a manually deployed, fully prerendered app without runtime image optimization, you can omit the renderer service binding and deploy only the Hono Worker after building Astro.
 
-```json title="tsconfig.json"
-{
-  "compilerOptions": {
-    "moduleResolution": "bundler",
-    "customConditions": ["workerd"]
-  }
-}
-```
+## Handle failures
 
-Register Mighty’s Astro integration alongside the Cloudflare deployment adapter.
-
-```ts title="astro/astro.config.ts"
-import cloudflare from "@astrojs/cloudflare";
-import mighty from "@gomighty/hono/astro/cloudflare";
-import { defineConfig } from "astro/config";
-
-export default defineConfig({
-  output: "server",
-  adapter: cloudflare({ remoteBindings: false }),
-  integrations: [mighty()],
-  session: false,
-});
-```
-
-Configure the renderer Worker. Mighty removes prerendered HTML from its public asset output.
-
-```ts title="astro/cloudflare.config.ts"
-import { defineConfig } from "cf/config";
-
-export default defineConfig({
-  worker: {
-    name: "my-blog-pages",
-    compatibilityDate: "2026-12-01",
-    entrypoint: "@gomighty/hono/renderer",
-    assets: { htmlHandling: "none" },
-  },
-});
-```
-
-For production, bundle the build metadata with the Hono Worker using Wrangler’s top-level `alias`. Bind the backend asset directory to `ASSETS`. Set `service` to the renderer Worker’s name.
-
-```json title="wrangler.jsonc"
-{
-  "name": "my-blog",
-  "main": "./src/app.ts",
-  "compatibility_date": "2026-12-01",
-  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }],
-  "alias": { "mighty-build": "./astro/dist/mighty/build.json" },
-  "assets": {
-    "directory": "./astro/dist/mighty/assets",
-    "binding": "ASSETS",
-    "html_handling": "none",
-    "not_found_handling": "none",
-    "run_worker_first": ["/*", "!/_astro/*"]
-  }
-}
-```
-
-<Aside type="caution" title="Keep HTML private">
-
-Static Assets normally serves matching files before Hono runs. Keep `/*` first and exclude only the public assets prefix. For example, with Astro’s `base: "/app/"` and `build.assets: "static"`, use `!/app/static/*`. Never exclude `/__mighty__/pages/*`, add rewrites to it or forward unmatched requests to `ASSETS`.
-
-When [upgrading from redirects](/guides/core-concepts/production-server#upgrade-from-redirects), replace the old asset directory and routing settings together. Check that GET and HEAD requests to both the old HTML path and the path in the registry return 404 on each public deployment.
-
-</Aside>
-
-#### Develop locally
-
-Create `development.json` containing only `null`. Point a separate Wrangler configuration at it so Mighty uses live Astro routes even if a previous build exists.
-
-```json title="wrangler.dev.jsonc"
-{
-  "name": "my-blog",
-  "main": "./src/app.ts",
-  "compatibility_date": "2026-12-01",
-  "services": [{ "binding": "GOMIGHTY_RENDERER", "service": "my-blog-pages" }],
-  "alias": { "mighty-build": "./development.json" }
-}
-```
-
-Give Astro and Wrangler the same project-local registry so they can find each other without connecting to Workers in other checkouts.
-
-```json title="package.json"
-{
-  "scripts": {
-    "dev": "cross-env CLOUDFLARE_DEV_REGISTRY_PATH=.wrangler/dev-registry concurrently -k npm:dev:*",
-    "dev:astro": "astro dev --root ./astro",
-    "dev:backend": "wrangler dev --config wrangler.dev.jsonc --inspector-port 0",
-    "build": "astro build --root ./astro"
-  }
-}
-```
-
-Run `npm run dev` from the project root and open the URL Wrangler prints once both Workers are ready.
-
-#### Deploy the Workers
-
-From the project root, build and deploy the renderer before deploying the Hono Worker.
-
-```sh
-npm run build
-(cd astro && npx cf deploy --prebuilt)
-npx wrangler deploy
-```
-
-For an entirely prerendered app without runtime image optimization, omit `services` from the production configuration and skip `cf deploy --prebuilt`. Still run the Astro build before `wrangler deploy`.
-
-<Aside type="caution" title="Updating a live app">
-
-- Keep page names, props and shared context compatible with the previous backend until the new Hono Worker is live.
-- Retain previous versions of hashed scripts and styles while cached pages and open tabs may still request them.
-
-</Aside>
-
-#### Handle renderer errors
-
-Catch `MightyConnectionError` in Hono to return HTTP 503 when the renderer Worker is unavailable.
+A missing page returns 404 as plain text. Full pages can return a 500 development overlay. Other render errors reach Hono's error handler. On Workers, handle `MightyConnectionError` to distinguish a missing or unreachable service binding.
 
 ```ts
 import { MightyConnectionError } from "@gomighty/hono";

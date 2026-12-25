@@ -1,0 +1,54 @@
+---
+import Field from "../components/Field.astro";
+import { session } from "../context";
+import Page from "../layouts/Page.astro";
+
+const { user, status, csrf, old, errors } = session();
+---
+
+<Page title="Account settings" active="settings">
+  <div class="settings">
+    <h1>Account settings</h1>
+    {errors?.form && <p role="alert">{errors.form}</p>}
+    {status && (
+      <p class="notice" role="status">
+        {status}
+      </p>
+    )}
+    <section class="panel">
+      <h2>Profile</h2>
+      <p>Signed in as {user!.email}</p>
+      <form action="/settings/profile" method="post" class="fields">
+        <input type="hidden" name="_token" value={csrf} />
+        <Field label="Name" name="name" autocomplete="name" value={old?.name ?? user!.name} />
+        <button>Save changes</button>
+      </form>
+    </section>
+    <section class="panel">
+      <h2>Change password</h2>
+      <form action="/settings/password" method="post" class="fields">
+        <input type="hidden" name="_token" value={csrf} />
+        <Field
+          label="Current password"
+          name="current_password"
+          type="password"
+          autocomplete="current-password"
+        />
+        <Field
+          label="New password"
+          name="password"
+          type="password"
+          autocomplete="new-password"
+          hint="Use at least 12 characters."
+        />
+        <Field
+          label="Confirm new password"
+          name="password_confirmation"
+          type="password"
+          autocomplete="new-password"
+        />
+        <button>Update password</button>
+      </form>
+    </section>
+  </div>
+</Page>

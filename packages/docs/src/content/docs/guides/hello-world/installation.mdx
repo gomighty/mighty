@@ -1,74 +1,94 @@
 ---
-title: Installation
-description: Learn how to install Mighty in your new or existing project.
+title: Starter kits
+description: Create a Mighty app with Hono, Laravel PHP, Laravel Rust or Laravel Go, on Node.js or Cloudflare Workers.
 sidebar:
-  order: 3
+  order: 2
 ---
 
-import { Aside } from "@astrojs/starlight/components";
-import PackageManagerTabs from "@/components/PackageManagerTabs.astro";
+Start with a working app. Visitors can create an account, sign in and manage a private task list. The dashboard tracks progress as they complete tasks. Account settings let them change their display name and password.
 
-<Aside type="caution">
+All four kits use the same Astro pages and ordinary HTML forms. The backend handles sessions, CSRF protection, validation and database access. You can try the whole flow locally without setting up a database server or an email provider.
 
-This is very likely to change as the project is in a README-driven development
-phase.
+## Prerequisites
 
-</Aside>
+Use Node.js 24 with npm. To build the packages from source, install [pnpm 10](https://pnpm.io/installation) and [Vite+](https://viteplus.dev/guide/). Use the toolchain for your backend.
 
-Ready to take Mighty for a spin?
+| Starter                                                | Additional tools                        | Start editing       |
+| ------------------------------------------------------ | --------------------------------------- | ------------------- |
+| [Hono](/guides/backend-adapters/hono/)                 | None                                    | `app.ts`            |
+| [Laravel PHP](/guides/backend-adapters/laravel/)       | PHP 8.3+ with PDO SQLite and Composer 2 | `routes/web.php`    |
+| [Laravel Rust](/guides/backend-adapters/laravel-rust/) | Rust 1.99+ and a C toolchain            | `src/routes/web.rs` |
+| [Laravel Go](/guides/backend-adapters/laravel-go/)     | Go 1.27+                                | `routes/web.go`     |
 
-The easiest way to install Mighty is by using the [`create-mighty`](#install-with-create-mighty) CLI command, which will guide you through the setup process.
+## Create a project
 
-If you are using Laravel, a [Laravel starter kit](#laravel-starter-kit) is also available.
+The packages are currently distributed from the Mighty repository. From a checkout containing the CLI, install dependencies once and start the interactive installer.
 
-## Install with create-mighty
-
-Run the following command in a new or existing project to get started:
-
-<PackageManagerTabs>
-  <Fragment slot="npm">
-
-```shell
-# create a new project with npm
-npm create mighty@latest
+```sh
+pnpm install
+pnpm mighty new ../my-app
 ```
 
-  </Fragment>
-  <Fragment slot="pnpm">
+Choose the backend, then choose whether to render on Cloudflare Workers. To skip the prompts, run **one** of the commands below instead.
 
-```shell
-# create a new project with pnpm
-pnpm create mighty@latest
+```sh
+pnpm mighty new ../my-app --adapter hono
+pnpm mighty new ../my-app --adapter laravel-php
+pnpm mighty new ../my-app --adapter laravel-rust
+pnpm mighty new ../my-app --adapter laravel-go
 ```
 
-  </Fragment>
-  <Fragment slot="bun">
+Add `--workers` for Cloudflare. Without the flag, specifying an adapter selects Node.js. The installer leaves nonempty directories alone. It packs this checkout's npm packages into `.mighty/` in the new app. Commit those archives and the generated lockfiles so other machines install the same version. Laravel kits also include the native adapter source in `mighty/`.
 
-```shell
-# create a new project with bun
-bun create mighty@latest
+## Start the app
+
+```sh
+cd ../my-app
+npm run dev
 ```
 
-  </Fragment>
-</PackageManagerTabs>
+Allow time for the first Go or Rust compilation. Open the app URL printed in the terminal. Mighty starts at `http://127.0.0.1:4321` and tries the [next available port](/guides/hello-world/cli/#ports) if it's busy.
 
-For new projects (if no compatible project is found in the current directory), the `create-mighty` CLI command will prompt you to create a new directory and set up a new project.
+Select **Create account** and use a password of at least 12 characters. Add a task, mark it complete, then sign out. Sign back in to see that your progress was saved.
 
-For existing Laravel and Hono projects, the `create-mighty` CLI command will install the corresponding adapter and make it possible to run Mighty inside your development environment.
+## Explore the starter
 
-## Laravel starter kit
+| Page                       | What to try                                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `/`, `/register`, `/login` | Create an account or sign in. Returning users with an active session go straight to the dashboard. |
+| `/dashboard`               | Add, complete, reopen and delete tasks. Each account sees only its own tasks.                      |
+| `/settings`                | Edit your name or enter the current password to choose a new one.                                  |
 
-A Laravel starter kit for Mighty is also available through the Laravel installer.
+Edit `astro/src/pages/dashboard.astro` while the server is running. The backend loads tasks for the signed-in user and passes them as `Astro.props.tasks`. The layout reads the user and the CSRF token through `astro/src/context.ts`. To add a form, use a backend POST route and include the hidden `_token` field shown in the dashboard. Keep these pages on demand and out of shared caches.
 
-Make sure [the Laravel installer is available](https://laravel.com/docs/12.x/installation#installing-php), then run the command below:
+The kits include email and password sign-in, login throttling and sign-out. If your app needs email verification, password recovery or two-factor authentication, configure those with your chosen backend.
 
-```shell
-laravel new my-app --using=gomighty/laravel-starter-kit
-```
+## View transitions
 
-## Manual setup
+All four starters use Astro's [`ClientRouter`](https://docs.astro.build/en/guides/view-transitions/) on Node.js and Workers. Try switching between **Dashboard** and **Settings**. With JavaScript enabled, the router fetches the next HTML document and swaps the page without a full reload. The shared layout uses `transition:animate="none"` and `fallback="swap"` to keep navigation free of fades and motion.
 
-To manually set up Mighty, refer to the instructions your backend adapter provides:
+Internal links and form submissions still go to your backend, which checks the session and validates CSRF tokens on POST requests. Add `data-astro-reload` to an `<a>` or `<form>` tag to request a full page load. To disable client-side navigation across the starter, remove the `ClientRouter` component and its import from `astro/src/layouts/Page.astro`.
 
-- [Laravel](/guides/backend-adapters/laravel#manual-setup)
-- [Hono](/guides/backend-adapters/hono#manual-setup)
+## Local data and secrets
+
+The installer runs `npm install` and, for PHP, `composer install`. With `--no-install`, run these yourself. Development and preview use the same local data for a given project.
+
+| Backend         | Where the starter stores data | When it applies migrations                                                            |
+| --------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
+| Hono on Node.js | `storage/app.sqlite`          | On startup                                                                            |
+| Hono on Workers | Local D1 under `.wrangler/`   | Before development and preview                                                        |
+| Laravel PHP     | `database/database.sqlite`    | On a fresh local Composer install. Run `php artisan migrate` after adding migrations. |
+| Laravel Rust    | `storage/app.sqlite`          | On local development and preview startup                                              |
+| Laravel Go      | `storage/database.sqlite`     | On local development and preview startup                                              |
+
+With Laravel, `--workers` changes the renderer. The native backend still owns the database.
+
+Mighty generates a separate local key for each project. The PHP kit creates its key during Composer installation. Keep `.env` and `.dev.vars` private. On a new clone, restore local configuration from the matching example file and generate a fresh key. For Hono, set `BETTER_AUTH_SECRET` to the output of `openssl rand -hex 32`. For Go and Rust, set `APP_KEY` to `base64:` followed by the output of `openssl rand -base64 32`. For a fresh PHP clone, let Composer create `.env`.
+
+See [build and deploy](/guides/core-concepts/production-server/) for production secrets, persistent databases and remote migrations.
+
+## Add Mighty to an existing app
+
+Generate a separate kit with `--no-install`. Copy `astro/` and `.mighty/`, then merge its dependencies, npm overrides, scripts, TypeScript settings and `mighty` field into your application. Keep the Astro project at `./astro` when using the CLI. For Workers, copy `development.json`, both Wrangler files and, in Laravel apps, `worker.ts`. Choose unique Worker names. Keep your existing authentication and database setup. Replace the sample pages with your own, and omit the D1 binding and local migration command if you do not use them.
+
+Follow the adapter guide for [Hono](/guides/backend-adapters/hono/#manual-setup), [PHP](/guides/backend-adapters/laravel/#add-mighty-to-an-existing-laravel-13-app), [Rust](/guides/backend-adapters/laravel-rust/#add-mighty-to-an-existing-project) or [Go](/guides/backend-adapters/laravel-go/#add-mighty-to-an-existing-project) to register the backend code. Then install dependencies and run the [CLI](/guides/hello-world/cli/).

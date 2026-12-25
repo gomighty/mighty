@@ -1,0 +1,37 @@
+<svg
+  viewBox="0 0 480 560"
+  fill="none"
+  aria-hidden="true"
+  class="landscape"
+  preserveAspectRatio="xMidYMid slice"
+>
+  <rect width="480" height="560" fill="#d8efe5" />
+  <g class="scene">
+    <circle cx="328" cy="181" r="85" fill="#ffa573" />
+    <path fill="#94cfb4" d="M0 231 75 200 177 244 239 216 314 258 436 179 480 200V560H0Z" />
+    <path fill="#489f86" d="M0 284C101 220 138 200 191 218S284 326 480 357V560H0Z" />
+    <path fill="#237b68" d="M480 220C320 234 310 347 76 381L0 421V560H480Z" />
+    <path fill="#13564e" d="M0 292C83 307 147 417 320 408Q449 400 480 358V560H0Z" />
+    <path fill="#0a3836" d="M480 343Q358 347 245 434T0 515V560H480Z" />
+    <g stroke="#fff4cf" stroke-width="6" stroke-linecap="round">
+      {[0, 1, 2].map((i) => (
+        <path
+          d={`M${94 + 22 * i} 568 C${105 + 18 * i} 433 434 ${476 - i * 10} 335 ${383 - i * 6} S${91 + i * 20} ${318 - i * 6} 162 ${218 - i * 2}`}
+        />
+      ))}
+    </g>
+    <path stroke="#103e38" stroke-width="4" d="M162 219V152" />
+    <path fill="#f16b3a" d="M164 152 208 165 164 178Z" />
+    <g stroke="#103e38" stroke-width="2.6" stroke-linecap="round">
+      <path d="M66 100q11 0 16 9 5-9 16-9m6-18q7 0 10 6 3-6 10-6m-5 44q7 0 10 6 3-6 10-6" />
+    </g>
+    <g fill="#0a3836">
+      {[18, 48, 394, 423, 460].map((x, i) => (
+        <path
+          transform={`translate(${x} ${i < 2 ? 305 + i * 12 : 363}) scale(${i % 2 ? 1.15 : 0.8})`}
+          d="M0-85 21 0H-21ZM-3 0H3V15H-3Z"
+        />
+      ))}
+    </g>
+  </g>
+</svg>

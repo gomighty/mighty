@@ -1,5 +1,9 @@
+@import "@fontsource-variable/geist-mono";
+@import "@fontsource-variable/space-grotesk";
+
 :root {
   --sl-nav-gap: 1rem;
+  --font-geist-mono: "Geist Mono Variable", monospace;
   --mighty-ease: cubic-bezier(0.65, 0, 0.35, 1);
 
   --sl-color-white: hsl(150, 30%, 95%);
@@ -61,71 +65,13 @@
   overflow: clip;
 }
 
-.grooves {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-  z-index: -1;
-  margin: 0;
-  mask-image: radial-gradient(circle at 100% 0, black, transparent 70vmax);
-  pointer-events: none;
-  fill: none;
-  stroke: var(--mighty-grooves-ink);
-  stroke-width: 2;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .grooves path {
-    stroke-dasharray: 1 2;
-    animation: mighty-draw 1100ms var(--mighty-ease) calc(150ms + var(--i) * 18ms) backwards;
-  }
-
-  .hero .mighty-logo path {
-    stroke-dasharray: 1 2;
-    stroke-dashoffset: 0;
-    animation: mighty-draw 650ms var(--mighty-ease) calc(150ms + var(--i) * 70ms) backwards;
-    transition: stroke-dashoffset 450ms var(--mighty-ease) calc(var(--i) * 50ms);
-  }
-
-  @media (hover: hover) {
-    .hero .mighty-logo:hover path {
-      stroke-dashoffset: var(--rewind);
-      transition-delay: calc((5 - var(--i)) * 50ms);
-    }
-  }
-
-  @media (hover: none) {
-    .logo-toggle:has(:checked) .mighty-logo path {
-      stroke-dashoffset: var(--rewind);
-      transition-delay: calc((5 - var(--i)) * 50ms);
-    }
-  }
+[data-has-hero] .sl-container {
+  margin-inline: auto;
+  max-width: 74rem;
 }
 
 .mighty-logo {
   color: var(--mighty-logo-ink);
-}
-
-.logo-toggle {
-  display: contents;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.hero .mighty-logo {
-  -webkit-touch-callout: none;
-  -webkit-user-select: none;
-  user-select: none;
-}
-
-@keyframes mighty-draw {
-  from {
-    stroke-dasharray: 1 2;
-    stroke-dashoffset: 1.02;
-  }
-  to {
-    stroke-dasharray: 1 2;
-    stroke-dashoffset: 0;
-  }
 }
 
 @view-transition {

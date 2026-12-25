@@ -1,0 +1,60 @@
+---
+import "@fontsource-variable/space-grotesk";
+import "../styles/app.css";
+import { ClientRouter } from "astro:transitions";
+
+import Logo from "../components/Logo.astro";
+import { session } from "../context";
+
+interface Props {
+  title: string;
+  active?: "dashboard" | "settings";
+}
+
+const { title, active } = Astro.props;
+const { user, backend, csrf } = session();
+---
+
+<!doctype html>
+<html lang="en" transition:name="root" transition:animate="none">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Mighty</title>
+    <ClientRouter fallback="swap" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="brand" href={user ? "/dashboard" : "/"}>
+          <Logo /> mighty
+        </a>
+        {user && (
+          <>
+            <nav aria-label="Workspace">
+              <a href="/dashboard" aria-current={active === "dashboard" ? "page" : undefined}>
+                Dashboard
+              </a>
+              <a href="/settings" aria-current={active === "settings" ? "page" : undefined}>
+                Settings
+              </a>
+            </nav>
+            <div class="member">
+              <a class="avatar" href="/settings" aria-label={`Account settings for ${user.name}`}>
+                {user.name.slice(0, 1).toUpperCase()}
+              </a>
+              <form action="/logout" method="post">
+                <input type="hidden" name="_token" value={csrf} />
+                <button class="text">Sign out</button>
+              </form>
+            </div>
+          </>
+        )}
+        {!user && <span class="stack">{backend} + Astro</span>}
+      </div>
+    </header>
+    <main class="wrap">
+      <slot />
+    </main>
+  </body>
+</html>

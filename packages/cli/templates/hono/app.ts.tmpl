@@ -1,0 +1,115 @@
+import { mighty } from "@gomighty/hono";
+import { Hono } from "hono";
+import { csrf } from "hono/csrf";
+
+import { invalid, passwordErrors, session, submit } from "./auth.ts";
+import { baseURL, query } from "./database.ts";
+
+const app = new Hono()
+  .use(mighty())
+  .use(csrf({ origin: baseURL }))
+  .use(session);
+
+app.get("/", (c) => c.render({ component: "index" }));
+app.get("/login", (c) => c.render({ component: "login" }));
+app.get("/register", (c) => c.render({ component: "register" }));
+
+app.post("/login", (c) => {
+  const field = c.var.form;
+  return submit(
+    c,
+    "sign-in/email",
+    {
+      email: field("email").trim().toLowerCase(),
+      password: field("password"),
+    },
+    "/dashboard",
+  );
+});
+
+app.post("/register", (c) => {
+  const field = c.var.form;
+  const name = field("name").trim();
+  if (!name || Array.from(name).length > 80)
+    return invalid(c, { name: "Enter a name up to 80 characters." });
+  const errors = passwordErrors(field);
+  if (errors) return invalid(c, errors);
+  return submit(
+    c,
+    "sign-up/email",
+    {
+      name,
+      email: field("email").trim().toLowerCase(),
+      password: field("password"),
+    },
+    "/dashboard",
+  );
+});
+
+app.post("/logout", (c) => submit(c, "sign-out", {}, "/"));
+
+app.get("/settings", (c) => {
+  if (c.req.query("saved")) c.var.share({ status: "Changes saved." });
+  return c.render({ component: "settings" });
+});
+
+app.post("/settings/profile", (c) => {
+  const name = c.var.form("name").trim();
+  if (!name || Array.from(name).length > 80)
+    return invalid(c, { name: "Enter a name up to 80 characters." });
+  return submit(c, "update-user", { name }, "/settings?saved=profile");
+});
+
+app.post("/settings/password", (c) => {
+  const field = c.var.form;
+  const errors = passwordErrors(field);
+  if (errors) return invalid(c, errors);
+  return submit(
+    c,
+    "change-password",
+    {
+      currentPassword: field("current_password"),
+      newPassword: field("password"),
+      revokeOtherSessions: true,
+    },
+    "/settings?saved=password",
+  );
+});
+
+app.get("/dashboard", async (c) => {
+  if (c.req.query("invalid") === "title")
+    c.var.share({ errors: { title: "Enter a task up to 120 characters." } });
+  const rows = await query(
+    "SELECT id, title, completed FROM tasks WHERE owner = ? ORDER BY id DESC",
+    c.var.user.id,
+  );
+  const tasks = rows.map((row) => ({
+    id: Number(row.id),
+    title: String(row.title),
+    completed: Boolean(row.completed),
+  }));
+  return c.render({ component: "dashboard", props: { tasks } });
+});
+
+app.post("/tasks", async (c) => {
+  const title = c.var.form("title").trim();
+  if (!title || Array.from(title).length > 120) return c.redirect("/dashboard?invalid=title", 303);
+  await query("INSERT INTO tasks (owner, title) VALUES (?, ?)", c.var.user.id, title);
+  return c.redirect("/dashboard", 303);
+});
+
+app.post("/tasks/:id/toggle", async (c) => {
+  await query(
+    "UPDATE tasks SET completed = NOT completed WHERE owner = ? AND id = ?",
+    c.var.user.id,
+    c.req.param("id"),
+  );
+  return c.redirect("/dashboard", 303);
+});
+
+app.post("/tasks/:id/delete", async (c) => {
+  await query("DELETE FROM tasks WHERE owner = ? AND id = ?", c.var.user.id, c.req.param("id"));
+  return c.redirect("/dashboard", 303);
+});
+
+export default app;

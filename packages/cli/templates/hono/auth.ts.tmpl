@@ -1,0 +1,127 @@
+import { betterAuth } from "better-auth";
+import type { Context } from "hono";
+import { deleteCookie, getSignedCookie, setSignedCookie } from "hono/cookie";
+
+import { database, secret, baseURL } from "./database.ts";
+
+if (!secret) throw new Error("Set BETTER_AUTH_SECRET before starting the app.");
+
+const signingKey = secret;
+const secure = baseURL?.startsWith("https://") ?? false;
+const cookie = secure ? "__Host-mighty.csrf" : "mighty.csrf";
+const options = { path: "/", httpOnly: true, sameSite: "Lax", secure } as const;
+
+const auth = betterAuth({
+  database,
+  secret,
+  baseURL: baseURL || { allowedHosts: ["localhost:*", "127.0.0.1:*"], protocol: "http" },
+  emailAndPassword: { enabled: true, minPasswordLength: 12, maxPasswordLength: 72 },
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    customRules: {
+      "/sign-in/email": { window: 60, max: 5 },
+      "/sign-up/email": { window: 60, max: 10 },
+    },
+  },
+  advanced: { ipAddress: { ipAddressHeaders: ["x-client-ip"] } },
+});
+
+type User = { id: string; name: string; email: string };
+declare module "hono" {
+  interface ContextVariableMap {
+    user: User;
+    form: (field: string) => string;
+  }
+}
+
+function cookies(c: Context, headers: Headers) {
+  for (const value of headers.getSetCookie()) c.header("Set-Cookie", value, { append: true });
+}
+
+export async function session(c: Context, next: () => Promise<void>) {
+  const csrf = (await getSignedCookie(c, signingKey, cookie)) || crypto.randomUUID();
+  c.header("Cache-Control", "private, no-store");
+
+  if (c.req.method === "POST") {
+    const body = await c.req.formData();
+    if (body.get("_token") !== csrf) return c.text("Page expired. Reload and try again.", 403);
+    c.set("form", (key) => String(body.get(key) ?? ""));
+  } else {
+    await setSignedCookie(c, cookie, csrf, signingKey, options);
+  }
+
+  const { response, headers } = await auth.api.getSession({
+    headers: c.req.raw.headers,
+    request: c.req.raw,
+    method: "GET",
+    asResponse: false,
+    returnHeaders: true,
+  });
+  cookies(c, headers);
+  const user = response?.user;
+  const guestPage = ["/", "/login", "/register"].includes(c.req.path);
+  if (user && guestPage) return c.redirect("/dashboard", 303);
+  if (!user && !guestPage) return c.redirect("/login", 303);
+  if (user) c.set("user", user);
+  c.var.share({
+    backend: "Hono",
+    csrf,
+    user: user ? { name: user.name, email: user.email } : null,
+  });
+  await next();
+}
+
+// Keep Better Auth's endpoints internal. Only forward the fields each form accepts.
+export async function submit(c: Context, action: string, body: object, destination: string) {
+  const headers = new Headers({
+    "content-type": "application/json",
+    cookie: c.req.header("cookie") ?? "",
+    origin: c.req.header("origin") ?? "",
+    "user-agent": c.req.header("user-agent") ?? "",
+  });
+  const address = c.env?.incoming?.socket.remoteAddress ?? c.req.header("cf-connecting-ip");
+  if (address) headers.set("x-client-ip", address);
+
+  const result = await auth.handler(
+    new Request(new URL("/api/auth/" + action, baseURL || c.req.url), {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    }),
+  );
+  cookies(c, result.headers);
+  if (result.ok) {
+    if (action !== "update-user") deleteCookie(c, cookie, options);
+    return c.redirect(destination, 303);
+  }
+  if (result.status >= 500) throw new Error("Authentication service unavailable");
+  if (action === "sign-out") return c.text("Unable to sign out. Please try again.", 503);
+  if (result.status === 429)
+    return invalid(c, { form: "Too many attempts. Try again in a minute." });
+  if (action === "sign-in/email")
+    return invalid(c, { email: "The email or password is incorrect." });
+  if (action === "change-password")
+    return invalid(c, { current_password: "Check your current password." });
+  if (action === "sign-up/email")
+    return invalid(c, { email: "Use a valid email address that isn't already registered." });
+  return c.text("Please sign in again.", 401);
+}
+
+export function invalid(c: Context, errors: Record<string, string>) {
+  const field = c.var.form;
+  const page = c.req.path.startsWith("/settings/") ? "settings" : c.req.path.slice(1);
+  const old =
+    c.req.path === "/settings/password" ? {} : { name: field("name"), email: field("email") };
+  c.var.share({ errors, old });
+  return c.render({ component: page });
+}
+
+export function passwordErrors(field: (key: string) => string): Record<string, string> | undefined {
+  const password = field("password");
+  if (Array.from(password).length < 12 || new TextEncoder().encode(password).length > 72) {
+    return { password: "Use at least 12 characters and at most 72 bytes." };
+  }
+  if (password !== field("password_confirmation"))
+    return { password_confirmation: "Passwords must match." };
+}

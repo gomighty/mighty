@@ -1,36 +1,53 @@
 ---
 title: Why Mighty?
-description: Discover what Mighty is, its core features, and what it aims to be.
+description: Return an Astro page from a backend route and keep your existing request lifecycle.
 sidebar:
   order: 1
 ---
 
-Mighty is a library for building apps with Astro and your favorite backend.
+Mighty lets you return an Astro page from a Hono or Laravel route. Your backend authenticates the visitor, loads the data and decides what to show. Astro renders the HTML, styles and any interactive islands. The browser gets a complete document at the original URL.
 
-Historically, you could only render Astro components within an Astro project.
-In contrast, other web frameworks like React and Vue usually provide a rendering function (e.g. `renderToString`) to use in other contexts.
+## Follow a request
 
-However, the release of the experimental Container API now makes it possible to render Astro components in any server context.
+Suppose a signed-in reader visits `/library`. A Hono handler can render the page named `books/index` with a list of titles.
 
-Mighty builds on top of the Container API to provide a simple way of pairing Astro with the backend of your choice.
+```ts title="app.ts"
+app.get("/library", (c) => {
+  c.var.share({ reader: "Ada" });
+  return c.render({
+    component: "books/index",
+    props: { titles: ["Kindred", "The Dispossessed"] },
+  });
+});
+```
 
-## Features
+The page reads its own data from `Astro.props`. A nested layout, navigation bar or other component can also read the request's shared context.
 
-- Render Astro components in any server environment, directly in your project or through a lightweight server.
-- Use all your favorite Astro features, including styling, UI framework integrations, and more.
-- Hit the ground running using your favorite backend with an available adapter, or create your own.
+```astro title="astro/src/pages/books/index.astro"
+---
+import { getContext } from "@gomighty/core/context";
 
-## Key Principles
+interface Props {
+  titles: string[];
+}
 
-Mighty aims to be...
+const { reader } = getContext();
+---
 
-1. **Invisible**: You should feel like you're just using Astro + a backend, with no APIs or additional setup needed.
-1. **Easy to try**: Using Mighty in your existing project should be easy, and not conflict with your existing setup.
-1. **Feature-rich**: Mighty should provide all the features that make Astro great, including actions, server islands, sessions, and more.
-1. **Extensible**: It should be easy to use any backend you'd like, either by using an available adapter or by creating your own.
+<h1>{reader}’s library</h1>
+<ul>
+  {Astro.props.titles.map((title) => (
+    <li>{title}</li>
+  ))}
+</ul>
+```
 
-## Convinced?
+The same page works with [Laravel PHP](/guides/backend-adapters/laravel/), [Laravel Rust](/guides/backend-adapters/laravel-rust/) and [Laravel Go](/guides/backend-adapters/laravel-go/). Only the code that supplies the data changes.
 
-Are you sold on Mighty? Great! Check out the [Installation](/guides/hello-world/installation) guide to get started.
+## Choose what runs when
 
-If you're still on the fence, check out the [Comparisons](/guides/hello-world/comparisons) page to see how Mighty compares to other solutions.
+- **On demand** is the starter default. Render with fresh data after checking access.
+- **At build time**, export `const prerender = true` from a page that needs no props or shared context. Your backend can still require sign-in before serving the HTML.
+- **Inside an existing document**, render an on-demand page as a partial. Your backend supplies the outer document and includes the fragment's head assets.
+
+[Create your first project](/guides/hello-world/installation/) or [compare rendering models](/guides/hello-world/comparisons/).

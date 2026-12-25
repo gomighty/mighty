@@ -1,33 +1,31 @@
 ---
-title: The development server
-description: Learn about Mighty's development server, how it works on top of Astro's development server, and how to run it with your specific backend adapter.
+title: Development
+description: Run the backend and Astro together, understand hot updates and debug rendering failures.
+sidebar:
+  order: 1
 ---
 
-import { Aside } from "@astrojs/starlight/components";
+From the [starter](/guides/hello-world/installation/) root, run `npm run dev`. Open the URL printed by Mighty on Node.js or by Wrangler on Workers. The [CLI](/guides/hello-world/cli/#ports) tries port `4321` by default and moves to the next available port if needed. Laravel and Astro may also print private URLs. Use the public app URL for navigation and forms.
 
-Mighty provides a development server, built on top of Astro's own server to integrate with other backends.
+## Where requests go
 
-<Aside>
+- **Hono on Node.js** runs Astro in middleware mode. The CLI watches the TypeScript entry and its imports.
+- **Laravel on Node.js** runs a Node sidecar and the native backend on separate loopback ports. Mighty handles assets and forwards ordinary browser requests to Laravel. The Laravel adapter calls back into the sidecar for HTML.
+- **Cloudflare Workers** runs Astro and Wrangler with a shared project-local registry. A service binding connects the public Worker to the Astro renderer. For Laravel the public Worker also forwards local requests to the native app.
 
-For Hono, start your app as usual on Node.js or [run Astro and Wrangler together](/guides/backend-adapters/hono#develop-locally) on Cloudflare Workers.
+In a Laravel starter the CLI sets `MIGHTY_BACKEND` to the private loopback origin, `MIGHTY_URL` to the render endpoint and `MIGHTY_TOKEN` to a fresh per-run secret. Leave these values to the CLI locally. Reload PHP routes by saving the file. Restart the development command after changes to Rust or Go.
 
-</Aside>
+## Edit a page
 
-## How it works
+The starter uses `astro/astro.config.ts`. Set Astro integrations and Vite options there. The backend's own bundler configuration has no effect on the renderer.
 
-Mighty uses Astro's project configuration, including route and renderer information, to render pages.
+Mighty reads live Astro routes, so adding a page needs no build. Development scripts, styles and hot updates use Vite. Keep `/__mighty__/`, `/@fs/` and `/__open-in-editor` available to the development server. Astro's image endpoint defaults to `/_image`. Keep development local because it exposes source modules and diagnostic information.
 
-<Aside type="caution">
+## Debug a request
 
-Mighty will **not** read Vite config files (e.g. vite.config.js), even those managed by the backend you use.
+- **404** — Check the backend route first. Then check the exact page name, including any trailing `/index`. A file in `components/` cannot be rendered by name.
+- **500** — A full on-demand page can return Vite's error overlay. If you disable the overlay or render a partial, handle the failure in your backend and inspect the renderer logs.
+- **403 on a render request** — Only the Laravel adapter should call `/__mighty__/render`. Check for a cached Laravel configuration or a mismatched secret.
+- **Unavailable Worker** — Wait for the renderer binding to connect. Check that the `service` in both Wrangler files matches the renderer's name in `astro/cloudflare.config.ts`.
 
-Mighty runs in a different context than other frameworks, and will not be affected by any changes to these frameworks' bundler configuration.
-
-</Aside>
-
-## Run the development server
-
-To run the development server, refer to the instructions your backend adapter provides:
-
-- [Laravel](/guides/backend-adapters/laravel#run-the-development-server)
-- [Hono](/guides/backend-adapters/hono#run-the-development-server)
+Use Ctrl+C to stop the local processes. To test production output, run `npm run build` followed by `npm run preview`.

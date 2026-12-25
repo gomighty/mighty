@@ -1,390 +1,160 @@
 ---
-title: Laravel
-description: Install Mighty in your Laravel project, and learn how to render Astro components from your controllers or inside your Blade/Livewire views.
+title: Laravel PHP
+description: Start a Laravel PHP app with authentication and a task dashboard, or add Astro pages and Blade partials to an existing app.
 sidebar:
   order: 2
 ---
 
-import { Aside, FileTree } from "@astrojs/starlight/components";
+[Laravel PHP](https://laravel.com/php/docs/13.x/routing) owns the URL, middleware, and response. Return `mighty('dashboard', ['tasks' => $tasks])` from a route or controller to render `astro/src/pages/dashboard.astro`.
 
-The Laravel backend adapter integrates Mighty with your Laravel project, allowing you to render Astro components from your controllers or within your Blade/Livewire views.
+## Start a project
 
-## Installation
+Install PHP 8.3 or later with PDO SQLite (`pdo_sqlite`) and Composer 2. Follow the [installation guide](/guides/hello-world/installation) to prepare Node.js and the Mighty checkout. From its root, run the following commands.
 
-Refer to [the installation guide](/guides/hello-world/installation) to use Mighty in a new project, or an existing one.
-
-[A Laravel starter kit](/guides/hello-world/installation#laravel-starter-kit) for Mighty is also available.
-
-## Getting started
-
-### Project structure
-
-Once you are done setting up Mighty in your Laravel project, you should have the following structure in place:
-
-<FileTree>
-
-- resources
-  - astro
-    - components
-      - Welcome.astro
-    - layouts
-      - Layout.astro
-    - pages
-      - **index.astro**
-- astro.config.ts
-- tsconfig.astro.json
-
-</FileTree>
-
-<Aside type="caution">
-
-Mighty will **only** detect and render Astro components inside the `pages` directory.
-
-Components inside other directories (e.g. `components` and `layouts`) will not be detected, but can be used in components inside the `pages` directory.
-
-</Aside>
-
-### Run the development server
-
-To start the development server, run the following command:
-
-```shell
-php artisan mighty:dev
+```sh
+pnpm mighty new ../my-app --adapter laravel-php
+cd ../my-app
+npm run dev
 ```
 
-This will start a server that renders Astro components on-demand, with Hot Module Replacement (HMR) included for fast updates.
+Add `--workers` to `new` to run the Astro renderer on Cloudflare Workers. The Laravel app and its database stay on your PHP host. Open the public URL printed by Mighty or Wrangler.
 
-### Start the production server
+On a fresh development install, Composer runs `bootstrap/setup.php` to create `.env` with a new `APP_KEY`, create `database/database.sqlite`, and migrate the users and tasks tables. Sessions and the login rate limiter use file storage. With `--no-install`, run `npm install` and `composer install` before starting the app.
 
-Before starting the production server, first build optimized versions of your components:
+## Explore the starter
 
-```shell
-php artisan mighty:build
-```
+Register at `/register` to open an empty `/dashboard`. Add, complete, and delete your own tasks. Change your name or password at `/settings`, then sign out and return through `/login`.
 
-You can then start the production server with the following command:
+- `routes/web.php` groups the guest and authenticated routes. `AuthController` handles registration, throttled login, and logout. `SettingsController` checks the current password before changing it.
+- `TaskController` scopes each query to the signed-in user's Eloquent `tasks()` relationship. It sends the newest tasks first as `Astro.props.tasks` in `astro/src/pages/dashboard.astro`.
+- `app/Http/Middleware/ShareMightyContext.php` shares the backend name, user name and email, CSRF token, form errors, old input, and status messages. It marks responses private and prevents caching.
 
-```shell
-php artisan mighty:start
-```
+Run `php artisan migrate` after adding migrations. Development and preview use the same local data.
 
-This will start a server that either returns static Astro components or renders them on-demand, depending on your rendering strategy.
+## Render a page
 
-<Aside>
+The first argument to `mighty()` is the page name, relative to `astro/src/pages/` without the extension. The second is an associative array of JSON-serializable props. This separate example adds a form at `/profile` that stores a name in the session. The starter's `/settings` form saves account changes to the database.
 
-You only need to run either the development server or the production server.
-
-When rendering Astro components from Laravel, Mighty will automatically detect which server is running, and serve the appropriate versions of your components.
-
-</Aside>
-
-### Render Astro components from controllers
-
-You can use Astro as a rendering engine for your application by returning Astro components from your controllers.
-
-```php title="app/Http/Controllers/PostController.php" {11-13}
-<?php
-namespace App\Http\Controllers;
-
-use App\Models\Post;
-use Mighty\MightyResponse;
-
-class PostController extends Controller
-{
-    public function index(): MightyResponse
-    {
-        return mighty('posts/index', [
-            'posts' => Post::all(),
-        ]);
-    }
-}
-```
-
-This will render the following Astro component and pass it the `posts` prop:
-
-<FileTree>
-
-- resources
-  - astro
-    - pages
-      - posts
-        - **index.astro**
-
-</FileTree>
-
-You can then use the `posts` prop in your Astro component:
-
-```astro title="resources/astro/pages/posts/index.astro"
----
-interface Props {
-  posts: { id: number; title: string; content: string }[];
-}
-
-const { posts } = Astro.props;
----
-
-<ul>
-  {posts.map((post) => (
-    <li>
-      <h2>{post.title}</h2>
-      <p>{post.content}</p>
-    </li>
-  ))}
-</ul>
-```
-
-### Render Astro components inside Blade/Livewire views
-
-You can use Astro inside your Blade/Livewire views, with a syntax similar to rendering Livewire components.
-
-This can be very useful when you need to use UI frameworks for a specific use-case, e.g. React Flow for interactive diagrams.
-
-```blade title="resources/views/index.blade.php" ins={4}
-<mighty:posts.index :posts="$posts">
-<!-- Or, for short -->
-<mighty:posts.index :$posts>
-```
-
-This will render the following Astro component and pass it the `posts` prop:
-
-<FileTree>
-
-- resources
-  - astro
-    - pages
-      - posts
-        - **index.astro**
-
-</FileTree>
-
-You can then use the `posts` prop in your Astro component:
-
-```astro title="resources/astro/pages/posts/index.astro"
----
-interface Props {
-  posts: { id: number; title: string; content: string }[];
-}
-
-const { posts } = Astro.props;
----
-
-<ul>
-  {posts.map((post) => (
-    <li>
-      <h2>{post.title}</h2>
-      <p>{post.content}</p>
-    </li>
-  ))}
-</ul>
-```
-
-### Shared properties
-
-You might want to pass properties to every Astro component, such as the current user or notification content.
-
-To do this, use the `share` method in one of your service providers (typically `AppServiceProvider`):
-
-```php title="AppServiceProvider.php" {22-24}
-<?php
-
-namespace App\Providers;
-
-use Illuminate\Support\Facades\View;
-
-class AppServiceProvider extends ServiceProvider
-{
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        // ...
-    }
-
-    /**
-     * Bootstrap any application services.
-     */
-    public function boot(): void
-    {
-        mighty()->share(fn () => [
-            'user' => auth()->user(),
-        ]);
-    }
-}
-```
-
-You can use shared properties in your Astro component by using the `shared` function:
-
-```astro
----
-import { shared } from "@gomighty/laravel";
-
-const { user } = shared<{ user: { id: number; name: string } | null }>();
----
-
-{user !== null ? `Welcome back, ${user.name}!` : "Please log in!"}
-```
-
-<Aside>
-
-We plan to implement type safety for shared properties, similar to what
-[Hybridly](https://hybridly.dev/) does.
-
-</Aside>
-
-### Routing
-
-<Aside>
-
-We plan to have first-class support for routing inside Astro components.
-
-In the meantime, you can use [Ziggy](https://github.com/tighten/ziggy) or [Laravel Wayfinder](https://github.com/laravel/wayfinder/) to retrieve your Laravel routes and controllers from Astro components.
-
-</Aside>
-
-### Request data and middleware
-
-Use Laravel middleware to handle incoming requests.
-
-<Aside type="caution">
-
-Mighty does not support [Astro middleware](/guides/backend-adapters/what-is-an-adapter#astro-middleware).
-
-`Astro.request` does not carry the original Laravel request.
-
-</Aside>
-
-Read the `Save-Data` header in your controller and pass the preference to your page as a prop.
-
-```php title="app/Http/Controllers/HomeController.php"
-<?php
-namespace App\Http\Controllers;
-
+```php title="routes/web.php"
 use Illuminate\Http\Request;
-use Mighty\MightyResponse;
+use Illuminate\Support\Facades\Route;
 
-class HomeController extends Controller
-{
-    public function index(Request $request): MightyResponse
-    {
-        return mighty('index', [
-            'saveData' => $request->header('Save-Data') === 'on',
-        ]);
-    }
-}
+Route::get('/profile', function (Request $request) {
+    mighty()->share(['csrf' => csrf_token()]);
+
+    return mighty('profile/edit', [
+        'name' => $request->session()->get('name', 'Mighty'),
+    ]);
+});
+
+Route::post('/profile', function (Request $request) {
+    $data = $request->validate(['name' => ['required', 'string', 'max:80']]);
+    $request->session()->put('name', $data['name']);
+
+    return redirect('/profile');
+});
 ```
 
-Your on-demand page can then skip loading a large image when the visitor wants to use less data.
-
-```astro title="resources/astro/pages/index.astro"
+```astro title="astro/src/pages/profile/edit.astro"
 ---
+import { getContext } from "@gomighty/core/context";
+
 export const prerender = false;
 
 interface Props {
-  saveData: boolean;
+  name: string;
 }
 
-const { saveData } = Astro.props;
+const { csrf } = getContext() as { csrf: string };
 ---
 
-{!saveData && <img src="/banner.jpg" alt="" />}
+<form action="/profile" method="post">
+  <input type="hidden" name="_token" value={csrf} />
+  <label>
+    Name <input name="name" value={Astro.props.name} required maxlength="80" />
+  </label>
+  <button type="submit">Save</button>
+</form>
 ```
 
-### Laravel-specific utilities
+Laravel's [web middleware](https://laravel.com/php/docs/13.x/middleware) starts the session and checks the [CSRF token](https://laravel.com/php/docs/13.x/csrf). Keep authentication, authorization, and redirects there. `Astro.request` does not contain the original Laravel request.
 
-<Aside>
+Use `mighty()->share([...])` in a route or middleware before rendering. Every component in an on-demand render can read this context. Later calls replace matching top-level keys for the current request. Share only the fields the page needs. Prerendered pages receive neither props nor shared context.
 
-This part is a work in progress, as we add more and more utilities!
+If you prefer constructor or method injection, type-hint `Mighty\Renderer` and call `$renderer->render($page, $props)`. The helper resolves the same [request-scoped instance](https://laravel.com/php/docs/13.x/container#binding-scoped).
 
-</Aside>
+## Include a partial in Blade
 
-In addition to the Astro render context, Mighty provides the following utilities:
+Write an on-demand page containing only the fragment you want to include.
 
-- A `user` function for getting the current user:
+```astro title="astro/src/pages/greeting.astro"
+---
+export const prerender = false;
+---
 
-  ```astro
-  ---
-  import { user } from "@gomighty/laravel";
+<strong>Hello, {Astro.props.name}!</strong>
+```
 
-  const currentUser = user<{ id: number; name: string } | null>(); // or user('guard')
-  ---
+Render the partial before returning the view so its styles and scripts are available when Blade writes the document head.
 
-  {currentUser !== null ? `Welcome back, ${currentUser.name}!` : "Please log in!"}
-  ```
+```php title="routes/web.php"
+Route::get('/welcome', function () {
+    return view('welcome', [
+        'greeting' => mighty()->partial('greeting', ['name' => 'Mighty']),
+    ]);
+});
+```
 
-- A `session` function to get session info:
+```blade title="resources/views/welcome.blade.php"
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Welcome</title>
+    {{ mighty()->head() }}
+  </head>
+  <body>{{ $greeting }}</body>
+</html>
+```
 
-  ```astro
-  ---
-  import { session } from "@gomighty/laravel";
+Both values are Laravel HTML strings. `head()` includes each head asset once, in first-use order, across the partials rendered so far in this request.
 
-  const { numberOfProductsInCart } = session<{
-    numberOfProductsInCart: number;
-  }>();
-  // or
-  const numberOfProductsInCart = session<number>("numberOfProductsInCart");
-  ---
+## Handle failures
 
-  <p>You have {numberOfProductsInCart} products in your cart.</p>
-  ```
+The full-page helper returns an `Illuminate\Http\Response`. It preserves the renderer's 200, a missing page's 404, or a development error overlay's 500. A missing partial aborts the request with a 404. If the renderer is unreachable or the HTTP endpoint returns a non-200 status, the adapter lets Laravel's HTTP client exception reach your exception handler.
 
-  <Aside>First-class support for Astro sessions is on the roadmap!</Aside>
+## Add Mighty to an existing Laravel 13 app
 
-- An `errors` function to get validation errors:
+Generate a separate PHP starter with `--no-install` as a reference. Copy its `astro/` and `mighty/` directories into the Laravel app. Include the hidden `.mighty/` directory when working from a checkout. It contains the local npm packages. Keep your own routes, models, and migrations. Replace the starter pages with your own or supply the account data and form handlers they expect.
 
-  ```astro
-  ---
-  import { errors } from "@gomighty/laravel";
+Merge the starter's `mighty` field, scripts, dependencies, and overrides into your `package.json`. Include the Astro types from the starter's TypeScript configuration. Keep a single compatible version of Vite and rename any existing scripts you want to keep. For Workers, also copy the starter's `worker.ts`, `development.json`, and Wrangler configuration files.
 
-  const { email: emailError } = errors(); // or errors('errorBag')
-  ---
+For absolute URLs generated by `url()` and `route()`, merge the starter's `trustProxies` block into `bootstrap/app.php`. When the CLI sets `MIGHTY_BACKEND` during development or preview, Laravel uses the host and protocol forwarded by the local proxy at `127.0.0.1`.
 
-  <form method="POST" action="/profile">
-    <label>
-      E-mail
-      <input required type="email" name="email" />
-    </label>
-    {emailError && <p>{emailError}</p>}
-  </form>
-  ```
+Register the local adapter in the Laravel app root. Laravel's [package discovery](https://laravel.com/php/docs/13.x/packages#package-discovery) registers `Mighty\MightyServiceProvider`.
 
-- A `csrfToken` function and a `<CSRF>` component for form submission:
+```sh
+composer config repositories.mighty path ./mighty
+composer require gomighty/laravel-php:@dev
+npm install
+npm run dev
+```
 
-  ```astro
-  ---
-  import { csrfToken, CSRF } from "@gomighty/laravel";
-  ---
+Add a route using `mighty()`. The CLI sets `MIGHTY_URL` and `MIGHTY_TOKEN` for the PHP process in development and preview. If Laravel has cached an older configuration, run `php artisan config:clear` before restarting.
 
-  <form method="POST" action="/profile">
-    <input type="hidden" name="_token" value={csrfToken()} />
-    <!-- or... -->
-    <CSRF />
+## Build and deploy
 
-    <label>
-      E-mail
-      <input required type="email" name="email" />
-    </label>
-  </form>
-  ```
+`npm run build` builds Astro and runs Composer with an optimized autoloader. Serve Laravel through your production PHP server with `public/` as the document root. Set `APP_ENV=production`, `APP_DEBUG=false`, a stable production `APP_KEY`, and your public `APP_URL`.
 
-- A `<Method>` component for form method spoofing:
+For a single PHP host, create a writable [SQLite file](https://laravel.com/php/docs/13.x/database) on a persistent volume. Keep that file and the starter's file sessions across releases. For example, with the file at `/data/app.sqlite`, set these production variables.
 
-  ```astro
-  ---
-  import { CSRF, Method } from "@gomighty/laravel";
-  ---
+```dotenv
+DB_CONNECTION=sqlite
+DB_DATABASE=/data/app.sqlite
+SESSION_DRIVER=file
+CACHE_STORE=file
+QUEUE_CONNECTION=sync
+```
 
-  <form method="POST" action="/profile">
-    <CSRF />
-    <Method put />
+Ensure `storage/` and `bootstrap/cache/` are writable. Back up the database and run [`php artisan migrate --force`](https://laravel.com/php/docs/13.x/migrations) as a release step before serving traffic.
 
-    <label>
-      E-mail
-      <input required type="email" name="email" />
-    </label>
-  </form>
-  ```
-
-## Manual setup
-
-<Aside>Check back later for instructions on setting up Mighty manually!</Aside>
+Set `MIGHTY_URL` to the full render endpoint, including `/__mighty__/render`, and use the same secret `MIGHTY_TOKEN` on Laravel and the renderer. Leave `MIGHTY_BACKEND` unset. Set these values before caching configuration. See the [production guide](/guides/core-concepts/production-server) for routing assets and deploying the renderer.

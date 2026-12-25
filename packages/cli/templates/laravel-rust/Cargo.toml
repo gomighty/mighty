@@ -1,0 +1,21 @@
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+[dependencies]
+laravel-rust = { version = "0.4", default-features = false, features = ["database-sqlite"] }
+mighty = { package = "mighty-laravel", path = "mighty" }
+serde = { version = "1", features = ["derive"] }
+
+[profile.dev]
+debug = 0
+
+# Keep password hashing fast in development at Laravel's default cost.
+[profile.dev.package.bcrypt]
+opt-level = 3
+
+[profile.dev.package.blowfish]
+opt-level = 3
