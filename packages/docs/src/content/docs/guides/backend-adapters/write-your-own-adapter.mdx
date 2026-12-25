@@ -84,7 +84,7 @@ Call `await server.stop()` when your backend shuts down.
 Set `config.root` when the Astro project root differs from the current working directory.
 
 - In development, Mighty merges `config` with your Astro config file and applies its development settings last.
-- In production, Mighty loads the build directly, so pass any custom `outDir`, `build.server` and `build.serverEntry` values you used to build it.
+- In production, Mighty loads the build directly, so pass any custom `outDir`, `build.client`, `build.server` and `build.serverEntry` values you used to build it.
 
 ```ts
 const server = await createMighty({
