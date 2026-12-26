@@ -37,7 +37,9 @@ Once you are done setting up Mighty in your Hono project, you should have the fo
 
 <Aside type="caution">
 
-Use `c.render()` for pages in the `pages` directory and import layouts and other components into those pages.
+Mighty will **only** detect and render Astro components inside the `pages` directory.
+
+Components inside other directories (e.g. `components` and `layouts`) will not be detected, but can be used in components inside the `pages` directory.
 
 </Aside>
 
@@ -99,7 +101,7 @@ bunx astro build --root ./astro
 
 ### Render Astro pages from Hono code
 
-Pass the page name and any props to `c.render()` in your route handler.
+You can use Astro as a rendering engine for your application by returning Astro components from your Hono code.
 
 ```ts {7-10}
 import { Hono } from "hono";
@@ -114,7 +116,7 @@ app.get("/", async (c) => {
 });
 ```
 
-The page name `posts/index` is relative to the `pages` directory and omits the `.astro` extension.
+This will render the following Astro component and pass it the `posts` prop:
 
 <FileTree>
 
@@ -126,7 +128,7 @@ The page name `posts/index` is relative to the `pages` directory and omits the `
 
 </FileTree>
 
-Read `posts` from `Astro.props` in the page.
+You can then use the `posts` prop in your Astro component:
 
 ```astro title="astro/src/pages/posts/index.astro"
 ---
@@ -167,9 +169,7 @@ Hono returns only the fragment HTML and status, so the surrounding document must
 
 ### Shared context
 
-Call `c.var.share()` before `c.render()` to make data available to every component in an on-demand page.
-
-Both props and shared context can contain JavaScript values such as dates and class instances.
+You might want to pass properties to every Astro component, such as the current user or notification content.
 
 ```ts
 import { Hono } from "hono";

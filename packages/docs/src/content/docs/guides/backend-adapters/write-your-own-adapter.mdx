@@ -147,9 +147,7 @@ In development, the same handler returns the Vite error overlay with status 500 
 
 In production or with the overlay disabled, let your backend handle the rejected promise.
 
-## Render request options
-
-You can pass any JavaScript value, including a date or a class instance, under a named key in `props` or `context`.
+The render request accepts the following options.
 
 ```ts
 import type { MightyRenderRequest } from "@gomighty/core";
@@ -182,8 +180,6 @@ The path of the page to render, relative to the pages directory and without the 
 ### `props` option
 
 Read props from `Astro.props` inside an on-demand page.
-
-When passing props to a hydrated component, use values Astro can serialize.
 
 Passing props to a prerendered page is an error.
 
