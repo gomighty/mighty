@@ -20,7 +20,7 @@ describe("dev partytown fixture", () => {
 
   it("can render a page with partytown", async () => {
     const response = await render({
-      component: "basic",
+      page: "basic",
       partial: false,
     });
 

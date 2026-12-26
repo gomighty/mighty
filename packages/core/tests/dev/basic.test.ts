@@ -21,7 +21,7 @@ describe("dev basic fixture", () => {
 
   it("can render a page", async () => {
     const response = await render({
-      component: "page",
+      page: "page",
       props: {
         title: "Hello World",
       },
@@ -36,7 +36,7 @@ describe("dev basic fixture", () => {
 
   it("can render a page with styles", async () => {
     const response = await render({
-      component: "styles",
+      page: "styles",
       partial: false,
     });
     expect(response.status).toBe(200);
@@ -55,7 +55,7 @@ describe("dev basic fixture", () => {
 
   it("can render a page with styles from a child component", async () => {
     const response = await render({
-      component: "stylesWithChild",
+      page: "stylesWithChild",
       partial: false,
     });
     expect(response.status).toBe(200);
@@ -80,7 +80,7 @@ describe("dev basic fixture", () => {
 
   it("serves imported images at Astro's native URL in partials", async () => {
     const response = await render({
-      component: "imgTag",
+      page: "imgTag",
       partial: true,
     });
     expect(response.status).toBe(200);

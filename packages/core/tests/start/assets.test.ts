@@ -26,14 +26,14 @@ it.each([
     },
   });
   const { render } = await fixture.startProdServer();
-  const result = await render({ component: "assets" });
+  const result = await render({ page: "assets" });
   assert("content" in result && result.status === 200);
   expect(result.content).toContain(`href="${css}_astro/`);
   expect(result.content).toContain(`src="${js}_astro/`);
   expect(result.content).toContain(`component-url="${js}_astro/`);
   expect(result.content).toContain(`renderer-url="${js}_astro/`);
 
-  const partial = await render({ component: "assets", partial: true });
+  const partial = await render({ page: "assets", partial: true });
   assert(partial.status === 200);
   expect(partial.head.join("")).toContain(`href="${css}_astro/`);
   expect(partial.content).toContain(`src="${js}_astro/`);

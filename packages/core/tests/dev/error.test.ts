@@ -22,9 +22,9 @@ describe("dev error fixture", () => {
       config: { logLevel: "silent" },
     });
 
-    await expect(render({ component: "error", partial: true })).rejects.toThrow("Unexpected token");
+    await expect(render({ page: "error", partial: true })).rejects.toThrow("Unexpected token");
     const response = await render({
-      component: "error",
+      page: "error",
       partial: false,
     });
     expect(response.status).toBe(500);
@@ -45,7 +45,7 @@ describe("dev error fixture", () => {
 
     await expect(
       render({
-        component: "error",
+        page: "error",
         partial: false,
       }),
     ).rejects.toThrow("Unexpected token");
@@ -58,10 +58,10 @@ describe("dev error fixture", () => {
         config: { logLevel: "silent" },
       });
 
-      await expect(render({ component: "prerendered", partial: true })).rejects.toThrow(
+      await expect(render({ page: "prerendered", partial: true })).rejects.toThrow(
         "cannot be rendered as a partial",
       );
-      const response = await render({ component: "prerendered", props: { title: "Hello" } });
+      const response = await render({ page: "prerendered", props: { title: "Hello" } });
       expect(response.status).toBe(500);
       expect(response.content).toContain('from "/__mighty__/@vite/client"');
       expect(response.content).toContain("a render request cannot pass it props");

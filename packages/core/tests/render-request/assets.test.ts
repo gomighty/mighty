@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 
-import { collectHead } from "#/render-request/assets";
+import { collectHead } from "#/render-request/head";
 
 it("serializes route styles and scripts in order, including only head-inline stage scripts", () => {
   const head = collectHead(

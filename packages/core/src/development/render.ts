@@ -6,11 +6,13 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type * as DevCSS from "virtual:astro:dev-css-all";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
-import { collectDevHead } from "#/development/head";
-import { renderErrorOverlay } from "#/development/overlay";
+import { collectHead } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
-import { render as renderRequest, type Runtime } from "#/render-request/renderer";
+import { renderPage } from "#/render-request/renderPage";
+import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
+
+import { renderErrorOverlay } from "./overlay.ts";
 
 export async function render(
   server: ViteDevServer,
@@ -18,8 +20,26 @@ export async function render(
   assetBase: string,
 ): Promise<MightyRenderResult> {
   try {
-    const runtime = await loadDevelopmentRuntime(server, assetBase);
-    return await renderRequest(request, runtime);
+    const { env, manifest } = await loadSsr(server);
+    const { runner } = env;
+    const { routes } = await runner.import<{ routes: RouteInfo[] }>("virtual:astro:routes");
+    const resolved = resolveRenderRequest(request, indexPages({ ...manifest, routes }));
+    if (resolved.kind === "notFound") return resolved.response;
+
+    const { route } = resolved;
+    const page = await runner.import<{ default: AstroComponentFactory }>(
+      fileURLToPath(new URL(route.routeData.component, manifest.rootDir).href),
+    );
+    const { devCSSMap } = await runner.import<typeof DevCSS>("virtual:astro:dev-css-all");
+    const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
+    const styles = await devCSSMap.get(route.routeData.component)?.();
+    return await renderPage(
+      resolved,
+      page.default,
+      manifest,
+      async (id) => assetUrl(await resolveDevModule(env, manifest.rootDir, id)),
+      collectHead(route, assetUrl, styles?.css ?? []),
+    );
   } catch (error) {
     const hmr = server.config.server.hmr;
     const overlayEnabled = typeof hmr === "object" ? hmr.overlay !== false : hmr !== false;
@@ -43,30 +63,6 @@ export async function loadSsr(server: ViteDevServer): Promise<{
   if (!isRunnableDevEnvironment(env)) throw new Error("The SSR environment is not runnable");
   const { manifest } = await env.runner.import<{ manifest: SSRManifest }>("virtual:astro:manifest");
   return { env, manifest };
-}
-
-async function loadDevelopmentRuntime(server: ViteDevServer, assetBase: string): Promise<Runtime> {
-  const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
-  const { env, manifest } = await loadSsr(server);
-  const { runner } = env;
-  const { routes } = await runner.import<{ routes: RouteInfo[] }>("virtual:astro:routes");
-  return {
-    manifest,
-    pages: indexPages({ ...manifest, routes }),
-    async loadPage(component) {
-      const page = await runner.import<{ default: AstroComponentFactory }>(
-        fileURLToPath(new URL(component, manifest.rootDir).href),
-      );
-      return page.default;
-    },
-    async resolveAsset(id) {
-      return assetUrl(await resolveDevModule(env, manifest.rootDir, id));
-    },
-    async getHeadTags(route) {
-      const { devCSSMap } = await runner.import<typeof DevCSS>("virtual:astro:dev-css-all");
-      return collectDevHead(route, assetUrl, devCSSMap);
-    },
-  };
 }
 
 async function resolveDevModule(env: RunnableDevEnvironment, root: URL, id: string) {

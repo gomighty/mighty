@@ -18,7 +18,7 @@ test("loads imported and optimized images through Hono", async ({ page }) => {
 });
 
 test("updates styles through Hono without reloading the page", async ({ page }) => {
-  const file = "fixtures/cloudflare/astro/src/pages/hello.astro";
+  const file = "fixtures/browser/src/pages/hello.astro";
   const source = await readFile(file, "utf8");
   const socketHosts: string[] = [];
   page.on("websocket", (socket) => socketHosts.push(new URL(socket.url()).host));

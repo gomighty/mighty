@@ -46,7 +46,7 @@ describe("dev server restart", () => {
       expect((await get("@vite/client"))?.status).toBe(200);
       expect((await get("page"))?.ok).toBe(false);
       await expect(
-        devServer.render({ component: "index", props: { title: "Hello World" } }),
+        devServer.render({ page: "index", props: { title: "Hello World" } }),
       ).resolves.toEqual({
         status: 200,
         content: expect.stringContaining("<body><p>Hello World</p></body>"),
@@ -79,7 +79,7 @@ describe("dev server restart", () => {
     vi.stubEnv("NODE_ENV", "development");
     const { root, render } = await startEditableFixture();
     const file = path.join(root, "src/pages/added.astro");
-    const added = () => render({ component: "added" });
+    const added = () => render({ page: "added" });
     expect((await added()).status).toBe(404);
     async function changePage(color: string) {
       await writeFile(file, `<p>${color}</p><style>p { color: ${color}; }</style>`);
@@ -100,7 +100,7 @@ describe("dev server restart", () => {
 
   it("renders with the new config after the Astro config file changes", async () => {
     const { root, render, fixture } = await startEditableFixture();
-    const renderIndex = async () => (await render({ component: "index", partial: false })).content;
+    const renderIndex = async () => (await render({ page: "index", partial: false })).content;
     expect(await renderIndex()).not.toContain("window.injectedAfterRestart");
 
     await cp(

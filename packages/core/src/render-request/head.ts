@@ -1,4 +1,6 @@
+import type { RouteInfo } from "astro";
 import { defaultTreeAdapter, html, parse, parseFragment, serialize, serializeOuter } from "parse5";
+import type { DevStyle } from "virtual:astro:dev-css-all";
 
 import type { MightyPartialResult } from "#/types";
 
@@ -7,7 +9,7 @@ export function renderHead(...partials: MightyPartialResult[]): string {
   return [...new Set(partials.flatMap(({ head }) => head))].join("");
 }
 
-export function serializeHeadTag(
+function serializeHeadTag(
   tagName: "link" | "script" | "style",
   attributes: Record<string, string>,
   content = "",
@@ -28,4 +30,37 @@ export function renderDocument(result: MightyPartialResult): string {
   for (const asset of assets.childNodes) defaultTreeAdapter.appendChild(head, asset);
   const hasDoctype = document.childNodes.some((node) => node.nodeName === "#documentType");
   return (hasDoctype ? "" : "<!DOCTYPE html>") + serialize(document);
+}
+
+export function collectHead(
+  route: Pick<RouteInfo, "styles" | "scripts">,
+  assetUrl: (file: string) => string,
+  devStyles?: Iterable<DevStyle>,
+): string[] {
+  const head = route.styles.map((style) =>
+    style.type === "inline"
+      ? serializeHeadTag("style", {}, style.content)
+      : serializeHeadTag("link", { rel: "stylesheet", href: assetUrl(style.src) }),
+  );
+  if (devStyles) {
+    const modules = ["/@vite/client"];
+    for (const { id, content, url } of devStyles) {
+      head.push(serializeHeadTag("style", { "data-vite-dev-id": id }, content));
+      modules.push(url);
+    }
+    for (const file of modules) {
+      head.push(serializeHeadTag("script", { type: "module", src: assetUrl(file) }));
+    }
+  }
+  for (const script of route.scripts) {
+    if ("stage" in script) {
+      if (script.stage === "head-inline")
+        head.push(serializeHeadTag("script", {}, script.children));
+    } else if (script.type === "external") {
+      head.push(serializeHeadTag("script", { type: "module", src: assetUrl(script.value) }));
+    } else {
+      head.push(serializeHeadTag("script", { type: "module" }, script.value));
+    }
+  }
+  return head;
 }

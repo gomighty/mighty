@@ -1,23 +1,18 @@
-import type { JsonRecord, MightyRenderRequest, MightyRenderResult } from "@gomighty/core";
+import type { MightyInstance } from "@gomighty/core";
 
-import type { MightyMiddlewareHandler } from "./types";
+import type { MightyMiddlewareHandler, SharedContext } from "./types";
 
-type Renderer = {
-  render: (request: MightyRenderRequest) => Promise<MightyRenderResult>;
-  handleAssetRequest: (request: Request) => Promise<Response | undefined>;
-};
-
-export function createMiddleware(renderer: Renderer): MightyMiddlewareHandler {
+export function createMiddleware(instance: MightyInstance): MightyMiddlewareHandler {
   return async (c, next) => {
-    const asset = await renderer.handleAssetRequest(c.req.raw);
+    const asset = await instance.handleAssetRequest(c.req.raw);
     if (asset) return new Response(asset.body, asset);
 
-    let context: JsonRecord = {};
+    let context: Partial<SharedContext> = {};
     c.set("share", (data) => {
       context = { ...context, ...data };
     });
     c.setRenderer(async (request) => {
-      const response = await renderer.render({ ...request, context });
+      const response = await instance.render({ ...request, context });
       return "redirectTo" in response
         ? c.redirect(response.redirectTo)
         : c.html(response.content, response.status);

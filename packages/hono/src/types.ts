@@ -1,7 +1,7 @@
-import type { JsonRecord, MightyRenderRequest } from "@gomighty/core";
+import type { MightyRenderRequest } from "@gomighty/core";
 import type { MiddlewareHandler } from "hono";
 
-export type MightyHonoRenderRequest<Props extends object = JsonRecord> = Omit<
+export type MightyHonoRenderRequest<Props extends object = Record<string, unknown>> = Omit<
   MightyRenderRequest<Props>,
   "context"
 >;
