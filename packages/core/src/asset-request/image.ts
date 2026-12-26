@@ -1,5 +1,4 @@
 import type { SSRManifest } from "astro";
-import { experimental_AstroContainer as AstroContainer } from "astro/container";
 
 import { IMAGE_ROUTE } from "./paths.ts";
 
@@ -22,6 +21,7 @@ export async function createImageHandler(manifest: SSRManifest): Promise<ImageHa
 
   return async (request) => {
     if (new URL(request.url).pathname !== path) return undefined;
+    const { experimental_AstroContainer: AstroContainer } = await import("astro/container");
     const container = await AstroContainer.create({
       manifest: { ...manifest, routes: [], middleware: undefined },
     });
