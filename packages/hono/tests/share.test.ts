@@ -90,6 +90,8 @@ it("preserves the snapshot seen by a render started inside a getter", async () =
     c.var.share({
       get user() {
         first = c.render({ page: "context" });
+        const [snapshot] = contexts;
+        if (snapshot) snapshot.reqId = "nested";
         return "bob";
       },
     });
@@ -97,5 +99,5 @@ it("preserves the snapshot seen by a render started inside a getter", async () =
     return c.render({ page: "context" });
   });
   await app.request("/");
-  expect(contexts).toStrictEqual([{ user: "alice" }, { user: "bob" }]);
+  expect(contexts).toStrictEqual([{ user: "alice", reqId: "nested" }, { user: "bob" }]);
 });
