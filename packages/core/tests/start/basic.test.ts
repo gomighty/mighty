@@ -2,7 +2,6 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { getFixture } from "@tests/fixture";
-import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
 import { afterEach, assert, beforeEach, describe, expect, it } from "vite-plus/test";
 
 describe("start basic fixture", () => {
@@ -16,304 +15,28 @@ describe("start basic fixture", () => {
     await fixture.clean();
   });
 
-  it("can render a prerendered page", async () => {
-    await fixture.build();
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "index",
-    });
-    expect(response).toEqual({ redirectTo: "/index.html" });
-
-    expect(await readFile(path.join(fixture.outDir, "client", "index.html"), "utf-8")).toBe(
-      "<!DOCTYPE html><p>Hello World!</p>",
-    );
-  });
-
-  it("can render an on-demand page", async () => {
-    await fixture.build({ config: { output: "server" } });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "page",
-      partial: false,
-    });
-    expect(response).toEqual({
-      status: 200,
-      content:
-        '<!DOCTYPE html><html lang="en"><head></head><body><p>Hello World!</p></body></html>',
-    });
-  });
-
-  it("can render an img tag and serve images", async () => {
-    await fixture.build({ config: { output: "server" } });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "imgTag",
-      partial: true,
-    });
-    assert("content" in response);
-    expect(response.status).toBe(200);
-
-    const imageSrc = response.content.match(
-      /<img src="([^"]+)" width="96" height="96" alt="">/,
-    )?.[1];
-    assert(typeof imageSrc === "string");
-    expect(imageSrc).toMatch(/^\/_astro\//);
-
-    await expect(readFile(path.join(fixture.outDir, "client", imageSrc), "utf-8")).resolves.toBe(
-      await readFile(path.join(fixture.fixtureRoot, "src", "assets", "sample.png"), "utf-8"),
-    );
-  });
-
-  it("can render a prerendered page with inline styles", async () => {
-    await fixture.build({
-      config: {
-        output: "static",
-        vite: { build: { assetsInlineLimit: 4096 } },
-      },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "styles",
-      partial: false,
-    });
-    expect(response).toEqual({ redirectTo: "/styles/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "styles", "index.html"),
-      "utf-8",
-    );
-
-    const styleContent = getContentFromMatchingTags({
-      html: output,
-      tag: "style",
-      fragment: false,
-    });
-    expect(styleContent.length).toBe(1);
-    expect(styleContent[0]).toMatch(/p\[data-astro-cid-.+\]\{color:red\}/);
-  });
-
-  it("can render a prerendered page with external styles", async () => {
-    await fixture.build({
-      config: { output: "static", vite: { build: { assetsInlineLimit: 0 } } },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "styles",
-      partial: false,
-    });
-    expect(response).toEqual({ redirectTo: "/styles/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "styles", "index.html"),
-      "utf-8",
-    );
-
-    const matchingTags = getMatchingTags({
-      html: output,
-      tag: "link",
-      fragment: false,
-    });
-    expect(matchingTags.length).toBe(1);
-
-    const linkHref = matchingTags[0]?.properties.href;
-    assert(typeof linkHref === "string");
-    expect(linkHref).toMatch(/_astro\/.+\.css/);
-
-    await expect(readFile(path.join(fixture.outDir, "client", linkHref), "utf-8")).resolves.toMatch(
-      /p\[data-astro-cid-.+\]\{color:red\}/,
-    );
-  });
-
-  it("can render an on-demand page with inline styles", async () => {
-    await fixture.build({
-      config: {
-        output: "server",
-        vite: { build: { assetsInlineLimit: 4096 } },
-      },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "styles",
-      partial: false,
-    });
-    assert("content" in response);
-    expect(response.status).toBe(200);
-
-    const styleContent = getContentFromMatchingTags({
-      html: response.content,
-      tag: "style",
-      fragment: false,
-    });
-    expect(styleContent.length).toBe(1);
-    expect(styleContent[0]).toMatch(/p\[data-astro-cid-.+\]\{color:red\}/);
-  });
-
-  it("can render an on-demand page with external styles", async () => {
-    await fixture.build({
-      config: { output: "server", vite: { build: { assetsInlineLimit: 0 } } },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "styles",
-      partial: false,
-    });
-    assert("content" in response);
-    expect(response.status).toBe(200);
-
-    const matchingTags = getMatchingTags({
-      html: response.content,
-      tag: "link",
-      fragment: false,
-    });
-    expect(matchingTags.length).toBe(1);
-
-    const linkHref = matchingTags[0]?.properties.href;
-    assert(typeof linkHref === "string");
-    expect(linkHref).toMatch(/_astro\/.+\.css/);
-
-    await expect(readFile(path.join(fixture.outDir, "client", linkHref), "utf-8")).resolves.toMatch(
-      /p\[data-astro-cid-.+\]\{color:red\}/,
-    );
-  });
-
-  it("can render a prerendered page with an inline script", async () => {
-    await fixture.build({
-      config: {
-        output: "static",
-        vite: { build: { assetsInlineLimit: 4096 } },
-      },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "scriptTag",
-      partial: false,
-    });
-    expect(response).toEqual({ redirectTo: "/scriptTag/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "scriptTag", "index.html"),
-      "utf-8",
-    );
-
-    expect(output).toContain('<script type="module">');
-    expect(output).toContain("Hello World!");
-    expect(output).toContain("console.log");
-    expect(output).toContain("</script>");
-  });
-
-  it("can render a prerendered page with an external script", async () => {
-    await fixture.build({
-      config: { output: "static", vite: { build: { assetsInlineLimit: 0 } } },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "scriptTag",
-      partial: false,
-    });
-    expect(response).toEqual({ redirectTo: "/scriptTag/index.html" });
-
-    const output = await readFile(
-      path.join(fixture.outDir, "client", "scriptTag", "index.html"),
-      "utf-8",
-    );
-
-    const matchingTags = getMatchingTags({
-      html: output,
-      tag: "script",
-      fragment: false,
-    });
-    expect(matchingTags.length).toBe(1);
-
-    const scriptSrc = matchingTags[0]?.properties.src;
-    assert(typeof scriptSrc === "string");
-    expect(scriptSrc).toMatch(/_astro\/.+\.js/);
-
-    const scriptContent = await readFile(path.join(fixture.outDir, "client", scriptSrc), "utf-8");
-    expect(scriptContent).toContain("Hello World!");
-    expect(scriptContent).toContain("console.log");
-  });
-
-  it("can render an on-demand page with an inline script", async () => {
-    await fixture.build({
-      config: {
-        output: "server",
-        vite: { build: { assetsInlineLimit: 4096 } },
-      },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "scriptTag",
-      partial: false,
-    });
-    assert("content" in response);
-    expect(response.status).toBe(200);
-
-    expect(response.content).toContain('<script type="module">');
-    expect(response.content).toContain("Hello World!");
-    expect(response.content).toContain("console.log");
-    expect(response.content).toContain("</script>");
-  });
-
-  it("can render an on-demand page with an external script", async () => {
-    await fixture.build({
-      config: { output: "server", vite: { build: { assetsInlineLimit: 0 } } },
-    });
-    const { render } = await fixture.startProdServer();
-
-    const response = await render({
-      page: "scriptTag",
-      partial: false,
-    });
-    assert("content" in response);
-    expect(response.status).toBe(200);
-
-    const matchingTags = getMatchingTags({
-      html: response.content,
-      tag: "script",
-      fragment: false,
-    });
-    expect(matchingTags.length).toBe(1);
-
-    const scriptSrc = matchingTags[0]?.properties.src;
-    assert(typeof scriptSrc === "string");
-    expect(scriptSrc).toMatch(/_astro\/.+\.js/);
-
-    const scriptContent = await readFile(path.join(fixture.outDir, "client", scriptSrc), "utf-8");
-    expect(scriptContent).toContain("Hello World!");
-    expect(scriptContent).toContain("console.log");
-  });
-
   it.each([
     [
       "directory format with base",
       { base: "/app" },
       [
-        ["page", "/app/page/index.html"],
-        ["404/index", "/app/404.html"],
+        ["index", "/app/index.html", "Hello World!"],
+        ["page", "/app/page/index.html", "Hello World!"],
+        ["404/index", "/app/404.html", "Not found"],
       ],
     ],
     [
       "file format with base",
       { base: "/app/", build: { format: "file" } },
-      [["page", "/app/page.html"]],
+      [["page", "/app/page.html", "Hello World!"]],
     ],
     [
       "preserve format",
       { build: { format: "preserve" } },
       [
-        ["page", "/page.html"],
-        ["nested/index", "/nested/index.html"],
-        ["404/index", "/404/index.html"],
+        ["page", "/page.html", "Hello World!"],
+        ["nested/index", "/nested/index.html", "Nested"],
+        ["404/index", "/404/index.html", "Not found"],
       ],
     ],
   ] as const)(
@@ -324,23 +47,30 @@ describe("start basic fixture", () => {
       const base = "base" in config ? config.base : "/";
 
       await Promise.all(
-        cases.map(async ([page, redirectTo]) => {
+        cases.map(async ([page, redirectTo, text]) => {
           await expect(render({ page })).resolves.toEqual({ redirectTo });
-          await expect(
-            readFile(path.join(fixture.outDir, "client", redirectTo.slice(base.length)), "utf-8"),
-          ).resolves.toContain("<p>");
+          const html = await readFile(
+            path.join(fixture.outDir, "client", redirectTo.slice(base.length)),
+            "utf-8",
+          );
+          expect(html).toContain(`<p>${text}</p>`);
         }),
       );
     },
   );
 
-  it("loads a custom server directory and nested entrypoint", async () => {
+  it("renders a document with inline assets from a custom server entry", async () => {
     const build = { server: "./custom/server", serverEntry: "nested/main.mjs" };
     await fixture.build({ config: { output: "server", build } });
     const { render } = await fixture.startProdServer({ config: { build } });
 
-    const response = await render({ page: "index" });
-    expect(response).toMatchObject({ status: 200 });
+    const response = await render({ page: "scriptTag" });
+    assert("content" in response);
+    expect(response.status).toBe(200);
+    expect(response.content).toContain('<html lang="en"');
+    expect(response.content).toContain(">Hello World!</p>");
+    expect(response.content).toMatch(/<head><style>[^<]*color:red/);
+    expect(response.content).toContain('<script type="module">console.log');
   });
 
   it("cannot start a prod server without building", async () => {

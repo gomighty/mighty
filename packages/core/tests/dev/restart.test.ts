@@ -46,7 +46,7 @@ describe("dev server restart", () => {
       expect((await get("@vite/client"))?.status).toBe(200);
       expect((await get("page"))?.ok).toBe(false);
       await expect(
-        devServer.render({ page: "index", props: { title: "Hello World" } }),
+        devServer.render({ page: "page", props: { title: "Hello World" } }),
       ).resolves.toEqual({
         status: 200,
         content: expect.stringContaining("<body><p>Hello World</p></body>"),
@@ -71,7 +71,10 @@ describe("dev server restart", () => {
     await cp(path.join(fixture.fixtureRoot, "src"), path.join(root, "src"), { recursive: true });
     await cp(path.join(fixture.fixtureRoot, "astro.config.ts"), path.join(root, "astro.config.ts"));
 
-    const { render } = await fixture.startDevServer({ config: { root } });
+    // Sandboxed macOS processes may never receive native file events.
+    const { render } = await fixture.startDevServer({
+      config: { root, vite: { server: { watch: { usePolling: process.platform === "darwin" } } } },
+    });
     return { root, render, fixture };
   }
 
