@@ -1,4 +1,4 @@
-import { once } from "node:events";
+import { getEventListeners, once } from "node:events";
 import type { ReadStream } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { PassThrough } from "node:stream";
@@ -133,22 +133,91 @@ it("propagates file errors to a pending read", async () => {
   const reader = response.body.getReader();
   expect((await reader.read()).done).toBe(false);
   const error = new Error("read failed");
+  const pending = reader.read();
   source.destroy(error);
-  await expect(reader.read()).rejects.toBe(error);
+  await expect(pending).rejects.toBe(error);
 });
 
-it("preserves flush, multiple writes, and a final encoded chunk", async () => {
+it("preserves a single end(data) response, its headers and callback", async () => {
+  const request = new Request(url);
+  const done = vi.fn<() => void>();
   const response = await serveViteAsset((_req, res) => {
+    res.setHeader("Content-Type", "text/javascript");
+    res.setHeader("ETag", '"v1"');
+    res.end("✓", done);
+  }, request);
+  assert(response);
+  expect(response.headers.get("content-type")).toBe("text/javascript");
+  expect(response.headers.get("content-length")).toBe("3");
+  expect(response.headers.get("etag")).toBe('"v1"');
+  expect(await response.text()).toBe("✓");
+  expect(done).toHaveBeenCalledOnce();
+  expect(getEventListeners(request.signal, "abort")).toHaveLength(0);
+});
+
+it.each([204, 304])("keeps %i responses bodyless", async (status) => {
+  const response = await serveViteAsset((_req, res) => {
+    res.writeHead(status, { ETag: '"v1"' });
+    res.write("ignored");
+    res.end();
+  }, new Request(url));
+  expect(response?.status).toBe(status);
+  expect(response?.headers.get("etag")).toBe('"v1"');
+  expect(response?.body).toBeNull();
+});
+
+it("completes writes in order before the end callback and finish", async () => {
+  const events: string[] = [];
+  const finished = Promise.withResolvers<void>();
+  const response = await serveViteAsset((_req, res) => {
+    res.once("finish", () => {
+      events.push("finish");
+      finished.resolve();
+    });
     res.writeHead(201, "Created", { "set-cookie": ["a=1", "b=2"] });
     res.flushHeaders();
-    res.write("ab");
-    res.write("63", "hex");
-    res.end("64", "hex");
+    res.write("ab", () => events.push("first"));
+    res.write("63", "hex", () => events.push("second"));
+    res.end("64", "hex", () => events.push("end"));
+    assert(res.writableEnded);
   }, new Request(url));
   assert(response);
   expect(response.status).toBe(201);
+  expect(response.statusText).toBe("Created");
   expect(response.headers.getSetCookie()).toEqual(["a=1", "b=2"]);
   expect(await response.text()).toBe("abcd");
+  await finished.promise;
+  expect(events.slice(0, 2)).toEqual(["first", "second"]);
+  expect(events.slice(2).toSorted()).toEqual(["end", "finish"]);
+});
+
+it("discards queued bytes on abort even after the producer calls end", async () => {
+  const controller = new AbortController();
+  const response = await serveViteAsset(
+    (_req, res) => {
+      res.write("first");
+      res.end("last");
+    },
+    new Request(url, { signal: controller.signal }),
+  );
+  assert(response?.body);
+  const reader = response.body.getReader();
+  expect((await reader.read()).done).toBe(false);
+  controller.abort();
+  await expect(reader.read()).rejects.toBe(controller.signal.reason);
+});
+
+it("closes once if the reader cancels while a write is pending", async () => {
+  const close = vi.fn<() => void>();
+  const request = new Request(url);
+  const response = await serveViteAsset((_req, res) => {
+    res.once("close", close);
+    res.write(Buffer.alloc(res.writableHighWaterMark));
+  }, request);
+  assert(response?.body);
+  await response.body.cancel();
+  expect(close).toHaveBeenCalledOnce();
+  expect(getEventListeners(request.signal, "abort")).toHaveLength(0);
 });
 
 it("rejects on a premature file close before headers", async () => {

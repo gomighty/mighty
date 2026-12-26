@@ -1,5 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { finished, type Readable } from "node:stream";
+import { finished, type Readable, Writable } from "node:stream";
+import type { Transformer } from "node:stream/web";
 
 import { toFetchResponse, toReqRes } from "fetch-to-node";
 import type { Connect } from "vite";
@@ -61,72 +62,61 @@ export async function serveViteAsset(
   });
 }
 
-// fetch-to-node retains every write. Keep its headers and single end(data)
-// handling, but use the Fetch body's byte budget for streamed writes.
+// fetch-to-node retains every write. Only adapt streaming responses, leaving
+// single end(data) calls (including Vite transforms) to fetch-to-node.
 async function streamResponse(res: ServerResponse) {
-  let stream: ReadableStream<Uint8Array> | undefined;
-  let controller: ReadableStreamDefaultController<Uint8Array>;
-  let paused = false;
-  const flush = res.flushHeaders.bind(res);
+  const write = res.write.bind(res);
   const end = res.end.bind(res);
+  let body: ReturnType<typeof start> | undefined;
 
-  res.flushHeaders = () => {
-    if (stream || res.destroyed || res.writableEnded) return;
-    flush();
-    stream = new ReadableStream<Uint8Array>(
-      {
-        start(sink) {
-          controller = sink;
-          res.once("close", () => sink.error(res.errored));
-        },
-        pull() {
-          if (paused) {
-            paused = false;
-            res.emit("drain");
-          }
-        },
-        cancel() {
-          res.destroy();
-        },
+  function start() {
+    const transformer: Transformer<Uint8Array, Uint8Array> = {
+      cancel() {
+        // The stream is already closing. Don't abort it a second time.
+        res.off("close", abort);
+        res.destroy();
       },
-      new ByteLengthQueuingStrategy({ highWaterMark: res.writableHighWaterMark }),
-    );
-  };
+    };
+    const { readable, writable } = new TransformStream(transformer);
+    const writer = Writable.fromWeb(writable);
+    writer.on("drain", () => res.emit("drain"));
+    writer.on("error", (error) => res.destroy(error));
+    writer.once("finish", () => {
+      if (!res.destroyed) end();
+    });
+    // end() marks the writer ended immediately. The response finishes after it drains.
+    Object.defineProperty(res, "writableEnded", {
+      configurable: true,
+      get: () => writer.writableEnded,
+    });
+    const abort = () => writer.destroy(res.errored ?? undefined);
+    res.once("close", abort);
+    return { write: writer.write.bind(writer), end: writer.end.bind(writer), readable };
+  }
 
   type WriteCallback = (error?: Error | null) => void;
-  res.write = (
-    chunk: string | Uint8Array,
-    encoding?: BufferEncoding | WriteCallback,
-    callback?: WriteCallback,
-  ) => {
-    if (res.destroyed || res.writableEnded) return false;
-    res.flushHeaders();
-    const bytes =
-      typeof chunk === "string"
-        ? Buffer.from(chunk, typeof encoding === "string" ? encoding : undefined)
-        : Buffer.from(chunk);
-    if (bytes.byteLength) controller.enqueue(bytes);
-    const done = typeof encoding === "function" ? encoding : callback;
-    if (done) queueMicrotask(done);
-    paused = (controller.desiredSize ?? 0) <= 0;
-    return !paused;
+  res.write = (chunk, encoding?: BufferEncoding | WriteCallback, callback?: WriteCallback) => {
+    const bodyless = res.statusCode === 204 || res.statusCode === 304;
+    if (!body && !bodyless && !res.destroyed && !res.writableEnded) {
+      res.flushHeaders();
+      body = start();
+    }
+    const send = body?.write ?? write;
+    return typeof encoding === "string"
+      ? send(chunk, encoding, callback)
+      : send(chunk, encoding ?? callback);
   };
-  res.end = (
-    chunk?: string | Uint8Array | (() => void),
-    encoding?: BufferEncoding | (() => void),
-    callback?: () => void,
-  ) => {
-    if (res.destroyed || res.writableEnded) return res;
-    const data = typeof chunk === "function" ? undefined : chunk;
-    const charset = typeof encoding === "string" ? encoding : "utf8";
-    const done =
-      typeof chunk === "function" ? chunk : typeof encoding === "function" ? encoding : callback;
-    if (!stream) return end(data, charset, done);
-    if (data != null) res.write(data, charset);
-    controller.close();
-    return end(done);
+  res.end = (chunk?: unknown, encoding?: BufferEncoding | (() => void), callback?: () => void) => {
+    if (res.destroyed && !body) return res;
+    const finish = body?.end ?? end;
+    if (typeof encoding === "string") finish(chunk, encoding, callback);
+    else finish(chunk, encoding ?? callback);
+    return res;
   };
 
   const response = await toFetchResponse(res);
-  return stream && response.body ? new Response(stream, response) : response;
+  if (!response.body || (!body && res.writableEnded) || res.destroyed) return response;
+  // flushHeaders() can expose a response before the first write.
+  body ??= start();
+  return new Response(body.readable, response);
 }
