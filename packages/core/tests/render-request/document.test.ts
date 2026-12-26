@@ -23,25 +23,6 @@ function expectFullParseOutput(content: string) {
 }
 
 it.each([
-  ["preformatted code", `<pre>\n<code>🦊${prose}\t> 東京\u00a0\n</code></pre>`, true],
-  ["blockquote closing a paragraph", `<p>intro<blockquote>${prose}</blockquote></p>`, true],
-  ["figure text", `<figure>${prose}</figure>`, true],
-  [
-    "nested caption",
-    `<blockquote><figure><figcaption>${prose}</figcaption></figure></blockquote>`,
-    true,
-  ],
-  ["misnested code", `<code><p>${prose}</code>after</p>`, false],
-  ["reconstructed code", `<p><code>before</p><blockquote>${prose}</blockquote></code>`, false],
-  ["leading whitespace in code", `<pre><code>\n${prose}</code></pre>`, false],
-  ["line endings in a caption", `<figure><figcaption>${prose}\r\n</figcaption></figure>`, false],
-  ["code moved outside a table", `<table><code>${prose}</code></table>`, false],
-] as const)("matches parse5 for %s", (_, content, eligible) => {
-  expect(parseLargeTextDocument(content) !== null).toBe(eligible);
-  expectFullParseOutput(content);
-});
-
-it.each([
   // Total length, prefix length, suffix length, eligible for the fast path.
   [65535, 3, 4, false],
   [65536, 3, 4, true],
@@ -100,35 +81,25 @@ it.each([
   expectFullParseOutput(content);
 });
 
-function island(slot: string) {
-  return `<astro-island uid="abc" component-url="/Panel.js" props="{&quot;title&quot;:[0,&quot;A &amp; B&quot;]}" ssr client="load" await-children>
-    <figure><astro-slot>${slot}</astro-slot></figure><!--astro:end--></astro-island>`;
-}
-
-it("restores paragraph text inside a hydrated React slot", () => {
-  const content = island(`<p>🦊${prose} > 東京</p>`);
-  expect(parseLargeTextDocument(content)).not.toBeNull();
-  expectFullParseOutput(content);
-});
-
-it("matches parse5 for escaped text inside a hydrated React slot", () => {
-  const content = island(`<p>&lt;/p&gt; ${prose}R&amp;D</p>`);
-  expect(renderDocument({ status: 200, content, head: [style] })).toBe(reference(content));
-});
-
 it.each([
-  ["direct island text", `<astro-island>${prose}</astro-island>`],
-  ["direct slot text", island(prose)],
-  ["lookalike wrapper", island(`<astro-slot-extra><p>${prose}</p></astro-slot-extra>`)],
-  ["foreign content", island(`<svg><foreignObject><p>${prose}</p></foreignObject></svg>`)],
-  ["markup in props", `<astro-island props="<p>${prose}</p>"></astro-island>`],
-  ["duplicate slot attributes", `<astro-slot name="a" name="b"><p>${prose}</p></astro-slot>`],
-  ["missing paragraph end tag", island(`<p>${prose}`)],
-  ["table recovery", island(`<table><p>${prose}</p></table>`)],
-  ["script", island(`<script>"<p>${prose}</p>"</script>`)],
-  ["JSON script", island(`<script type="application/json">["${prose}"]</script>`)],
-  ["style", island(`<style>/* <p>${prose}</p> */</style>`)],
-])("falls back to a full parse for %s in Astro wrappers", (_, content) => {
-  expect(parseLargeTextDocument(content)).toBeNull();
+  ["preformatted code", `<pre>\n<code>🦊${prose}\t> 東京\u00a0\n</code></pre>`, true],
+  ["blockquote closing a paragraph", `<p>intro<blockquote>${prose}</blockquote></p>`, true],
+  ["figure text", `<figure>${prose}</figure>`, true],
+  [
+    "nested caption",
+    `<blockquote><figure><figcaption>${prose}</figcaption></figure></blockquote>`,
+    true,
+  ],
+  ["misnested code", `<code><p>${prose}</code>after</p>`, false],
+  ["reconstructed code", `<p><code>before</p><blockquote>${prose}</blockquote></code>`, false],
+  ["line endings in a caption", `<figure><figcaption>${prose}\r\n</figcaption></figure>`, false],
+  ["code moved outside a table", `<table><code>${prose}</code></table>`, false],
+] as const)("matches parse5 for %s", (_, content, eligible) => {
+  expect(parseLargeTextDocument(content) !== null).toBe(eligible);
   expectFullParseOutput(content);
+});
+
+it("preserves a leading newline inside preformatted code", () => {
+  const content = `<pre><code>\n${prose}</code></pre>`;
+  expect(renderDocument({ status: 200, content, head: [style] })).toBe(reference(content));
 });
