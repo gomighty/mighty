@@ -116,4 +116,44 @@ describe("dev server restart", () => {
       { timeout: 20_000, interval: 250 },
     );
   });
+
+  it("updates imported CSS and drops its style and module tags when removed", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { root, render } = await startEditableFixture();
+    const css = path.join(root, "src/theme.css");
+    const page = path.join(root, "src/pages/index.astro");
+    const renderIndex = async () => (await render({ page: "index" })).content;
+    await writeFile(css, "p { color: red; }");
+    await writeFile(page, '---\nimport "../theme.css";\n---\n<p>Styled</p>');
+    await vi.waitFor(
+      async () => {
+        const html = await renderIndex();
+        expect(html).toContain("color: red;");
+        expect(html).toContain('src="/__mighty__/src/theme.css');
+      },
+      { timeout: 8000 },
+    );
+
+    await writeFile(css, "p { color: tan; }");
+    await vi.waitFor(
+      async () => {
+        const html = await renderIndex();
+        expect(html).toContain("color: tan;");
+        expect(html).not.toContain("color: red;");
+      },
+      { timeout: 8000 },
+    );
+
+    await writeFile(page, "<p>Plain</p>");
+    await vi.waitFor(
+      async () => {
+        const html = await renderIndex();
+        expect(html).toContain("<p>Plain</p>");
+        expect(html).not.toContain("theme.css");
+        expect(html).not.toContain("color: tan;");
+        expect(html).toContain("/@vite/client");
+      },
+      { timeout: 8000 },
+    );
+  });
 });

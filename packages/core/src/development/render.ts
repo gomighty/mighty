@@ -39,6 +39,7 @@ export async function render(
       manifest,
       async (id) => assetUrl(await resolveDevModule(env, manifest.rootDir, id)),
       collectHead(route, assetUrl, styles?.css ?? []),
+      env,
     );
   } catch (error) {
     const hmr = server.config.server.hmr;

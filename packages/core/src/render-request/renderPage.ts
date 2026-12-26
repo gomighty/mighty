@@ -1,11 +1,12 @@
 import type { SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
+import type { RunnableDevEnvironment } from "vite";
 
 import { runInContext } from "#/shared-context";
 import type { MightyPartialResult, MightyRenderResult } from "#/types";
 
-import { renderDocument } from "./head.ts";
+import { prepareDevHead, renderDocument } from "./head.ts";
 import type { ResolvedRenderRequest } from "./resolveRenderRequest.ts";
 
 export async function renderPage(
@@ -14,6 +15,7 @@ export async function renderPage(
   manifest: SSRManifest,
   resolveAsset: (id: string) => Promise<string>,
   headTags: readonly string[],
+  devEnv?: RunnableDevEnvironment,
 ): Promise<Extract<MightyRenderResult, { status: 200 }>> {
   const { partial } = request;
   const container = await AstroContainer.create({
@@ -34,6 +36,7 @@ export async function renderPage(
           container.renderToString(page, { props: request.props, partial }),
         );
 
-  const result: MightyPartialResult = { status: 200, content, head: headTags };
+  const head = devEnv && !partial ? prepareDevHead(devEnv, headTags) : headTags;
+  const result: MightyPartialResult = { status: 200, content, head };
   return partial ? result : { status: 200, content: renderDocument(result) };
 }

@@ -1,6 +1,16 @@
 import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
-import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
+import { defaultTreeAdapter } from "parse5";
+import {
+  afterAll,
+  assert,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 
 describe("dev basic fixture", () => {
   const fixture = getFixture("dev/basic");
@@ -11,6 +21,29 @@ describe("dev basic fixture", () => {
   });
 
   afterAll(fixture.clean);
+
+  it("reuses only the latest full head and keeps partial tags private to each response", async () => {
+    const page = "stylesWithChild";
+    const first = await render({ page });
+    expect(first.status).toBe(200);
+    const createFragment = vi.spyOn(defaultTreeAdapter, "createDocumentFragment");
+    onTestFinished(() => createFragment.mockRestore());
+
+    const partial = await render({ page, partial: true });
+    assert(partial.status === 200);
+    expect(Reflect.set(partial.head, 0, "<script>unexpected()</script>")).toBe(true);
+    const next = await render({ page, partial: true });
+    assert(next.status === 200);
+    expect(next.head[0]).not.toBe(partial.head[0]);
+    await render({ page: "page", partial: true });
+    expect(await render({ page })).toEqual(first);
+    expect(createFragment).not.toHaveBeenCalled();
+
+    const other = await render({ page: "page" });
+    expect(other.content).not.toContain("data-vite-dev-id");
+    expect(await render({ page })).toEqual(first);
+    expect(createFragment).toHaveBeenCalledTimes(2);
+  });
 
   it("can render a page", async () => {
     const response = await render({
