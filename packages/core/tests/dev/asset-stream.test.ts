@@ -1,0 +1,184 @@
+import { once } from "node:events";
+import type { ReadStream } from "node:fs";
+import { mkdir, writeFile } from "node:fs/promises";
+import { PassThrough } from "node:stream";
+
+import { getFixture } from "@tests/fixture";
+import { afterAll, assert, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+
+import { serveViteAsset } from "#/development/assets";
+
+describe("Vite file streaming", () => {
+  const fixture = getFixture("dev/basic");
+  const file = fixture.outDir + "/asset.png";
+  const url = "http://localhost/@fs" + file;
+  const data = Buffer.alloc(2 * 1024 * 1024, 42);
+  let server: Awaited<ReturnType<typeof fixture.startDevServer>>;
+  let source: ReadStream;
+
+  beforeAll(async () => {
+    await mkdir(fixture.outDir, { recursive: true });
+    await writeFile(file, data);
+    server = await fixture.startDevServer({
+      config: {
+        vite: {
+          plugins: [
+            {
+              name: "observe-asset-read",
+              configureServer(vite) {
+                vite.middlewares.use((_req, res, next) => {
+                  res.once("pipe", (stream: ReadStream) => {
+                    source = stream;
+                  });
+                  next();
+                });
+              },
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  afterAll(fixture.clean);
+
+  it("pauses the file while the reader is idle and resumes without losing bytes", async () => {
+    const response = await server.handleAssetRequest(new Request(url));
+    assert(response?.body);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-length")).toBe(String(data.length));
+    expect(response.headers.get("content-type")).toBe("image/png");
+    const reader = response.body.getReader();
+    const first = await reader.read();
+    assert(first.value);
+    await vi.waitFor(() => {
+      expect(source.isPaused()).toBe(true);
+      expect(source.readableLength).toBeGreaterThan(0);
+    });
+    expect(source.bytesRead).toBeLessThan(data.length / 2);
+    reader.releaseLock();
+    const rest = await Array.fromAsync(response.body);
+    expect(Buffer.concat([first.value, ...rest]).equals(data)).toBe(true);
+  });
+
+  async function startReading(signal?: AbortSignal) {
+    const response = await server.handleAssetRequest(new Request(url, { signal }));
+    assert(response?.body);
+    const reader = response.body.getReader();
+    assert(!(await reader.read()).done);
+    return { reader, closed: once(source, "close") };
+  }
+
+  it("rejects further reads and closes the file on abort", async () => {
+    const controller = new AbortController();
+    const { reader, closed } = await startReading(controller.signal);
+    controller.abort();
+    await expect(reader.read()).rejects.toBe(controller.signal.reason);
+    await closed;
+    expect(source.bytesRead).toBeLessThan(data.length);
+  });
+
+  it("closes the file on reader cancellation", async () => {
+    const { reader, closed } = await startReading();
+    await reader.cancel();
+    expect((await reader.read()).done).toBe(true);
+    await closed;
+    expect(source.bytesRead).toBeLessThan(data.length);
+  });
+
+  it("preserves Vite's range headers and partial body", async () => {
+    const response = await server.handleAssetRequest(
+      new Request(url, { headers: { range: "bytes=10-19" } }),
+    );
+    assert(response);
+    expect(response.status).toBe(206);
+    expect(response.headers.get("content-range")).toBe(`bytes 10-19/${data.length}`);
+    expect(response.headers.get("content-length")).toBe("10");
+    expect(await response.text()).toBe("**********");
+  });
+});
+
+const url = "http://localhost/__mighty__/asset";
+
+it("skips middleware when the request is already aborted", async () => {
+  const middleware = vi.fn<() => void>();
+  const signal = AbortSignal.abort();
+  await expect(serveViteAsset(middleware, new Request(url, { signal }))).rejects.toBe(
+    signal.reason,
+  );
+  expect(middleware).not.toHaveBeenCalled();
+});
+
+it("stops files opened after a disconnect before headers", async () => {
+  const controller = new AbortController();
+  const source = new PassThrough();
+  const pending = serveViteAsset(
+    (_req, res) => {
+      controller.abort();
+      source.pipe(res);
+    },
+    new Request(url, { signal: controller.signal }),
+  );
+  await expect(pending).rejects.toBe(controller.signal.reason);
+  expect(source.destroyed).toBe(true);
+});
+
+it("propagates file errors to a pending read", async () => {
+  const source = new PassThrough();
+  const response = await serveViteAsset((_req, res) => {
+    source.pipe(res);
+    source.write("first");
+  }, new Request(url));
+  assert(response?.body);
+  const reader = response.body.getReader();
+  expect((await reader.read()).done).toBe(false);
+  const error = new Error("read failed");
+  source.destroy(error);
+  await expect(reader.read()).rejects.toBe(error);
+});
+
+it("preserves flush, multiple writes, and a final encoded chunk", async () => {
+  const response = await serveViteAsset((_req, res) => {
+    res.writeHead(201, "Created", { "set-cookie": ["a=1", "b=2"] });
+    res.flushHeaders();
+    res.write("ab");
+    res.write("63", "hex");
+    res.end("64", "hex");
+  }, new Request(url));
+  assert(response);
+  expect(response.status).toBe(201);
+  expect(response.headers.getSetCookie()).toEqual(["a=1", "b=2"]);
+  expect(await response.text()).toBe("abcd");
+});
+
+it("rejects on a premature file close before headers", async () => {
+  const source = new PassThrough();
+  const pending = serveViteAsset((_req, res) => {
+    source.pipe(res);
+    source.destroy();
+  }, new Request(url));
+  await expect(pending).rejects.toMatchObject({ code: "ERR_STREAM_PREMATURE_CLOSE" });
+});
+
+it("propagates middleware errors before headers", async () => {
+  const error = new Error("middleware failed");
+  const pending = serveViteAsset((_req, _res, next) => next(error), new Request(url));
+  await expect(pending).rejects.toBe(error);
+});
+
+it("fulfills overlapping reads after headers flush", async () => {
+  const source = new PassThrough();
+  const response = await serveViteAsset((_req, res) => {
+    res.flushHeaders();
+    source.pipe(res);
+  }, new Request(url));
+  assert(response?.body);
+  const reader = response.body.getReader();
+  const pending = Promise.all([reader.read(), reader.read(), reader.read()]);
+  source.write("a");
+  source.end("b");
+  const [first, second, last] = await pending;
+  expect(first.value?.[0]).toBe(97);
+  expect(second.value?.[0]).toBe(98);
+  expect(last.done).toBe(true);
+});
