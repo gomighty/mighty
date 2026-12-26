@@ -21,10 +21,12 @@ export async function createImageHandler(manifest: SSRManifest): Promise<ImageHa
 
   return async (request) => {
     if (new URL(request.url).pathname !== path) return undefined;
+    request.signal.throwIfAborted();
     const { experimental_AstroContainer: AstroContainer } = await import("astro/container");
     const container = await AstroContainer.create({
       manifest: { ...manifest, routes: [], middleware: undefined },
     });
+    request.signal.throwIfAborted();
     // @ts-expect-error Endpoint modules export HTTP methods instead of a page factory.
     return container.renderToResponse(endpoint, { routeType: "endpoint", request });
   };
