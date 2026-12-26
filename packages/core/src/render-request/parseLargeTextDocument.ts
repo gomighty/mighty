@@ -38,13 +38,13 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
   )
     return null;
 
-  // Only decode complete Astro escapes. Bound the temporary allocations
-  // from html-escaper's replacement callback on densely escaped input.
+  // Above 4096 escapes, require an average of 48 UTF-16 code units per escape.
+  // Cap html-escaper's temporary allocations even for very large text nodes.
+  const referenceLimit = Math.min(100_000, Math.max(4096, Math.floor(text.length / 48)));
   let references = 0;
   for (let i = text.indexOf("&"); i !== -1; i = text.indexOf("&", i + 1)) {
     references++;
-    if (references > 4096 || !astroEscapes.some((escape) => text.startsWith(escape, i)))
-      return null;
+    if (references > referenceLimit || !isAstroEscape(text, i)) return null;
   }
 
   const errors: ErrorCodes[] = [];
@@ -85,4 +85,11 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
   // Decode once into the verified text node. parse5 escapes it on serialization.
   child.value = references ? unescapeHTML(text) : text;
   return document;
+}
+
+function isAstroEscape(text: string, index: number): boolean {
+  for (const escape of astroEscapes) {
+    if (text.startsWith(escape, index)) return true;
+  }
+  return false;
 }
