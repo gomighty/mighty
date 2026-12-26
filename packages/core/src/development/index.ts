@@ -5,7 +5,7 @@ import { mergeConfig } from "astro/config";
 import type { ViteDevServer } from "vite";
 
 import { createImageHandler } from "#/asset-request/image";
-import { ASSET_MOUNT, IMAGE_ROUTE, isDevAsset } from "#/asset-request/paths";
+import { ASSET_MOUNT, IMAGE_ROUTE, imagePath, isDevAsset } from "#/asset-request/paths";
 import type { DevelopmentInstance, MightyRenderRequest } from "#/types";
 
 import { serveViteAsset } from "./assets.ts";
@@ -22,6 +22,8 @@ export async function createDevelopmentInstance(
   const origin = assetOrigin ? new URL(assetOrigin).origin : "";
   const assetBase = origin + ASSET_MOUNT;
   let vite: ViteDevServer;
+  let resolvedBase: string;
+  let imageEndpoint: string;
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
@@ -32,6 +34,9 @@ export async function createDevelopmentInstance(
       {
         name: "mighty:middleware",
         hooks: {
+          "astro:config:done": ({ config }) => {
+            resolvedBase = config.base;
+          },
           "astro:server:setup": ({ server }) => {
             server.listen = async () => server;
             // HACK: Astro reads httpServer.address() after listen(), and Astro 7's
@@ -39,6 +44,8 @@ export async function createDevelopmentInstance(
             server.httpServer = createServer();
             server.bindCLIShortcuts = () => {};
 
+            // Keep the previous base active until the replacement server is ready.
+            imageEndpoint = imagePath(resolvedBase);
             vite = server;
           },
         },
@@ -53,11 +60,14 @@ export async function createDevelopmentInstance(
     stop: () => astro.stop(),
     render: (request: MightyRenderRequest) => render(vite, request, assetBase),
     async handleAssetRequest(request: Request) {
-      const { pathname } = new URL(request.url);
+      const { url } = request;
+      const query = url.indexOf("?");
+      const { pathname } = new URL(query === -1 ? url : url.slice(0, query));
       if (
         pathname.endsWith(IMAGE_ROUTE) &&
         (request.method === "GET" || request.method === "HEAD")
       ) {
+        if (pathname !== imageEndpoint) return undefined;
         const image = await createImageHandler((await loadSsr(vite)).manifest);
         return image(request);
       }

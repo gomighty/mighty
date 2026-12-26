@@ -1,6 +1,17 @@
 import { getFixture } from "@tests/fixture";
 import { getMatchingTags } from "@tests/utils";
-import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
+import {
+  afterAll,
+  assert,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
+
+import * as rendering from "#/development/render";
 
 describe("development asset routing", () => {
   const fixture = getFixture("dev/basic");
@@ -30,6 +41,7 @@ describe("development asset routing", () => {
 
   it.each([
     "/page",
+    "/page?next=/__mighty__/@vite/client",
     "/other/__mighty__/page",
     "/__mighty__foo",
     "/__open-in-editor/other",
@@ -56,6 +68,31 @@ describe("development asset routing", () => {
     expect(response?.status).toBe(500);
     expect(await response?.text()).toContain("file");
   });
+});
+
+it("only loads SSR for the image endpoint at the resolved Astro base", async () => {
+  const fixture = getFixture("dev/basic");
+  onTestFinished(fixture.clean);
+  const { handleAssetRequest } = await fixture.startDevServer({
+    assetOrigin: "http://localhost:4321",
+    config: { base: "/store/" },
+  });
+  const loadSsr = vi.spyOn(rendering, "loadSsr");
+  onTestFinished(() => loadSsr.mockRestore());
+  const request = (path: string, method = "GET") =>
+    handleAssetRequest(new Request("http://localhost" + path, { method }));
+
+  expect(await request("/_image")).toBeUndefined();
+  expect(await request("/api/_image?next=/store/_image")).toBeUndefined();
+  expect(await request("/@fs/_image")).toBeUndefined();
+  expect(await request("/__mighty__/_image")).toBeUndefined();
+  expect(await request("/%73tore/_image")).toBeUndefined();
+  expect(await request("/api/_image", "HEAD")).toBeUndefined();
+  expect(await request("/store/_image", "POST")).toBeUndefined();
+  expect(loadSsr).not.toHaveBeenCalled();
+
+  expect((await request("/other/%2e%2e/store/_image?x=1"))?.status).toBe(400);
+  expect(loadSsr).toHaveBeenCalledOnce();
 });
 
 it("serves imported images on the page origin with a separate asset origin", async () => {

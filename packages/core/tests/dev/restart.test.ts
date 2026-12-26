@@ -72,10 +72,10 @@ describe("dev server restart", () => {
     await cp(path.join(fixture.fixtureRoot, "astro.config.ts"), path.join(root, "astro.config.ts"));
 
     // Sandboxed macOS processes may never receive native file events.
-    const { render } = await fixture.startDevServer({
+    const { render, handleAssetRequest } = await fixture.startDevServer({
       config: { root, vite: { server: { watch: { usePolling: process.platform === "darwin" } } } },
     });
-    return { root, render, fixture };
+    return { root, render, handleAssetRequest, fixture };
   }
 
   it("tracks added, edited and deleted pages and their styles", async () => {
@@ -102,9 +102,13 @@ describe("dev server restart", () => {
   });
 
   it("renders with the new config after the Astro config file changes", async () => {
-    const { root, render, fixture } = await startEditableFixture();
+    const { root, render, handleAssetRequest, fixture } = await startEditableFixture();
     const renderIndex = async () => (await render({ page: "index", partial: false })).content;
+    const image = (pathname: string) =>
+      handleAssetRequest(new Request("http://localhost" + pathname));
     expect(await renderIndex()).not.toContain("window.injectedAfterRestart");
+    expect((await image("/_image"))?.status).toBe(400);
+    expect(await image("/store/_image")).toBeUndefined();
 
     await cp(
       path.join(fixture.fixtureRoot, "astro.config.updated.ts"),
@@ -115,5 +119,7 @@ describe("dev server restart", () => {
       async () => expect(await renderIndex()).toContain("window.injectedAfterRestart"),
       { timeout: 20_000, interval: 250 },
     );
+    expect(await image("/_image")).toBeUndefined();
+    expect((await image("/store/_image"))?.status).toBe(400);
   });
 });

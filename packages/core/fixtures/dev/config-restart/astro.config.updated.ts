@@ -3,6 +3,7 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   adapter: mighty(),
+  base: "/store/",
   output: "server",
   devToolbar: {
     enabled: false,
