@@ -309,6 +309,7 @@ app.use(
 
 - In your Astro config, replace `@gomighty/hono/astro/node` with `@gomighty/hono/astro`. For a custom adapter, replace `@gomighty/core/node/adapter` with `@gomighty/core/astro`.
 - Rename `component` to `page` in calls to `c.render()` and `server.render()`. Keep the same page name, such as `posts/index`.
+- Remove props and context type arguments from `MightyRenderRequest`, `MightyHonoRenderRequest`, and render calls. You can still use your own interfaces to type the objects you pass in.
 - Replace `JsonRecord` with your own object type or `Record<string, unknown>`. You can pass a `Date` directly and call its methods in the page.
 - Cloudflare Workers support has been removed. Move Hono and Astro into the same Node.js process using the [manual setup](#manual-setup). Remove the renderer binding, Worker entry points, and `workerd` TypeScript condition. Remove imports and checks for `MightyConnectionError`. Hono’s error handler receives startup failures and rejected renders.
 

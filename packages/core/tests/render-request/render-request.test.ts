@@ -1,8 +1,14 @@
 import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
-import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, assert, beforeAll, describe, expect, expectTypeOf, it } from "vite-plus/test";
 
-import { renderHead, type MightyInstance } from "#/index";
+import {
+  renderHead,
+  type MightyInstance,
+  type MightyPartialResult,
+  type MightyRenderRequest,
+} from "#/index";
+import type { NotFound } from "#/types";
 
 type Render = MightyInstance["render"];
 
@@ -63,6 +69,7 @@ describe.each(modes)("render requests in $name", (mode) => {
 
     it("returns head assets separately for an explicit partial", async () => {
       const result = await render({ page: "index", props: { title: "Hello" }, partial: true });
+      expectTypeOf(result).toEqualTypeOf<MightyPartialResult | NotFound>();
       expect(result).toEqual({
         status: 200,
         content: "<p>Hello</p>",
@@ -102,7 +109,12 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it("passes shared context to getContext()", async () => {
-      await expect(render({ page: "context", context: { user: { id: 1 } } })).resolves.toEqual({
+      interface Context {
+        user: { id: number };
+      }
+      const context: Context = { user: { id: 1 } };
+      const request: MightyRenderRequest = { page: "context", context };
+      await expect(render(request)).resolves.toEqual({
         status: 200,
         content: expect.stringContaining('<body><p>Context: {"user":{"id":1}}</p></body>'),
       });

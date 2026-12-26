@@ -5,10 +5,7 @@ export type MightyContext = Record<string, unknown>;
 /** HTTP statuses Mighty renders with. */
 export type MightyRenderStatus = 200 | 404 | 500;
 
-export type MightyRenderRequest<
-  Props extends object = Record<string, unknown>,
-  Context extends object = MightyContext,
-> = {
+export type MightyRenderRequest = {
   /**
    * The path of the page to render, relative to the pages directory and without the `.astro` extension.
    *
@@ -18,13 +15,13 @@ export type MightyRenderRequest<
   /**
    * An object containing the props to pass to the Astro page.
    */
-  props?: Props;
+  props?: object;
   /**
    * An object containing additional request data.
    *
    * This can be used to pass shared data that you want to pass to all components, or backend-related info (e.g. user data).
    */
-  context?: Context;
+  context?: object;
   /**
    * Render an on-demand page as a fragment with separate head assets.
    *
@@ -59,14 +56,6 @@ export type MightyOptions = { config?: AstroInlineConfig } & (
     }
 );
 
-type Render<FullPageResult> = <
-  Props extends object,
-  Context extends object,
-  Partial extends boolean = false,
->(
-  request: MightyRenderRequest<Props, Context> & { partial?: Partial },
-) => Promise<Partial extends true ? MightyPartialResult | NotFound : FullPageResult>;
-
 type Instance = {
   stop: () => Promise<void>;
   /** Return handled responses, including errors, and continue backend routing on undefined. */
@@ -80,7 +69,9 @@ export type DevelopmentInstance = Instance & {
    * Partial requests reject on failure. For full pages, failures return a 500 with the development overlay
    * or reject when the overlay is disabled.
    */
-  render: Render<Page | NotFound | Overlay>;
+  render: <Partial extends boolean = false>(
+    request: MightyRenderRequest & { partial?: Partial },
+  ) => Promise<Partial extends true ? MightyPartialResult | NotFound : Page | NotFound | Overlay>;
 };
 
 export type ProductionInstance = Instance & {
@@ -90,7 +81,9 @@ export type ProductionInstance = Instance & {
    * For a prerendered page, redirect the browser to the built file at `redirectTo`.
    * Render errors reject the promise.
    */
-  render: Render<Page | NotFound | Redirect>;
+  render: <Partial extends boolean = false>(
+    request: MightyRenderRequest & { partial?: Partial },
+  ) => Promise<Partial extends true ? MightyPartialResult | NotFound : Page | NotFound | Redirect>;
 };
 
 export type MightyInstance = DevelopmentInstance | ProductionInstance;

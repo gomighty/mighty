@@ -34,5 +34,12 @@ export function resolveRenderRequest(
     return { kind: "prerendered", route, partial };
   }
 
+  if (!isObject(props) || !isObject(context)) {
+    throw new TypeError("Render props and context must be objects.");
+  }
   return { kind: "onDemand", route, props, context, partial };
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && (typeof value === "object" || typeof value === "function");
 }
