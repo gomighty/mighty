@@ -64,6 +64,11 @@ describe("start basic fixture", () => {
     await fixture.build({ config: { output: "server", build } });
     const { render } = await fixture.startProdServer({ config: { build } });
 
+    const partial = await render({ page: "scriptTag", partial: true });
+    assert(partial.status === 200);
+    const tags = [...partial.head];
+    Reflect.set(partial.head, 0, "<script>unexpected()</script>");
+
     const response = await render({ page: "scriptTag" });
     assert("content" in response);
     expect(response.status).toBe(200);
@@ -71,6 +76,11 @@ describe("start basic fixture", () => {
     expect(response.content).toContain(">Hello World!</p>");
     expect(response.content).toMatch(/<head><style>[^<]*color:red/);
     expect(response.content).toContain('<script type="module">console.log');
+    expect(response.content).not.toContain("unexpected()");
+    await expect(render({ page: "scriptTag", partial: true })).resolves.toMatchObject({
+      head: tags,
+    });
+    await expect(render({ page: "scriptTag" })).resolves.toEqual(response);
   });
 
   it("cannot start a prod server without building", async () => {

@@ -1,6 +1,6 @@
-import { expect, it } from "vite-plus/test";
+import { assert, expect, it } from "vite-plus/test";
 
-import { collectHead } from "#/render-request/head";
+import { collectHead, renderDocument, type PageHead } from "#/render-request/head";
 
 it("serializes route styles and scripts in order, including only head-inline stage scripts", () => {
   const head = collectHead(
@@ -25,4 +25,20 @@ it("serializes route styles and scripts in order, including only head-inline sta
     "<script>init()</script>",
     '<script type="module" src="/assets/app.js"></script>',
   ]);
+});
+
+it("reuses parsed assets without attaching them to a request document", () => {
+  const style = "<style>a\r\nb\0</style>";
+  const script = '<script>const s = "</head>";</script>';
+  const head: PageHead = { tags: [style, script, style] };
+  const render = (title: string) =>
+    renderDocument({ status: 200, content: `<title>${title}</title>`, head: head.tags }, head);
+
+  const assets = `<style>a\nb\uFFFD</style>${script}`;
+  expect(render("First")).toContain(`<title>First</title>${assets}</head>`);
+  const { fragment } = head;
+  assert(fragment);
+  expect(render("Second")).toContain(`<title>Second</title>${assets}</head>`);
+  expect(head.fragment).toBe(fragment);
+  for (const asset of fragment.childNodes) expect(asset.parentNode).toBe(fragment);
 });

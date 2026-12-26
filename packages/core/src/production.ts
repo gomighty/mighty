@@ -1,10 +1,10 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { AstroInlineConfig, RouteData, SSRManifest } from "astro";
+import type { AstroInlineConfig, RouteData, RouteInfo, SSRManifest } from "astro";
 
 import { createImageHandler } from "#/asset-request/image";
-import { collectHead } from "#/render-request/head";
+import { collectHead, type PageHead } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
 import { renderPage } from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
@@ -30,6 +30,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     },
   );
   const pages = indexPages(manifest);
+  const heads = new Map<RouteInfo, PageHead>();
   const image = await createImageHandler(manifest);
 
   function assetUrl(file: string) {
@@ -61,6 +62,11 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
       const load = manifest.pageMap?.get(component);
       if (!load) throw new Error(`The build has no entry module for ${component}`);
       const page = await (await load()).page();
+      let head = heads.get(route);
+      if (!head) {
+        head = { tags: collectHead(route, assetUrl) };
+        heads.set(route, head);
+      }
       return renderPage(
         resolved,
         page.default,
@@ -70,7 +76,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
           if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
           return assetUrl(file);
         },
-        collectHead(route, assetUrl),
+        head,
       );
     },
   };

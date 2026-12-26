@@ -1,4 +1,5 @@
 import type { RouteInfo } from "astro";
+import type { DefaultTreeAdapterTypes } from "parse5";
 import { defaultTreeAdapter, html, parse, parseFragment, serialize, serializeOuter } from "parse5";
 import type { DevStyle } from "virtual:astro:dev-css-all";
 
@@ -20,14 +21,33 @@ function serializeHeadTag(
   return serializeOuter(element);
 }
 
-export function renderDocument(result: MightyPartialResult): string {
+export type PageHead = {
+  tags: readonly string[];
+  fragment?: DefaultTreeAdapterTypes.DocumentFragment;
+};
+
+function parseHead(result: MightyPartialResult): DefaultTreeAdapterTypes.DocumentFragment {
+  const fragment = parseFragment(renderHead(result));
+  // parse5 builds text one character at a time. Compact inline CSS and JS before
+  // retaining them so the cache doesn't keep a chain of strings per character.
+  for (const asset of fragment.childNodes) {
+    if (!("tagName" in asset)) continue;
+    for (const child of asset.childNodes) {
+      if (defaultTreeAdapter.isTextNode(child)) child.value = structuredClone(child.value);
+    }
+  }
+  return fragment;
+}
+
+export function renderDocument(result: MightyPartialResult, pageHead: PageHead): string {
   const document = parse(result.content);
   const root = document.childNodes.find((node) => "tagName" in node);
   const head = root?.childNodes.find((node) => "tagName" in node);
   if (head?.tagName !== "head") throw new Error("Missing document head");
 
-  const assets = parseFragment(renderHead(result));
-  for (const asset of assets.childNodes) defaultTreeAdapter.appendChild(head, asset);
+  const assets = (pageHead.fragment ??= parseHead(result));
+  // appendChild would reparent cached nodes and retain the request document.
+  for (const asset of assets.childNodes) head.childNodes.push(asset);
   const hasDoctype = document.childNodes.some((node) => node.nodeName === "#documentType");
   return (hasDoctype ? "" : "<!DOCTYPE html>") + serialize(document);
 }
