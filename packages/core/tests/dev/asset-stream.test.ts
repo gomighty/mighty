@@ -207,18 +207,30 @@ it("discards queued bytes on abort even after the producer calls end", async () 
   await expect(reader.read()).rejects.toBe(controller.signal.reason);
 });
 
-it("closes once if the reader cancels while a write is pending", async () => {
-  const close = vi.fn<() => void>();
-  const request = new Request(url);
-  const response = await serveViteAsset((_req, res) => {
-    res.once("close", close);
-    res.write(Buffer.alloc(res.writableHighWaterMark));
-  }, request);
-  assert(response?.body);
-  await response.body.cancel();
-  expect(close).toHaveBeenCalledOnce();
-  expect(getEventListeners(request.signal, "abort")).toHaveLength(0);
-});
+it.each(["abort", "cancel"])(
+  "settles queued callbacks on %s without another read",
+  async (mode) => {
+    const close = vi.fn<() => void>();
+    const controller = new AbortController();
+    const request = new Request(url, { signal: controller.signal });
+    const errors: (Error | null | undefined)[] = [];
+    const record = (error?: Error | null) => errors.push(error);
+    const response = await serveViteAsset((_req, res) => {
+      res.once("close", close);
+      res.write(Buffer.alloc(res.writableHighWaterMark), record);
+      res.write("queued", record);
+      res.end(record);
+    }, request);
+    assert(response?.body);
+    const reason = new Error("disconnected");
+    if (mode === "abort") controller.abort(reason);
+    else await response.body.cancel(reason);
+    await vi.waitFor(() => expect(errors).toHaveLength(3));
+    expect(errors).toEqual([reason, reason, reason]);
+    expect(close).toHaveBeenCalledOnce();
+    expect(getEventListeners(request.signal, "abort")).toHaveLength(0);
+  },
+);
 
 it("rejects on a premature file close before headers", async () => {
   const source = new PassThrough();

@@ -70,9 +70,15 @@ async function streamResponse(res: ServerResponse) {
   let body: ReturnType<typeof start> | undefined;
 
   function start() {
+    let abort: () => void;
     const transformer: Transformer<Uint8Array, Uint8Array> = {
+      start(controller) {
+        // Destroying just the writer can leave a blocked write waiting for another read.
+        abort = () => controller.error(res.errored);
+        res.once("close", abort);
+      },
       cancel() {
-        // The stream is already closing. Don't abort it a second time.
+        // The reader is already cancelling. Don't error the stream a second time.
         res.off("close", abort);
         res.destroy();
       },
@@ -89,8 +95,6 @@ async function streamResponse(res: ServerResponse) {
       configurable: true,
       get: () => writer.writableEnded,
     });
-    const abort = () => writer.destroy(res.errored ?? undefined);
-    res.once("close", abort);
     return { write: writer.write.bind(writer), end: writer.end.bind(writer), readable };
   }
 
