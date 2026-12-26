@@ -21,6 +21,7 @@ export async function createImageHandler(manifest: SSRManifest): Promise<ImageHa
   const endpoint = await (await load()).page();
 
   return async (request) => {
+    if (!request.url.includes(IMAGE_ROUTE)) return undefined;
     if (new URL(request.url).pathname !== path) return undefined;
     const container = await AstroContainer.create({
       manifest: { ...manifest, routes: [], middleware: undefined },

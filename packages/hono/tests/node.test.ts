@@ -55,6 +55,20 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     expect(await (await app.request(src, { method: "POST" })).text()).toBe("backend");
   });
 
+  it.each([
+    "/api/filter?state=%7B%7D",
+    "/api?next=/_image",
+    "/api#/_image",
+    "/other/_image",
+    "/_image/",
+    "/_images",
+    "/%5Fimage",
+  ])("leaves GET and HEAD requests for %s to the backend", async (path) => {
+    const app = new Hono().use(middleware).get("*", (c) => c.body(null, 204));
+    expect((await app.request(path)).status).toBe(204);
+    expect((await app.request(path, { method: "HEAD" })).status).toBe(204);
+  });
+
   it("passes dates and class instances to the page without serializing them", async () => {
     class Author {
       displayName() {
