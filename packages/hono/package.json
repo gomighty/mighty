@@ -19,16 +19,13 @@
     "./astro": "./dist/astro.mjs"
   },
   "scripts": {
-    "build": "vp pack",
-    "test:e2e": "playwright test"
+    "build": "vp pack"
   },
   "dependencies": {
     "@gomighty/core": "workspace:*"
   },
   "devDependencies": {
     "@gomighty/tsconfig": "workspace:*",
-    "@hono/node-server": "^2.2.0",
-    "@playwright/test": "1.66.0",
     "astro": "catalog:",
     "hono": "catalog:",
     "sharp": "0.35.6",

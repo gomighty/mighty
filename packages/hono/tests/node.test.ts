@@ -28,7 +28,7 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
   });
 
   it("serves the optimized image URL from a partial", async () => {
-    fixture = getFixture("browser");
+    fixture = getFixture("image");
     if (mode === "production") await fixture.build("server");
     const app = (await fixture.createApp(mode)).get("/", (c) =>
       c.render({ page: "image", partial: true }),
