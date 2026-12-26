@@ -31,6 +31,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
   );
   const pages = indexPages(manifest);
   const heads = new Map<RouteInfo, readonly string[]>();
+  const headsByFirstTag = new Map<string | undefined, readonly string[]>();
   const image = await createImageHandler(manifest);
 
   function assetUrl(file: string) {
@@ -64,7 +65,15 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
       const page = await (await load()).page();
       let head = heads.get(route);
       if (!head) {
-        head = collectHead(route, assetUrl);
+        const tags = collectHead(route, assetUrl);
+        // Check one candidate per new route, even when every page starts with the same style.
+        const candidate = headsByFirstTag.get(tags[0]);
+        if (candidate?.length === tags.length && tags.every((tag, i) => tag === candidate[i])) {
+          head = candidate;
+        } else {
+          head = tags;
+          headsByFirstTag.set(tags[0], head);
+        }
         heads.set(route, head);
       }
       return renderPage(
