@@ -14,6 +14,28 @@ import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
 import { renderErrorOverlay } from "./overlay.ts";
 
+const pageIndexes = new WeakMap<
+  RunnableDevEnvironment,
+  { routes: RouteInfo[]; root: string; src: string; pages: ReadonlyMap<string, RouteInfo> }
+>();
+
+function getPages(
+  env: RunnableDevEnvironment,
+  routes: RouteInfo[],
+  { rootDir, srcDir }: SSRManifest,
+) {
+  // Astro mutates its internal route list, but virtual:astro:routes exports a
+  // new array on invalidation, even for a rename or a prerender change.
+  const cached = pageIndexes.get(env);
+  if (cached?.routes === routes && cached.root === rootDir.href && cached.src === srcDir.href) {
+    return cached.pages;
+  }
+
+  const pages = indexPages({ routes, rootDir, srcDir });
+  pageIndexes.set(env, { routes, root: rootDir.href, src: srcDir.href, pages });
+  return pages;
+}
+
 export async function render(
   server: ViteDevServer,
   request: MightyRenderRequest,
@@ -23,7 +45,7 @@ export async function render(
     const { env, manifest } = await loadSsr(server);
     const { runner } = env;
     const { routes } = await runner.import<{ routes: RouteInfo[] }>("virtual:astro:routes");
-    const resolved = resolveRenderRequest(request, indexPages({ ...manifest, routes }));
+    const resolved = resolveRenderRequest(request, getPages(env, routes, manifest));
     if (resolved.kind === "notFound") return resolved.response;
 
     const { route } = resolved;

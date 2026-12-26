@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { cp, rm, writeFile } from "node:fs/promises";
+import { cp, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { getFixture } from "@tests/fixture";
@@ -99,6 +99,31 @@ describe("dev server restart", () => {
     await changePage("tan");
     await rm(file);
     await vi.waitFor(async () => expect((await added()).status).toBe(404), { timeout: 8000 });
+  });
+
+  it("tracks prerender changes and renames without a change in page count", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const { root, render } = await startEditableFixture();
+    const file = path.join(root, "src/pages/index.astro");
+    const partial = () => render({ page: "index", partial: true });
+    expect((await partial()).status).toBe(200);
+
+    await writeFile(file, "---\nexport const prerender = true;\n---\n<p>Updated</p>");
+    await vi.waitFor(
+      async () => {
+        await expect(partial()).rejects.toThrow("Page index is prerendered");
+      },
+      { timeout: 8000 },
+    );
+
+    await rename(file, path.join(root, "src/pages/renamed.astro"));
+    await vi.waitFor(
+      async () => {
+        expect((await partial()).status).toBe(404);
+        expect((await render({ page: "renamed" })).content).toContain("<p>Updated</p>");
+      },
+      { timeout: 8000 },
+    );
   });
 
   it("renders with the new config after the Astro config file changes", async () => {
