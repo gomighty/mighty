@@ -232,6 +232,26 @@ it.each(["abort", "cancel"])(
   },
 );
 
+it("reports only undelivered writes as errors when cancellation has no reason", async () => {
+  const errors: (Error | null | undefined)[] = [];
+  const record = (error?: Error | null) => errors.push(error);
+  const response = await serveViteAsset((_req, res) => {
+    res.flushHeaders();
+    res.write("first", record);
+    res.write("pending", record);
+    res.end(record);
+  }, new Request(url));
+  assert(response?.body);
+  const reader = response.body.getReader();
+  expect((await reader.read()).done).toBe(false);
+  await reader.cancel();
+  expect((await reader.read()).done).toBe(true);
+  await vi.waitFor(() => expect(errors).toHaveLength(3));
+  expect(errors[0]).toBeFalsy();
+  expect(errors[1]).toBeInstanceOf(Error);
+  expect(errors[2]).toBeInstanceOf(Error);
+});
+
 it("rejects on a premature file close before headers", async () => {
   const source = new PassThrough();
   const pending = serveViteAsset((_req, res) => {

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { finished, type Readable, Writable } from "node:stream";
 import type { Transformer } from "node:stream/web";
+import { callbackify } from "node:util";
 
 import { toFetchResponse, toReqRes } from "fetch-to-node";
 import type { Connect } from "vite";
@@ -84,7 +85,16 @@ async function streamResponse(res: ServerResponse) {
       },
     };
     const { readable, writable } = new TransformStream(transformer);
-    const writer = Writable.fromWeb(writable);
+    // A reasonless cancel rejects pending writes with undefined. callbackify
+    // turns that rejection into an Error instead of a successful Node callback.
+    const sink = writable.getWriter();
+    const writeChunk = callbackify(sink.write.bind(sink));
+    const writer = new Writable({
+      write(chunk, _encoding, done) {
+        writeChunk(chunk, done);
+      },
+      final: callbackify(sink.close.bind(sink)),
+    });
     writer.on("drain", () => res.emit("drain"));
     writer.on("error", (error) => res.destroy(error));
     writer.once("finish", () => {
