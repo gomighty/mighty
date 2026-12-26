@@ -1,7 +1,7 @@
 import { defaultTreeAdapter } from "parse5";
 import { assert, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-import { collectHead, prepareHead, renderDocument } from "#/render-request/head";
+import { collectHead, renderDocument } from "#/render-request/head";
 
 it("serializes route styles and scripts in order, including only head-inline stage scripts", () => {
   const head = collectHead(
@@ -28,18 +28,23 @@ it("serializes route styles and scripts in order, including only head-inline sta
   ]);
 });
 
-it("reuses parsed assets without attaching them to a request document", () => {
-  const style = "<style>a\r\nb\0</style>";
-  const script = '<script>const s = "</head>";</script>';
+it("reuses production assets without attaching them to a request document", () => {
   const createFragment = vi.spyOn(defaultTreeAdapter, "createDocumentFragment");
   onTestFinished(() => createFragment.mockRestore());
-  const head = prepareHead([style, script, style]);
+  const style = { type: "inline", content: "a\r\nb\0" } as const;
+  const head = collectHead(
+    {
+      styles: [style, style],
+      scripts: [{ stage: "head-inline", children: 'const s = "</head>";' }],
+    },
+    (file) => file,
+  );
   expect(Object.isFrozen(head)).toBe(true);
   expect(createFragment).not.toHaveBeenCalled();
   const render = (title: string) =>
     renderDocument({ status: 200, content: `<title>${title}</title>`, head });
 
-  const assets = `<style>a\nb\uFFFD</style>${script}`;
+  const assets = '<style>a\nb\uFFFD</style><script>const s = "</head>";</script>';
   expect(render("First")).toContain(`<title>First</title>${assets}</head>`);
   const result = createFragment.mock.results[0];
   assert(result?.type === "return");
@@ -49,10 +54,11 @@ it("reuses parsed assets without attaching them to a request document", () => {
   for (const asset of fragment.childNodes) expect(asset.parentNode).toBe(fragment);
 });
 
-it("reparses unprepared tags when their contents change", () => {
-  const head = ["<style>a{}</style>"];
+it("leaves development tags unprepared even with no dev styles", () => {
+  const head = collectHead({ styles: [], scripts: [] }, (file) => file, []);
+  expect(Object.isFrozen(head)).toBe(false);
   const result = { status: 200, content: "<p>Hello</p>", head } as const;
-  expect(renderDocument(result)).toContain("<style>a{}</style>");
-  head[0] = "<style>b{}</style>";
+  expect(renderDocument(result)).toContain("/@vite/client");
+  Reflect.set(head, 0, "<style>b{}</style>");
   expect(renderDocument(result)).toContain("<style>b{}</style>");
 });

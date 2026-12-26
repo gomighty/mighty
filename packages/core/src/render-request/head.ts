@@ -38,7 +38,7 @@ export function collectHead(
   route: Pick<RouteInfo, "styles" | "scripts">,
   assetUrl: (file: string) => string,
   devStyles?: Iterable<DevStyle>,
-): string[] {
+): readonly string[] {
   const head = route.styles.map((style) =>
     style.type === "inline"
       ? serializeHeadTag("style", {}, style.content)
@@ -64,7 +64,7 @@ export function collectHead(
       head.push(serializeHeadTag("script", { type: "module" }, script.value));
     }
   }
-  return head;
+  return devStyles === undefined ? prepareHead(head) : head;
 }
 
 // Only production registers its private tag arrays. The instance owns their
