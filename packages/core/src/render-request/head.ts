@@ -20,8 +20,58 @@ function serializeHeadTag(
   return serializeOuter(element);
 }
 
+// Avoid tokenizing a large plain-text prop one character at a time. Bound the
+// surrounding markup so a failed attempt with source locations stays cheap.
+function parseLargeTextDocument(content: string) {
+  if (content.length < 64 * 1024) return null;
+
+  const margin = 8 * 1024;
+  const start = content.lastIndexOf(">", margin - 1) + 1;
+  const end = content.indexOf("<", margin);
+  if (!start || end < content.length - margin) return null;
+
+  // Keep a non-whitespace character to trigger the same tree construction.
+  // Leave markup, references and characters subject to preprocessing to parse5.
+  const text = content.slice(start, end);
+  const sample = /^\S/u.exec(text)?.[0];
+  if (
+    !sample ||
+    text.includes("<") ||
+    text.includes("&") ||
+    text.includes("\r") ||
+    text.includes("\0") ||
+    !text.isWellFormed()
+  )
+    return null;
+
+  const document = parse(content.slice(0, start) + sample + content.slice(end), {
+    sourceCodeLocationInfo: true,
+  });
+  // ">" and "<" can also occur in attributes or comments. Only restore an
+  // actual text node bracketed by the element's own start and end tags.
+  const pending = [...document.childNodes];
+  for (const node of pending) {
+    if (!("tagName" in node)) continue;
+    const location = node.sourceCodeLocation;
+    const child = node.childNodes[0];
+    if (
+      location?.startTag?.endOffset === start &&
+      location.endTag?.startOffset === start + sample.length &&
+      child &&
+      "value" in child &&
+      child.value === sample &&
+      child.sourceCodeLocation?.startOffset === start
+    ) {
+      child.value = text;
+      return document;
+    }
+    pending.push(...node.childNodes);
+  }
+  return null;
+}
+
 export function renderDocument(result: MightyPartialResult): string {
-  const document = parse(result.content);
+  const document = parseLargeTextDocument(result.content) ?? parse(result.content);
   const root = document.childNodes.find((node) => "tagName" in node);
   const head = root?.childNodes.find((node) => "tagName" in node);
   if (head?.tagName !== "head") throw new Error("Missing document head");
