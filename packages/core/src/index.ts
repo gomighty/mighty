@@ -9,6 +9,7 @@ export type {
   MightyInstance,
   MightyOptions,
   MightyPartialResult,
+  MightyProps,
   MightyRenderRequest,
   MightyRenderResult,
   MightyRenderStatus,

@@ -109,11 +109,11 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it("passes shared context to getContext()", async () => {
-      interface Context {
-        user: { id: number };
+      interface User {
+        id: number;
       }
-      const context: Context = { user: { id: 1 } };
-      const request: MightyRenderRequest = { page: "context", context };
+      const user: User = { id: 1 };
+      const request: MightyRenderRequest = { page: "context", context: { user } };
       await expect(render(request)).resolves.toEqual({
         status: 200,
         content: expect.stringContaining('<body><p>Context: {"user":{"id":1}}</p></body>'),

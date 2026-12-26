@@ -1,6 +1,6 @@
 import type { RouteInfo } from "astro";
 
-import type { MightyContext, MightyRenderRequest } from "#/types";
+import type { MightyContext, MightyProps, MightyRenderRequest } from "#/types";
 
 export type ResolvedRenderRequest =
   | { kind: "notFound"; response: { status: 404; content: string } }
@@ -8,8 +8,8 @@ export type ResolvedRenderRequest =
   | {
       kind: "onDemand";
       route: RouteInfo;
-      props: Partial<Record<string, unknown>>;
-      context: Partial<MightyContext>;
+      props: MightyProps;
+      context: MightyContext;
       partial: boolean;
     };
 

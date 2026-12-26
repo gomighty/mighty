@@ -1,5 +1,6 @@
 import type { AstroInlineConfig } from "astro";
 
+export type MightyProps = Record<string, unknown>;
 export type MightyContext = Record<string, unknown>;
 
 /** HTTP statuses Mighty renders with. */
@@ -15,13 +16,13 @@ export type MightyRenderRequest = {
   /**
    * An object containing the props to pass to the Astro page.
    */
-  props?: object;
+  props?: MightyProps;
   /**
    * An object containing additional request data.
    *
    * This can be used to pass shared data that you want to pass to all components, or backend-related info (e.g. user data).
    */
-  context?: object;
+  context?: MightyContext;
   /**
    * Render an on-demand page as a fragment with separate head assets.
    *

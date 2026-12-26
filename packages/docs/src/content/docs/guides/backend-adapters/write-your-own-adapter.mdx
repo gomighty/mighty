@@ -145,7 +145,10 @@ In development, the same handler returns the Vite error overlay with status 500 
 
 In production or with the overlay disabled, let your backend handle the rejected promise.
 
-Import `MightyRenderRequest` from `@gomighty/core` to type a render request. Props and shared context can contain any JavaScript values, including dates and class instances. Astro handles serialization when you pass props to hydrated components.
+Import `MightyRenderRequest` from `@gomighty/core` to type a render request.
+Its `props` and `context` fields use `MightyProps` and `MightyContext`, both aliases for `Record<string, unknown>`.
+Pass values under named keys, such as `props: { post }` and `context: { user }`.
+Those values can include dates and class instances. Astro handles serialization when you pass props to hydrated components.
 
 ### `page` option
 

@@ -53,7 +53,7 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     if (mode === "production") await fixture.build("server");
     const app = (await fixture.createApp(mode)).get("/", (c) => {
       c.var.share({ author: new Author() });
-      const props: Props = { published: new Date("2026-01-01") };
+      const props = { published: new Date("2026-01-01") } satisfies Props;
       return c.render({ page: "post", props, partial: true });
     });
     expect(await (await app.request("/")).text()).toBe("<p>Ada, 2026-01-01T00:00:00.000Z</p>");
