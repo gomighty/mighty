@@ -55,16 +55,17 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
   // Astro fragments commonly omit the doctype.
   if (errors.some((code) => code !== ErrorCodes.missingDoctype)) return null;
 
-  // Follow only ordinary HTML containers in the body. Check siblings too,
-  // since table error recovery can move content in front of the table.
+  // Check siblings too, since table error recovery can move content in
+  // front of the table.
   let container: DefaultTreeAdapterTypes.Element | undefined;
   const pending = [...document.childNodes];
   for (const node of pending) {
     if (!("tagName" in node) || node.namespaceURI !== html.NS.HTML) continue;
     if (node.tagName === "table") return null;
-    if (textContainers.has(node.tagName)) {
+    if (textContainers.has(node.tagName) || node.tagName === "script") {
       if (node.sourceCodeLocation?.startTag?.endOffset === start) container = node;
-    } else if (node.tagName !== "html" && node.tagName !== "body") continue;
+    } else if (node.tagName !== "html" && node.tagName !== "head" && node.tagName !== "body")
+      continue;
     pending.push(...node.childNodes);
   }
 
@@ -82,6 +83,25 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
     container.sourceCodeLocation?.endTag?.startOffset !== start + sample.length
   )
     return null;
+
+  // Script data is raw text. Never decode character references here.
+  if (container.tagName === "script") {
+    const parent = container.parentNode?.nodeName;
+    const type = container.attrs.find((attr) => attr.name === "type")?.value;
+    const object = text.startsWith("{") && text.endsWith("}");
+    const array = text.startsWith("[") && text.endsWith("]");
+    if (
+      (parent !== "head" && parent !== "body") ||
+      (type !== "application/json" && type !== "application/ld+json") ||
+      container.attrs.some((attr) => attr.name === "src") ||
+      references ||
+      (!object && !array)
+    )
+      return null;
+    child.value = text;
+    return document;
+  }
+
   // Decode once into the verified text node. parse5 escapes it on serialization.
   child.value = references ? unescapeHTML(text) : text;
   return document;
