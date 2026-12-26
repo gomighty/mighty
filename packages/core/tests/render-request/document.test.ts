@@ -2,6 +2,7 @@ import { defaultTreeAdapter, parse, parseFragment, serialize } from "parse5";
 import { expect, it } from "vite-plus/test";
 
 import { renderDocument } from "#/render-request/head";
+import { parseLargeTextDocument } from "#/render-request/parseLargeTextDocument";
 
 const style = "<style>p { color: red }</style>";
 const prose = "The quick brown fox, ".repeat(3500);
@@ -17,6 +18,27 @@ function reference(content: string) {
   return (doctype ? "" : "<!DOCTYPE html>") + serialize(document);
 }
 
+function expectFullParseOutput(content: string) {
+  expect(renderDocument({ status: 200, content, head: [style, style] })).toBe(reference(content));
+}
+
+it.each([
+  // Total length, prefix length, suffix length, eligible for the fast path.
+  [65535, 3, 4, false],
+  [65536, 3, 4, true],
+  [65537, 8192, 8192, true],
+  [65537, 8193, 8192, false],
+  [65537, 8192, 8193, false],
+] as const)(
+  "checks %i code units with %i before and %i after the text",
+  (size, before, after, eligible) => {
+    const text = "x".repeat(size - before - after);
+    const content = "<p>".padStart(before) + text + "</p>".padEnd(after);
+    expect(parseLargeTextDocument(content) !== null).toBe(eligible);
+    expectFullParseOutput(content);
+  },
+);
+
 it.each([
   ["implied head and repeated text", `<title>T</title><p>T</p><p>${prose}</p><p>T</p>`],
   [
@@ -26,6 +48,21 @@ it.each([
      <p title="</head> &amp; &#34;" hidden>${prose}</p></body></html>`,
   ],
   ["Unicode and text escaping", `<p>🦊${prose}\u00a0 > 東京</p>`],
+  ["nested containers", `<main><article><div><p>${prose}</p></div></article></main>`],
+])("restores text and matches parse5 for %s", (_, content) => {
+  expect(parseLargeTextDocument(content)).not.toBeNull();
+  expectFullParseOutput(content);
+});
+
+it.each([
+  ["misnested elements", `<b><i><p>${prose}</p></b></i>`],
+  ["duplicate attributes", `<p a=1 a=2>${prose}</p>`],
+  ["invalid end tag", `<p>${prose}</p id=x>`],
+  ["unclosed comment", `<p>${prose}</p><!--`],
+  ["unterminated attribute", `<p>${prose}</p><a href="`],
+  ["paragraph moved outside a table", `<table><p>${prose}</p></table>`],
+  ["foreign content", `<svg><foreignObject><p>${prose}</p></foreignObject></svg>`],
+  ["textarea contents", `<textarea>${prose}</textarea>`],
   ["template contents", `<template><p>${prose}</p></template>`],
   ["attribute resembling an element", `<div title="<p>${prose}</p>">T</div>`],
   ["comment resembling an element", `<!-- <p>${prose}</p> --><p>T</p>`],
@@ -36,10 +73,10 @@ it.each([
   ["a null character", `<p>${prose}\0</p>`],
   ["an isolated surrogate", `<p>${prose}\udc00</p>`],
   ["leading newline in pre", `<pre>\n${prose}</pre>`],
-  ["misnested elements", `<b><i><p>${prose}</p></b></i>`],
   ["foster parenting", `<table>${prose}</table>`],
   ["missing end tag", `<p>${prose}`],
   ["markup within the text", `<p>${prose}<br>${prose}</p>`],
-])("matches parse5 for large documents with %s", (_, content) => {
-  expect(renderDocument({ status: 200, content, head: [style, style] })).toBe(reference(content));
+])("falls back to a full parse for %s", (_, content) => {
+  expect(parseLargeTextDocument(content)).toBeNull();
+  expectFullParseOutput(content);
 });
