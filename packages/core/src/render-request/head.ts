@@ -77,20 +77,33 @@ export function prepareHead(tags: readonly string[]): readonly string[] {
   return Object.freeze(tags);
 }
 
-// Keep only the latest full head per environment. Many routes can share a large stylesheet.
-const devHeads = new WeakMap<RunnableDevEnvironment, readonly string[]>();
+// Bound retained copies of shared CSS even when every route has its own scripts.
+const maxDevHeads = 4;
+const devHeads = new WeakMap<RunnableDevEnvironment, (readonly string[])[]>();
 
 export function prepareDevHead(
   env: RunnableDevEnvironment,
   tags: readonly string[],
 ): readonly string[] {
-  const previous = devHeads.get(env);
-  // HMR can change any style, script or URL. Compare the freshly serialized tags in order.
-  if (previous?.length === tags.length && tags.every((tag, i) => tag === previous[i])) {
-    return previous;
+  let recent = devHeads.get(env);
+  if (!recent) {
+    recent = [];
+    devHeads.set(env, recent);
   }
-  const head = prepareHead(tags);
-  devHeads.set(env, head);
+  // Check page-specific scripts before large shared styles. HMR can change any tag.
+  const index = recent.findIndex((head) => {
+    if (head.length !== tags.length) return false;
+    for (let i = tags.length - 1; i >= 0; i--) {
+      if (head[i] !== tags[i]) return false;
+    }
+    return true;
+  });
+  const head = recent[index] ?? prepareHead(tags);
+  if (index === 0) return head;
+
+  if (index > 0) recent.splice(index, 1);
+  recent.unshift(head);
+  if (recent.length > maxDevHeads) recent.pop();
   return head;
 }
 

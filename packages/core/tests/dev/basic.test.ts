@@ -1,6 +1,7 @@
 import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
 import { defaultTreeAdapter } from "parse5";
+import { isRunnableDevEnvironment, type ViteDevServer } from "vite";
 import {
   afterAll,
   assert,
@@ -12,20 +13,38 @@ import {
   vi,
 } from "vite-plus/test";
 
+import { prepareDevHead } from "#/render-request/head";
+
 describe("dev basic fixture", () => {
   const fixture = getFixture("dev/basic");
   let render: DevRenderFunction;
+  let server: ViteDevServer;
 
   beforeAll(async () => {
-    ({ render } = await fixture.startDevServer());
+    ({ render } = await fixture.startDevServer({
+      config: {
+        vite: {
+          plugins: [
+            {
+              name: "capture-ssr",
+              configureServer(vite) {
+                server = vite;
+              },
+            },
+          ],
+        },
+      },
+    }));
   });
 
   afterAll(fixture.clean);
 
-  it("reuses only the latest full head and keeps partial tags private to each response", async () => {
+  it("reuses alternating full heads and keeps partial tags private to each response", async () => {
     const page = "stylesWithChild";
     const first = await render({ page });
     expect(first.status).toBe(200);
+    const other = await render({ page: "page" });
+    expect(other.content).not.toContain("data-vite-dev-id");
     const createFragment = vi.spyOn(defaultTreeAdapter, "createDocumentFragment");
     onTestFinished(() => createFragment.mockRestore());
 
@@ -37,12 +56,26 @@ describe("dev basic fixture", () => {
     expect(next.head[0]).not.toBe(partial.head[0]);
     await render({ page: "page", partial: true });
     expect(await render({ page })).toEqual(first);
-    expect(createFragment).not.toHaveBeenCalled();
-
-    const other = await render({ page: "page" });
-    expect(other.content).not.toContain("data-vite-dev-id");
+    expect(await render({ page: "page" })).toEqual(other);
     expect(await render({ page })).toEqual(first);
-    expect(createFragment).toHaveBeenCalledTimes(2);
+    expect(createFragment).not.toHaveBeenCalled();
+  });
+
+  it("keeps the four most recently used exact tag sequences", () => {
+    const env = server.environments.ssr;
+    assert(isRunnableDevEnvironment(env));
+    const a = "<style>a{}</style>";
+    const b = "<style>b{}</style>";
+    const prepare = (...tags: string[]) => prepareDevHead(env, tags);
+    const first = prepare(a, b);
+    const second = prepare(b, a);
+    expect(second).not.toBe(first);
+    expect(prepare(a)).not.toBe(first);
+    expect(prepare(a, a)).not.toBe(first);
+    expect(prepare(a, b)).toBe(first);
+    prepare(b);
+    expect(prepare(a, b)).toBe(first);
+    expect(prepare(b, a)).not.toBe(second);
   });
 
   it("can render a page", async () => {
