@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import type { AstroInlineConfig, RouteData, RouteInfo, SSRManifest } from "astro";
 
 import { createImageHandler } from "#/asset-request/image";
-import { collectHead, type PageHead } from "#/render-request/head";
+import { collectHead, prepareHead } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
 import { renderPage } from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
@@ -30,7 +30,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     },
   );
   const pages = indexPages(manifest);
-  const heads = new Map<RouteInfo, PageHead>();
+  const heads = new Map<RouteInfo, readonly string[]>();
   const image = await createImageHandler(manifest);
 
   function assetUrl(file: string) {
@@ -64,7 +64,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
       const page = await (await load()).page();
       let head = heads.get(route);
       if (!head) {
-        head = { tags: collectHead(route, assetUrl) };
+        head = prepareHead(collectHead(route, assetUrl));
         heads.set(route, head);
       }
       return renderPage(
@@ -76,7 +76,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
           if (file === undefined) throw new Error(`Unable to resolve [${id}]`);
           return assetUrl(file);
         },
-        head,
+        resolved.partial ? head.slice() : head,
       );
     },
   };
