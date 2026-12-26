@@ -6,6 +6,17 @@ function partial(...head: string[]): MightyPartialResult {
   return { status: 200, content: "", head };
 }
 
+it("skips empty heads and holes and deduplicates tags within a partial", () => {
+  const a = "<style>a{}</style>";
+  const b = "<style>b{}</style>";
+  const head = [a];
+  head[2] = b;
+  head[3] = a;
+
+  expect(renderHead()).toBe("");
+  expect(renderHead(partial(), { ...partial(), head })).toBe(a + b);
+});
+
 it("keeps the first occurrence of each head asset in argument order", () => {
   const nav = '<link rel="stylesheet" href="/nav.css">';
   const posts = '<link rel="stylesheet" href="/posts.css">';
