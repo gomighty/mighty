@@ -23,6 +23,25 @@ function expectFullParseOutput(content: string) {
 }
 
 it.each([
+  ["preformatted code", `<pre>\n<code>🦊${prose}\t> 東京\u00a0\n</code></pre>`, true],
+  ["blockquote closing a paragraph", `<p>intro<blockquote>${prose}</blockquote></p>`, true],
+  ["figure text", `<figure>${prose}</figure>`, true],
+  [
+    "nested caption",
+    `<blockquote><figure><figcaption>${prose}</figcaption></figure></blockquote>`,
+    true,
+  ],
+  ["misnested code", `<code><p>${prose}</code>after</p>`, false],
+  ["reconstructed code", `<p><code>before</p><blockquote>${prose}</blockquote></code>`, false],
+  ["leading whitespace in code", `<pre><code>\n${prose}</code></pre>`, false],
+  ["line endings in a caption", `<figure><figcaption>${prose}\r\n</figcaption></figure>`, false],
+  ["code moved outside a table", `<table><code>${prose}</code></table>`, false],
+] as const)("matches parse5 for %s", (_, content, eligible) => {
+  expect(parseLargeTextDocument(content) !== null).toBe(eligible);
+  expectFullParseOutput(content);
+});
+
+it.each([
   // Total length, prefix length, suffix length, eligible for the fast path.
   [65535, 3, 4, false],
   [65536, 3, 4, true],

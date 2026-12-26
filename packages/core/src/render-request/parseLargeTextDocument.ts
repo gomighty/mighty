@@ -2,7 +2,11 @@ import { type DefaultTreeAdapterTypes, defaultTreeAdapter, ErrorCodes, html, par
 
 const textContainers = new Set([
   "article",
+  "blockquote",
+  "code",
   "div",
+  "figcaption",
+  "figure",
   "li",
   "main",
   "ol",
