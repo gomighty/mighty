@@ -49,12 +49,13 @@ it("copies enumerable own values at share time, including symbols and __proto__"
       return name;
     },
     [key]: 1,
-    ["__proto__"]: proto,
   };
   Object.defineProperty(data, "hidden", { value: true });
+  const special = Object.fromEntries([["__proto__", proto]]);
   app.get("/", (c) => {
     c.var.share({ user: "old" });
     c.var.share(data);
+    c.var.share(special);
     name = "bob";
     return c.render({ page: "context" });
   });
@@ -63,6 +64,37 @@ it("copies enumerable own values at share time, including symbols and __proto__"
   expect(context).toStrictEqual({ user: "alice", [key]: 1, ["__proto__"]: proto });
   expect(Object.getPrototypeOf(context)).toBe(Object.prototype);
   expect(Object.getOwnPropertyDescriptor(context, "__proto__")?.value).toBe(proto);
+});
+
+it("enumerates a proxy and reads its getter only once", async () => {
+  const { app, contexts } = captureRenders();
+  const calls: string[] = [];
+  const data = new Proxy(
+    {
+      get user() {
+        calls.push("getter");
+        return "bob";
+      },
+    },
+    {
+      ownKeys(target) {
+        calls.push("keys");
+        return Reflect.ownKeys(target);
+      },
+      getOwnPropertyDescriptor(target, key) {
+        calls.push("descriptor");
+        return Reflect.getOwnPropertyDescriptor(target, key);
+      },
+    },
+  );
+  app.get("/", (c) => {
+    c.var.share({ user: "alice" });
+    c.var.share(data);
+    return c.render({ page: "context" });
+  });
+  await app.request("/");
+  expect(calls).toStrictEqual(["keys", "descriptor", "getter"]);
+  expect(contexts).toStrictEqual([{ user: "bob" }]);
 });
 
 it("checks enumerability as getters run and keeps explicit undefined values", async () => {
