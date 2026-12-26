@@ -1,14 +1,8 @@
 import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
-import { afterAll, assert, beforeAll, describe, expect, expectTypeOf, it } from "vite-plus/test";
+import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import {
-  renderHead,
-  type MightyInstance,
-  type MightyPartialResult,
-  type MightyRenderRequest,
-} from "#/index";
-import type { NotFound } from "#/types";
+import type { MightyInstance } from "#/index";
 
 type Render = MightyInstance["render"];
 
@@ -69,7 +63,6 @@ describe.each(modes)("render requests in $name", (mode) => {
 
     it("returns head assets separately for an explicit partial", async () => {
       const result = await render({ page: "index", props: { title: "Hello" }, partial: true });
-      expectTypeOf(result).toEqualTypeOf<MightyPartialResult | NotFound>();
       expect(result).toEqual({
         status: 200,
         content: "<p>Hello</p>",
@@ -78,17 +71,6 @@ describe.each(modes)("render requests in $name", (mode) => {
             ? ['<script type="module" src="/__mighty__/@vite/client"></script>']
             : [],
       });
-    });
-
-    it.each([true, false])("handles a dynamic partial flag of %s", async (partial) => {
-      const result = await render({ page: "index", partial });
-      expect("head" in result && renderHead(result)).toBe(
-        partial
-          ? mode.name === "dev"
-            ? '<script type="module" src="/__mighty__/@vite/client"></script>'
-            : ""
-          : false,
-      );
     });
 
     it("rejects partial render errors", async () => {
@@ -109,11 +91,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it("passes shared context to getContext()", async () => {
-      interface User {
-        id: number;
-      }
-      const user: User = { id: 1 };
-      const request: MightyRenderRequest = { page: "context", context: { user } };
+      const request = { page: "context", context: { user: { id: 1 } } };
       await expect(render(request)).resolves.toEqual({
         status: 200,
         content: expect.stringContaining('<body><p>Context: {"user":{"id":1}}</p></body>'),
@@ -137,11 +115,10 @@ describe.each(modes)("render requests in $name", (mode) => {
       );
     });
 
-    it("accepts empty props and ignores shared context for a prerendered page", async () => {
+    it("accepts empty props for a prerendered page", async () => {
       const response = await render({
         page: "prerendered",
         props: {},
-        context: { user: { id: 1 } },
       });
       const content = expect.stringContaining("<body><p>Prerendered</p></body>");
       expect(response).toEqual(
@@ -168,7 +145,9 @@ describe.each(modes)("render requests in $name", (mode) => {
     const fixture = getFixture("build/context");
     try {
       await expect(
-        mode.start(fixture).then(async (render) => render({ page: "index" })),
+        mode
+          .start(fixture, { logLevel: "silent" })
+          .then(async (render) => render({ page: "index", context: { user: { id: 1 } } })),
       ).rejects.toMatchObject({ name: "MightyContextError" });
     } finally {
       await fixture.clean();

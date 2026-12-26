@@ -1,41 +1,56 @@
 import { setImmediate } from "node:timers/promises";
 
 import { Hono } from "hono";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 
 import { mighty } from "@/index";
+import type { MightyMiddlewareHandler } from "@/types";
 
 import { getFixture, imageEndpointUrl } from "./fixture";
 
-let fixture: ReturnType<typeof getFixture>;
-
-afterEach(async () => {
+afterEach(() => {
   vi.unstubAllEnvs();
-  await fixture.clean();
 });
 
 describe.each(["development", "production"] as const)("%s middleware", (mode) => {
-  it("renders pages and preserves missing page status", async () => {
-    fixture = getFixture("basic");
+  const fixture = getFixture("server");
+  let middleware: MightyMiddlewareHandler;
+
+  beforeAll(async () => {
     if (mode === "production") await fixture.build("server");
-    const app = (await fixture.createApp(mode)).get("/:page", (c) =>
-      c.render({ page: c.req.param("page") }),
-    );
-    const response = await app.request("/index");
+    middleware = await fixture.start(mode);
+  });
+
+  afterAll(fixture.clean);
+
+  it("renders pages and preserves missing page status", async () => {
+    const app = new Hono()
+      .use(middleware)
+      .get("/:page", (c) => c.render({ page: c.req.param("page") }));
+    const response = await app.request("/context");
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("</head><body><p>Hello World!</p></body></html>");
+    expect(await response.text()).toContain("</head><body><p>Context: {}</p></body></html>");
     expect((await app.request("/unknown")).status).toBe(404);
   });
 
   it("serves the optimized image URL from a partial", async () => {
-    fixture = getFixture("image");
-    if (mode === "production") await fixture.build("server");
-    const app = (await fixture.createApp(mode)).get("/", (c) =>
-      c.render({ page: "image", partial: true }),
-    );
+    const app = new Hono()
+      .use(middleware)
+      .get("/", (c) => c.render({ page: "image", partial: true }));
     app.post("/_image", (c) => c.text("backend"));
     const src = imageEndpointUrl(await (await app.request("/")).text());
-    expect((await app.request(src)).status).toBe(200);
+    const image = await app.request(src);
+    expect(image.status).toBe(200);
+    expect(image.headers.get("content-type")).toBe("image/webp");
     expect((await app.request(src, { method: "HEAD" })).status).toBe(200);
     expect(await (await app.request(src, { method: "POST" })).text()).toBe("backend");
   });
@@ -46,27 +61,20 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
         return "Ada";
       }
     }
-    interface Props {
-      published: Date;
-    }
-    fixture = getFixture("context");
-    if (mode === "production") await fixture.build("server");
-    const app = (await fixture.createApp(mode)).get("/", (c) => {
+    const app = new Hono().use(middleware).get("/", (c) => {
       c.var.share({ author: new Author() });
-      const props = { published: new Date("2026-01-01") } satisfies Props;
+      const props = { published: new Date("2026-01-01") };
       return c.render({ page: "post", props, partial: true });
     });
     expect(await (await app.request("/")).text()).toBe("<p>Ada, 2026-01-01T00:00:00.000Z</p>");
   });
 
   it("returns fragments with independent shared context for concurrent partial requests", async () => {
-    fixture = getFixture("context");
-    if (mode === "production") await fixture.build("server");
-    const app = (await fixture.createApp(mode)).get("/:id", (c) => {
+    const app = new Hono().use(middleware).get("/:id", (c) => {
       const reqId = c.req.param("id");
       c.var.share({ reqId });
       if (reqId === "a") c.var.share({ user: "alice" });
-      return c.render({ page: "index", partial: true });
+      return c.render({ page: "context", partial: true });
     });
     const [a, b] = await Promise.all([app.request("/a"), app.request("/b")]);
     expect(await a.text()).toBe(
@@ -77,9 +85,10 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
 });
 
 it("serves assets only in development and passes backend routes through", async () => {
-  fixture = getFixture("basic");
+  const fixture = getFixture("basic");
+  onTestFinished(fixture.clean);
   vi.stubEnv("NODE_ENV", "development");
-  const app = (await fixture.createApp()).get("*", (c) => c.text("backend"));
+  const app = new Hono().use(await fixture.start()).get("*", (c) => c.text("backend"));
   const client = await app.request("/__mighty__/@vite/client", {
     headers: { origin: "http://localhost:8000" },
   });
@@ -94,10 +103,12 @@ it.each([
   ["development", "production"],
   ["test", undefined],
 ] as const)("uses the build under NODE_ENV=%s with mode %s", async (env, mode) => {
-  fixture = getFixture("basic");
+  const fixture = getFixture("basic");
+  onTestFinished(fixture.clean);
   await fixture.build("static");
   vi.stubEnv("NODE_ENV", env);
-  const app = (await fixture.createApp(mode))
+  const app = new Hono()
+    .use(await fixture.start(mode))
     .get("/", (c) => c.render({ page: "index" }))
     .get("*", (c) => c.text("backend"));
   const response = await app.request("/");
@@ -108,7 +119,7 @@ it.each([
 });
 
 it("surfaces startup failures through Hono even if the first request arrives later", async () => {
-  fixture = getFixture("basic");
+  const fixture = getFixture("basic");
   const app = new Hono().use(
     mighty({ mode: "production", config: { root: fixture.fixtureRoot, outDir: "missing" } }),
   );

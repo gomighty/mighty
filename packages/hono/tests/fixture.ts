@@ -3,23 +3,15 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 
 import { build, type AstroInlineConfig } from "astro";
-import { Hono } from "hono";
 
 import { createInstance, type MightyHonoOptions } from "@/instance";
 import { createMiddleware } from "@/middleware";
+import type { MightyMiddlewareHandler } from "@/types";
 
-import type { SharedContext } from "../fixtures/context/shared";
-
-type AppEnv = {
-  Variables: {
-    share: (data: Partial<SharedContext>) => void;
-  };
-};
-
-export function getFixture(fixtureName: string): {
+export function getFixture(fixtureName: "basic" | "server"): {
   fixtureRoot: string;
   build: (output: "static" | "server") => Promise<void>;
-  createApp: (mode?: MightyHonoOptions["mode"]) => Promise<Hono<AppEnv>>;
+  start: (mode?: MightyHonoOptions["mode"]) => Promise<MightyMiddlewareHandler>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
@@ -36,16 +28,14 @@ export function getFixture(fixtureName: string): {
   return {
     fixtureRoot,
     build: (output) => build({ ...config, output }),
-    createApp: async (mode) => {
+    start: async (mode) => {
       const instance = await createInstance({ mode, config });
       stop = instance.stop;
-      const app = new Hono<AppEnv>();
-      app.use(createMiddleware(instance));
-      return app;
+      return createMiddleware(instance);
     },
     clean: async () => {
       await stop?.();
-      await rm(instanceDir, { recursive: true, force: true });
+      await rm(instanceDir, { recursive: true, force: true, maxRetries: 3 });
     },
   };
 }
