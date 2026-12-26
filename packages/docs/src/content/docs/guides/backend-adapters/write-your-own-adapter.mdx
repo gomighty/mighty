@@ -95,11 +95,13 @@ const server = await createMighty({
 
 ### Development assets
 
-Call `handleAssetRequest()` before routing each request in both modes. Mighty handles Astro’s image optimization endpoint in development and production. During development it also serves Vite assets and forwards `/__open-in-editor` requests to Vite.
+Before routing a Fetch request, let Mighty handle development assets and Vite's `/__open-in-editor` endpoint.
 
 ```ts
-const response = await server.handleAssetRequest(request);
-if (response) return response;
+if (server.mode === "development") {
+  const response = await server.handleAssetRequest(request);
+  if (response) return response;
+}
 ```
 
 - Return Mighty’s response for GET requests under `/__mighty__` and `/@fs/`, including 404s for missing assets.
@@ -145,10 +147,22 @@ In development, the same handler returns the Vite error overlay with status 500 
 
 In production or with the overlay disabled, let your backend handle the rejected promise.
 
-Import `MightyRenderRequest` from `@gomighty/core` to type a render request.
-Its `props` and `context` fields use `MightyProps` and `MightyContext`, both aliases for `Record<string, unknown>`.
-Pass values under named keys, such as `props: { post }` and `context: { user }`.
-Those values can include dates and class instances. Astro handles serialization when you pass props to hydrated components.
+## Render request options
+
+You can pass any JavaScript value, including a date or a class instance, under a named key in `props` or `context`.
+
+```ts
+import type { MightyRenderRequest } from "@gomighty/core";
+
+const request = {
+  page: "posts/index",
+  props: { posts },
+  context: { user, requestedAt: new Date() },
+  partial: false,
+} satisfies MightyRenderRequest;
+
+const result = await server.render(request);
+```
 
 ### `page` option
 
@@ -167,9 +181,9 @@ The path of the page to render, relative to the pages directory and without the 
 
 ### `props` option
 
-An object containing the props to pass to the Astro component.
-
 Read props from `Astro.props` inside an on-demand page.
+
+When passing props to a hydrated component, use values Astro can serialize.
 
 Passing props to a prerendered page is an error.
 

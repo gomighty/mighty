@@ -1,6 +1,6 @@
 ---
 title: Hono
-description: Install Mighty in your Hono project, and learn how to render Astro pages from your Hono code.
+description: Install Mighty and render Astro pages from Hono routes.
 sidebar:
   order: 3
 ---
@@ -8,7 +8,7 @@ sidebar:
 import { Aside, FileTree } from "@astrojs/starlight/components";
 import PackageManagerTabs from "@/components/PackageManagerTabs.astro";
 
-The Hono backend adapter integrates Mighty with your Hono project, allowing you to render Astro pages from your Hono code.
+The Hono adapter lets you render Astro pages from your routes with `c.render()`.
 
 ## Installation
 
@@ -37,9 +37,7 @@ Once you are done setting up Mighty in your Hono project, you should have the fo
 
 <Aside type="caution">
 
-Mighty will **only** detect and render Astro pages inside the `pages` directory.
-
-Components inside other directories (e.g. `components` and `layouts`) will not be detected, but can be used in components inside the `pages` directory.
+Use `c.render()` for pages in the `pages` directory and import layouts and other components into those pages.
 
 </Aside>
 
@@ -56,8 +54,7 @@ const app = new Hono().use(mighty());
 export default app;
 ```
 
-Start Hono with `NODE_ENV=development` to run Astro in [middleware mode](https://vite.dev/config/server-options.html#server-middlewaremode).
-In other environments, Mighty loads your production build.
+Start your Hono app with `NODE_ENV=development` to preview changes as you edit your Astro pages.
 
 <Aside>
 
@@ -102,7 +99,7 @@ bunx astro build --root ./astro
 
 ### Render Astro pages from Hono code
 
-You can use Astro as a rendering engine for your application by returning Astro components from your Hono code.
+Pass the page name and any props to `c.render()` in your route handler.
 
 ```ts {7-10}
 import { Hono } from "hono";
@@ -117,7 +114,7 @@ app.get("/", async (c) => {
 });
 ```
 
-This will render the following Astro component and pass it the `posts` prop:
+The page name `posts/index` is relative to the `pages` directory and omits the `.astro` extension.
 
 <FileTree>
 
@@ -129,7 +126,7 @@ This will render the following Astro component and pass it the `posts` prop:
 
 </FileTree>
 
-You can then use the `posts` prop in your Astro component:
+Read `posts` from `Astro.props` in the page.
 
 ```astro title="astro/src/pages/posts/index.astro"
 ---
@@ -170,11 +167,9 @@ Hono returns only the fragment HTML and status, so the surrounding document must
 
 ### Shared context
 
-Use shared context to make request data, such as the current user, available to every component in an on-demand page.
+Call `c.var.share()` before `c.render()` to make data available to every component in an on-demand page.
 
-Props and shared context can contain JavaScript values such as dates and class instances. Mighty passes these values directly to Astro. If you pass props to a hydrated component, Astro handles their serialization.
-
-Call `c.var.share()` before rendering the page.
+Both props and shared context can contain JavaScript values such as dates and class instances.
 
 ```ts
 import { Hono } from "hono";
@@ -190,7 +185,7 @@ app.get("/", async (c) => {
 });
 ```
 
-Declare the type of your shared properties once, in any TypeScript file in your project:
+Declare the shape of your shared context once in a TypeScript file in your project.
 
 ```ts
 declare module "@gomighty/hono" {
@@ -202,7 +197,7 @@ declare module "@gomighty/hono" {
 export {};
 ```
 
-You can use shared properties in your Astro component by using the `shared` function:
+Call `shared()` in an Astro component to read the current user.
 
 ```astro
 ---
@@ -271,7 +266,7 @@ These examples use Node.js 24, ES modules (`"type": "module"`) and the default A
 
 ### Node.js
 
-Use Mighty’s Node.js adapter to render Astro pages in your Hono process.
+Set `adapter` to `mighty()` in your Astro config.
 
 ```ts title="astro/astro.config.ts"
 import mighty from "@gomighty/hono/astro";
@@ -304,13 +299,3 @@ app.use(
   }),
 );
 ```
-
-## Migrate to the Node.js API
-
-- In your Astro config, replace `@gomighty/hono/astro/node` with `@gomighty/hono/astro`. For a custom adapter, replace `@gomighty/core/node/adapter` with `@gomighty/core/astro`.
-- Rename `component` to `page` in calls to `c.render()` and `server.render()`. Keep the same page name, such as `posts/index`.
-- Remove props and context type arguments from `MightyRenderRequest`, `MightyHonoRenderRequest`, and render calls.
-- Replace `JsonRecord` with `Record<string, unknown>`. If TypeScript reports a missing index signature for a props interface, use `const props = { posts } satisfies Props` when creating the object. You can keep the `Props` interface in your Astro page and the `SharedContext` interface in Hono.
-- Cloudflare Workers support has been removed. Move Hono and Astro into the same Node.js process using the [manual setup](#manual-setup). Remove the renderer binding, Worker entry points, and `workerd` TypeScript condition. Remove imports and checks for `MightyConnectionError`. Hono’s error handler receives startup failures and rejected renders.
-
-Rebuild Astro before deploying. Production requests for prerendered pages still redirect to the built HTML files.
