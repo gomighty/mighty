@@ -21,7 +21,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "index",
+      page: "index",
     });
     expect(response).toEqual({ redirectTo: "/index.html" });
 
@@ -35,7 +35,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "page",
+      page: "page",
       partial: false,
     });
     expect(response).toEqual({
@@ -50,7 +50,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "imgTag",
+      page: "imgTag",
       partial: true,
     });
     assert("content" in response);
@@ -77,7 +77,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "styles",
+      page: "styles",
       partial: false,
     });
     expect(response).toEqual({ redirectTo: "/styles/index.html" });
@@ -103,7 +103,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "styles",
+      page: "styles",
       partial: false,
     });
     expect(response).toEqual({ redirectTo: "/styles/index.html" });
@@ -139,7 +139,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "styles",
+      page: "styles",
       partial: false,
     });
     assert("content" in response);
@@ -161,7 +161,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "styles",
+      page: "styles",
       partial: false,
     });
     assert("content" in response);
@@ -193,7 +193,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "scriptTag",
+      page: "scriptTag",
       partial: false,
     });
     expect(response).toEqual({ redirectTo: "/scriptTag/index.html" });
@@ -216,7 +216,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "scriptTag",
+      page: "scriptTag",
       partial: false,
     });
     expect(response).toEqual({ redirectTo: "/scriptTag/index.html" });
@@ -252,7 +252,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "scriptTag",
+      page: "scriptTag",
       partial: false,
     });
     assert("content" in response);
@@ -271,7 +271,7 @@ describe("start basic fixture", () => {
     const { render } = await fixture.startProdServer();
 
     const response = await render({
-      component: "scriptTag",
+      page: "scriptTag",
       partial: false,
     });
     assert("content" in response);
@@ -324,8 +324,8 @@ describe("start basic fixture", () => {
       const base = "base" in config ? config.base : "/";
 
       await Promise.all(
-        cases.map(async ([component, redirectTo]) => {
-          await expect(render({ component })).resolves.toEqual({ redirectTo });
+        cases.map(async ([page, redirectTo]) => {
+          await expect(render({ page })).resolves.toEqual({ redirectTo });
           await expect(
             readFile(path.join(fixture.outDir, "client", redirectTo.slice(base.length)), "utf-8"),
           ).resolves.toContain("<p>");
@@ -339,7 +339,7 @@ describe("start basic fixture", () => {
     await fixture.build({ config: { output: "server", build } });
     const { render } = await fixture.startProdServer({ config: { build } });
 
-    const response = await render({ component: "index" });
+    const response = await render({ page: "index" });
     expect(response).toMatchObject({ status: 200 });
   });
 

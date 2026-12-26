@@ -55,7 +55,7 @@ describe("development asset routing", () => {
   });
 
   it("never serves a real page through the asset mount", async () => {
-    expect((await server.render({ component: "page" })).status).toBe(200);
+    expect((await server.render({ page: "page" })).status).toBe(200);
     expect((await get("/__mighty__/page"))?.ok).toBe(false);
   });
 
@@ -77,7 +77,7 @@ it("serves imported images on the page origin with a separate asset origin", asy
     const { render, handleAssetRequest } = await fixture.startDevServer({
       assetOrigin: "http://localhost:4321",
     });
-    const { content } = await render({ component: "imgTag", partial: false });
+    const { content } = await render({ page: "imgTag", partial: false });
     expect(content).toContain("See the example (/@fs/example.png)");
     expect(content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
     const src = getMatchingTags({ html: content, tag: "img", fragment: false })[0]?.properties.src;
@@ -95,7 +95,7 @@ it("serves imported images on the page origin with a separate asset origin", asy
     const cssUrl = 'url("http://localhost:4321/__mighty__/src/assets/sample.png")';
     expect(content).toContain(cssUrl);
 
-    const partial = await render({ component: "imgTag", partial: true });
+    const partial = await render({ page: "imgTag", partial: true });
     assert(partial.status === 200);
     expect(partial.content).toContain("See the example (/@fs/example.png)");
     expect(
@@ -115,7 +115,7 @@ it("applies the development asset origin and mount once to page scripts", async 
   const fixture = getFixture("start/basic");
   try {
     const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
-    const { content } = await render({ component: "scriptTag" });
+    const { content } = await render({ page: "scriptTag" });
     expect(content).toContain('src="http://localhost:4321/__mighty__/src/pages/scriptTag.astro?');
   } finally {
     await fixture.clean();

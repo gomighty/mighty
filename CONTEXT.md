@@ -42,7 +42,3 @@ A style or script Mighty supplies for a document’s head that several partials 
 **Shared context**:
 Per-request data the backend exposes to every Astro component in a render, outside of props. Auth user, session flashes, and CSRF tokens are typical.
 _Avoid_: Globals, shared props, locals
-
-**Sidecar**:
-A renderer, such as a Cloudflare Worker, that runs separately from the backend and handles render requests from an adapter.
-_Avoid_: Render server, bridge, daemon

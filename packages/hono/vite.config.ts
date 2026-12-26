@@ -5,12 +5,9 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   pack: {
     entry: {
-      node: "src/node/index.ts",
-      cloudflare: "src/cloudflare.ts",
-      "astro/node": "src/astro/node.ts",
-      "astro/cloudflare": "src/astro/cloudflare.ts",
+      index: "src/index.ts",
+      astro: "src/astro.ts",
       shared: "src/shared.ts",
-      renderer: "src/renderer.ts",
     },
     format: "esm",
     platform: "node",

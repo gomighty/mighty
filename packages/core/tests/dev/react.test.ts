@@ -22,7 +22,7 @@ describe("dev react fixture", () => {
 
   it("can render a react component", async () => {
     const response = await render({
-      component: "basic",
+      page: "basic",
       props: {
         title: "Hello World",
       },
@@ -35,7 +35,7 @@ describe("dev react fixture", () => {
 
   it("can render a react component and hydrate it", async () => {
     const response = await render({
-      component: "clientload",
+      page: "clientload",
       props: {
         title: "Hello World",
       },

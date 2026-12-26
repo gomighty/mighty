@@ -1,15 +1,14 @@
 import type { AstroIntegration } from "astro";
 
 import { IMAGE_ROUTE } from "#/asset-request/paths";
-import { unusedPublicDir } from "#/integration";
 
-export default function node(): AstroIntegration {
+export default function mighty(): AstroIntegration {
   return {
-    name: "mighty-node",
+    name: "mighty",
     hooks: {
       "astro:config:setup": ({ command, config, updateConfig }) => {
         updateConfig({
-          publicDir: unusedPublicDir(config.root),
+          publicDir: new URL(".astro/.unused-public-dir-for-mighty/", config.root),
           image: {
             endpoint: {
               route: IMAGE_ROUTE,
@@ -22,7 +21,7 @@ export default function node(): AstroIntegration {
       },
       "astro:config:done": ({ setAdapter }) => {
         setAdapter({
-          name: "mighty-node",
+          name: "mighty",
           entrypointResolution: "auto",
           serverEntrypoint: "virtual:astro:manifest",
           supportedAstroFeatures: {

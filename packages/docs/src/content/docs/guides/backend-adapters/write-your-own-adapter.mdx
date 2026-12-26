@@ -58,13 +58,13 @@ Your project should have at the very least:
 Configure Astro to use Mighty’s Node.js adapter and run `astro build` before starting your backend in production.
 
 ```ts title="astro.config.ts"
-import node from "@gomighty/core/node/adapter";
+import mighty from "@gomighty/core/astro";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
   srcDir: "./astro",
   output: "server",
-  adapter: node(),
+  adapter: mighty(),
 });
 ```
 
@@ -123,8 +123,8 @@ By default, `server.render()` returns a complete HTML document with the page’s
 Return the HTML and status from `server.render()`, or redirect to the built file for a prerendered page in production.
 
 ```ts
-async function renderPage(request: Request, component: string) {
-  const result = await server.render({ component });
+async function renderPage(request: Request, page: string) {
+  const result = await server.render({ page });
 
   if ("redirectTo" in result) {
     return Response.redirect(new URL(result.redirectTo, request.url));
@@ -150,17 +150,19 @@ In production or with the overlay disabled, let your backend handle the rejected
 The render request accepts the following options.
 
 ```ts
-import type { JsonRecord } from "@gomighty/core";
+import type { MightyRenderRequest } from "@gomighty/core";
 
-export type MightyRenderRequest = {
-  component: string;
-  props?: JsonRecord;
-  context?: JsonRecord;
-  partial?: boolean;
-};
+const request = {
+  page: "posts/index",
+  props: { posts },
+  context: { user, requestedAt: new Date() },
+  partial: false,
+} satisfies MightyRenderRequest;
+
+const result = await server.render(request);
 ```
 
-### `component` option
+### `page` option
 
 The path of the page to render, relative to the pages directory and without the `.astro` extension.
 
@@ -176,8 +178,6 @@ The path of the page to render, relative to the pages directory and without the 
 </FileTree>
 
 ### `props` option
-
-An object containing the props to pass to the Astro component.
 
 Read props from `Astro.props` inside an on-demand page.
 

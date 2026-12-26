@@ -1,0 +1,11 @@
+---
+import { shared } from "@gomighty/hono";
+
+interface Props {
+  published: Date;
+}
+---
+
+<p>
+  {shared().author?.displayName()}, {Astro.props.published.toISOString()}
+</p>

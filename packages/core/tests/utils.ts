@@ -1,57 +1,26 @@
-import type { Element } from "hast";
-import rehypeParse from "rehype-parse";
-import rehypeStringify from "rehype-stringify";
-import { unified } from "unified";
-import { visit } from "unist-util-visit";
+import { type DefaultTreeAdapterTypes, parse, parseFragment, serialize } from "parse5";
 
-const contentProcessor = unified().use(rehypeStringify);
-const fragmentProcessor = unified().use(rehypeParse, { fragment: true });
-const pageProcessor = unified().use(rehypeParse, { fragment: false });
+type Query = { html: string; tag: string; fragment: boolean };
 
-export function getContentFromMatchingTags({
-  html,
-  tag,
-  fragment,
-}: {
-  html: string;
-  tag: string;
-  fragment: boolean;
-}): string[] {
-  const tree = fragment ? fragmentProcessor.parse(html) : pageProcessor.parse(html);
-
-  const tagContent: string[] = [];
-
-  visit(tree, "element", (node) => {
-    if (node.tagName === tag) {
-      tagContent.push(
-        contentProcessor.stringify({
-          type: "root",
-          children: node.children,
-        }),
-      );
+function matchingElements({ html, tag, fragment }: Query): DefaultTreeAdapterTypes.Element[] {
+  const matches: DefaultTreeAdapterTypes.Element[] = [];
+  function visit(parent: DefaultTreeAdapterTypes.ParentNode) {
+    for (const child of parent.childNodes) {
+      if (!("tagName" in child)) continue;
+      if (child.tagName === tag) matches.push(child);
+      visit(child);
     }
-  });
-
-  return tagContent;
+  }
+  visit(fragment ? parseFragment(html) : parse(html));
+  return matches;
 }
 
-export function getMatchingTags({
-  html,
-  tag,
-  fragment,
-}: {
-  html: string;
-  tag: string;
-  fragment: boolean;
-}): Element[] {
-  const tree = fragment ? fragmentProcessor.parse(html) : pageProcessor.parse(html);
-  const matchingTags: Element[] = [];
+export function getContentFromMatchingTags(query: Query): string[] {
+  return matchingElements(query).map((element) => serialize(element));
+}
 
-  visit(tree, "element", (node) => {
-    if (node.tagName === tag) {
-      matchingTags.push(node);
-    }
-  });
-
-  return matchingTags;
+export function getMatchingTags(query: Query): { properties: Record<string, string> }[] {
+  return matchingElements(query).map(({ attrs }) => ({
+    properties: Object.fromEntries(attrs.map(({ name, value }) => [name, value])),
+  }));
 }

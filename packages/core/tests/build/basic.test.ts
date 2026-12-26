@@ -4,11 +4,11 @@ import path from "node:path";
 import { getFixture } from "@tests/fixture";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-describe("build basic fixture", () => {
+describe("Astro build output", () => {
   let fixture: ReturnType<typeof getFixture>;
 
   beforeEach(() => {
-    fixture = getFixture("build/basic");
+    fixture = getFixture("start/basic");
   });
 
   afterEach(async () => {
