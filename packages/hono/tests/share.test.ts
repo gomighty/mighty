@@ -65,21 +65,73 @@ it("copies enumerable own values at share time, including symbols and __proto__"
   expect(Object.getOwnPropertyDescriptor(context, "__proto__")?.value).toBe(proto);
 });
 
-it("does not apply earlier keys when a getter throws", async () => {
+it("checks enumerability as getters run and keeps explicit undefined values", async () => {
   const { app, contexts } = captureRenders();
+  const data = {
+    get user() {
+      Object.defineProperty(this, "reqId", { enumerable: false });
+      return undefined;
+    },
+    reqId: "hidden",
+  };
   app.get("/", (c) => {
+    c.var.share({ user: "alice", reqId: "original" });
+    c.var.share(data);
+    return c.render({ page: "context" });
+  });
+  await app.request("/");
+  expect(contexts).toStrictEqual([{ user: undefined, reqId: "original" }]);
+});
+
+it("discards a failed update and retries from the original context", async () => {
+  const { app, contexts } = captureRenders();
+  const error = new Error("unavailable");
+  app.get("/", async (c) => {
     c.var.share({ user: "alice" });
     const data = {
       user: "bob",
       get reqId(): string {
-        throw new Error("unavailable");
+        throw error;
       },
     };
-    expect(() => c.var.share(data)).toThrow("unavailable");
+    expect(() => c.var.share(data)).toThrow(error);
+    let nested: Promise<Response> | undefined;
+    c.var.share({
+      get reqId() {
+        c.var.share({ user: "nested" });
+        nested = c.render({ page: "context" });
+        return "retry";
+      },
+    });
+    await nested;
     return c.render({ page: "context" });
   });
   await app.request("/");
-  expect(contexts).toStrictEqual([{ user: "alice" }]);
+  expect(contexts).toStrictEqual([{ user: "nested" }, { user: "alice", reqId: "retry" }]);
+});
+
+it("keeps a nested share when the outer getter throws", async () => {
+  const { app, contexts } = captureRenders();
+  app.get("/", async (c) => {
+    c.var.share({ user: "alice" });
+    const update = {
+      user: "bob",
+      get reqId(): string {
+        c.var.share({ reqId: "nested" });
+        throw new Error("failed");
+      },
+    };
+    expect(() => c.var.share(update)).toThrow("failed");
+    const first = c.render({ page: "context" });
+    c.var.share({ user: "carol" });
+    await first;
+    return c.render({ page: "context" });
+  });
+  await app.request("/");
+  expect(contexts).toStrictEqual([
+    { user: "alice", reqId: "nested" },
+    { user: "carol", reqId: "nested" },
+  ]);
 });
 
 it("preserves the snapshot seen by a render started inside a getter", async () => {

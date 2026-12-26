@@ -2,16 +2,20 @@ import type { MightyInstance } from "@gomighty/core";
 
 import type { MightyMiddlewareHandler, SharedContext } from "./types";
 
+const nonEnumerable = Symbol("non-enumerable");
+
 function updateContext(context: Record<PropertyKey, unknown>, data: Partial<SharedContext>) {
   // Read every value before writing so a throwing getter leaves the context intact.
-  const entries: [PropertyKey, unknown][] = [];
   const source: object = Object(data);
-  for (const key of Reflect.ownKeys(source)) {
-    if (Object.prototype.propertyIsEnumerable.call(source, key)) {
-      entries.push([key, Reflect.get(source, key)]);
-    }
-  }
-  for (const [key, value] of entries) {
+  const keys = Reflect.ownKeys(source);
+  const values = keys.map((key): unknown =>
+    Object.prototype.propertyIsEnumerable.call(source, key)
+      ? Reflect.get(source, key)
+      : nonEnumerable,
+  );
+  keys.forEach((key, index) => {
+    const value = values[index];
+    if (value === nonEnumerable) return;
     // Bypass inherited setters such as __proto__.
     if (key in Object.prototype) {
       Object.defineProperty(context, key, {
@@ -23,7 +27,7 @@ function updateContext(context: Record<PropertyKey, unknown>, data: Partial<Shar
     } else {
       context[key] = value;
     }
-  }
+  });
   return context;
 }
 
