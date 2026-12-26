@@ -23,6 +23,24 @@ function expectFullParseOutput(content: string) {
 }
 
 it.each([
+  ["space before an escape", `<p> &amp;${prose}</p>`, true],
+  ["HTML whitespace before Unicode", `<p>\n\t\f 🦊${prose}</p>`, true],
+  ["indented pre", `<pre>    ${prose}</pre>`, true],
+  ["newline after indentation in pre", `<pre> \n\n${prose}</pre>`, true],
+  ["the whitespace limit", `<p>${" ".repeat(64)}${prose}</p>`, true],
+  ["multiple initial newlines in pre", `<pre>\n\n${prose}</pre>`, false],
+  ["carriage return", `<p> \r\n${prose}</p>`, false],
+  ["non-breaking space", `<p> \u00a0${prose}</p>`, false],
+  ["vertical tab", `<p>\v${prose}</p>`, false],
+  ["only whitespace", `<p>${" ".repeat(65536)}</p>`, false],
+  ["unsupported escape", `<p> &nbsp;${prose}</p>`, false],
+  ["missing end tag after indentation", `<p> ${prose}`, false],
+] as const)("matches parse5 for leading whitespace with %s", (_, content, eligible) => {
+  expect(parseLargeTextDocument(content) !== null).toBe(eligible);
+  expectFullParseOutput(content);
+});
+
+it.each([
   // Total length, prefix length, suffix length, eligible for the fast path.
   [65535, 3, 4, false],
   [65536, 3, 4, true],
@@ -81,7 +99,7 @@ it.each([
   ["bare ampersand", `<p>${prose}R&D</p>`],
   ["over the reference limit", `<p>${"&amp;".repeat(4097)}${prose}</p>`],
   ["dense escaping", `<p>${"&lt;&gt;&#39;&amp;&quot;".repeat(10000)}</p>`],
-  ["leading space", `<p> ${prose}&amp;</p>`],
+  ["over the whitespace limit", `<p>${" ".repeat(65)}${prose}&amp;</p>`],
   ["line ending normalization", `<p>${prose}\r\n\r</p>`],
   ["a null character", `<p>${prose}\0</p>`],
   ["an isolated surrogate", `<p>${prose}\udc00</p>`],

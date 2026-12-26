@@ -28,7 +28,7 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
 
   // Keep a non-whitespace character to trigger the same tree construction.
   const text = content.slice(start, end);
-  const sample = /^\S/u.exec(text)?.[0];
+  const sample = /^[ \t\n\f]{0,64}\S/u.exec(text)?.[0];
   if (
     !sample ||
     text.includes("<") ||
