@@ -35,15 +35,3 @@ jobs:
           node-version: "24"
           cache: true
       - run: vp run test
-
-  e2e:
-    name: HMR (Chromium)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version: "24"
-          cache: true
-      - run: vp exec --filter @gomighty/hono playwright install chromium --only-shell
-      - run: vp run test:e2e

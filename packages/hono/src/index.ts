@@ -1,10 +1,9 @@
-import { createMiddleware } from "../middleware";
-import type { MightyMiddlewareHandler } from "../types";
 import { createInstance, type MightyHonoOptions } from "./instance";
+import { createMiddleware } from "./middleware";
+import type { MightyMiddlewareHandler } from "./types";
 
-export { MightyConnectionError } from "@gomighty/core";
-export { shared } from "../shared";
-export type { MightyHonoRenderRequest, MightyMiddlewareHandler, SharedContext } from "../types";
+export { shared } from "./shared";
+export type { MightyHonoRenderRequest, MightyMiddlewareHandler, SharedContext } from "./types";
 export type { MightyHonoOptions };
 
 export function mighty(options?: MightyHonoOptions): MightyMiddlewareHandler {

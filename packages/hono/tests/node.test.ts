@@ -3,7 +3,7 @@ import { setImmediate } from "node:timers/promises";
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { mighty } from "@/node";
+import { mighty } from "@/index";
 
 import { getFixture, imageEndpointUrl } from "./fixture";
 
@@ -19,7 +19,7 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     fixture = getFixture("basic");
     if (mode === "production") await fixture.build("server");
     const app = (await fixture.createApp(mode)).get("/:page", (c) =>
-      c.render({ component: c.req.param("page") }),
+      c.render({ page: c.req.param("page") }),
     );
     const response = await app.request("/index");
     expect(response.status).toBe(200);
@@ -28,16 +28,35 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
   });
 
   it("serves the optimized image URL from a partial", async () => {
-    fixture = getFixture("basic", { output: "server", srcDir: "../cloudflare/astro/src/" });
+    fixture = getFixture("image");
     if (mode === "production") await fixture.build("server");
     const app = (await fixture.createApp(mode)).get("/", (c) =>
-      c.render({ component: "image", partial: true }),
+      c.render({ page: "image", partial: true }),
     );
     app.post("/_image", (c) => c.text("backend"));
     const src = imageEndpointUrl(await (await app.request("/")).text());
     expect((await app.request(src)).status).toBe(200);
     expect((await app.request(src, { method: "HEAD" })).status).toBe(200);
     expect(await (await app.request(src, { method: "POST" })).text()).toBe("backend");
+  });
+
+  it("passes dates and class instances to the page without serializing them", async () => {
+    class Author {
+      displayName() {
+        return "Ada";
+      }
+    }
+    interface Props {
+      published: Date;
+    }
+    fixture = getFixture("context");
+    if (mode === "production") await fixture.build("server");
+    const app = (await fixture.createApp(mode)).get("/", (c) => {
+      c.var.share({ author: new Author() });
+      const props: Props = { published: new Date("2026-01-01") };
+      return c.render({ page: "post", props, partial: true });
+    });
+    expect(await (await app.request("/")).text()).toBe("<p>Ada, 2026-01-01T00:00:00.000Z</p>");
   });
 
   it("returns fragments with independent shared context for concurrent partial requests", async () => {
@@ -47,7 +66,7 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
       const reqId = c.req.param("id");
       c.var.share({ reqId });
       if (reqId === "a") c.var.share({ user: "alice" });
-      return c.render({ component: "index", partial: true });
+      return c.render({ page: "index", partial: true });
     });
     const [a, b] = await Promise.all([app.request("/a"), app.request("/b")]);
     expect(await a.text()).toBe(
@@ -79,7 +98,7 @@ it.each([
   await fixture.build("static");
   vi.stubEnv("NODE_ENV", env);
   const app = (await fixture.createApp(mode))
-    .get("/", (c) => c.render({ component: "index" }))
+    .get("/", (c) => c.render({ page: "index" }))
     .get("*", (c) => c.text("backend"));
   const response = await app.request("/");
   expect(response.status).toBe(302);

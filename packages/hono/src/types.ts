@@ -1,10 +1,7 @@
-import type { JsonRecord, MightyRenderRequest } from "@gomighty/core";
+import type { MightyRenderRequest } from "@gomighty/core";
 import type { MiddlewareHandler } from "hono";
 
-export type MightyHonoRenderRequest<Props extends object = JsonRecord> = Omit<
-  MightyRenderRequest<Props>,
-  "context"
->;
+export type MightyHonoRenderRequest = Omit<MightyRenderRequest, "context">;
 
 /**
  * The shared context your Hono app passes to every component.
@@ -24,7 +21,7 @@ export interface SharedContext {}
 
 declare module "hono" {
   interface ContextRenderer {
-    <Props extends object>(req: MightyHonoRenderRequest<Props>): Promise<Response>;
+    (req: MightyHonoRenderRequest): Promise<Response>;
   }
 }
 

@@ -1,6 +1,5 @@
 import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags } from "@tests/utils";
-import "@tests/custom-matchers";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 describe("dev partytown fixture", () => {
@@ -20,7 +19,7 @@ describe("dev partytown fixture", () => {
 
   it("can render a page with partytown", async () => {
     const response = await render({
-      component: "basic",
+      page: "basic",
       partial: false,
     });
 
@@ -31,6 +30,6 @@ describe("dev partytown fixture", () => {
       tag: "script",
       fragment: false,
     });
-    expect(scripts).arrayMatching([/partytown/, /^$/]);
+    expect(scripts.toSorted()).toEqual(["", expect.stringMatching(/partytown/)]);
   });
 });

@@ -1,8 +1,8 @@
-import node from "@gomighty/hono/astro/node";
+import mighty from "@gomighty/hono/astro";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  adapter: node(),
+  adapter: mighty(),
   output: "server",
   devToolbar: {
     enabled: false,

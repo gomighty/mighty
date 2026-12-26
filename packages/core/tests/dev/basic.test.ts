@@ -1,7 +1,6 @@
 import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
 import { afterEach, assert, beforeEach, describe, expect, it } from "vite-plus/test";
-import "@tests/custom-matchers";
 
 describe("dev basic fixture", () => {
   let render: DevRenderFunction;
@@ -21,7 +20,7 @@ describe("dev basic fixture", () => {
 
   it("can render a page", async () => {
     const response = await render({
-      component: "page",
+      page: "page",
       props: {
         title: "Hello World",
       },
@@ -36,7 +35,7 @@ describe("dev basic fixture", () => {
 
   it("can render a page with styles", async () => {
     const response = await render({
-      component: "styles",
+      page: "styles",
       partial: false,
     });
     expect(response.status).toBe(200);
@@ -55,7 +54,7 @@ describe("dev basic fixture", () => {
 
   it("can render a page with styles from a child component", async () => {
     const response = await render({
-      component: "stylesWithChild",
+      page: "stylesWithChild",
       partial: false,
     });
     expect(response.status).toBe(200);
@@ -72,15 +71,17 @@ describe("dev basic fixture", () => {
       tag: "style",
       fragment: false,
     });
-    expect(styleContent).arrayMatching([
-      /p\[data-astro-cid-.+\] \{\s*color: #00f;\s*\}/,
-      /p\[data-astro-cid-.+\] \{\s*color: red;\s*\}/,
-    ]);
+    const colors = styleContent.map(
+      (style) => style.match(/p\[data-astro-cid-.+\] \{\s*color: ([^;]+);\s*\}/)?.[1],
+    );
+    expect(colors).toHaveLength(2);
+    expect(colors).toContain("#00f");
+    expect(colors).toContain("red");
   });
 
   it("serves imported images at Astro's native URL in partials", async () => {
     const response = await render({
-      component: "imgTag",
+      page: "imgTag",
       partial: true,
     });
     expect(response.status).toBe(200);

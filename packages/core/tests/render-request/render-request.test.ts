@@ -1,8 +1,14 @@
 import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
-import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, assert, beforeAll, describe, expect, expectTypeOf, it } from "vite-plus/test";
 
-import { renderHead, type MightyInstance } from "#/index";
+import {
+  renderHead,
+  type MightyInstance,
+  type MightyPartialResult,
+  type MightyRenderRequest,
+} from "#/index";
+import type { NotFound } from "#/types";
 
 type Render = MightyInstance["render"];
 
@@ -45,7 +51,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it("renders a complete document by default", async () => {
-      await expect(render({ component: "index", props: { title: "Hello" } })).resolves.toEqual({
+      await expect(render({ page: "index", props: { title: "Hello" } })).resolves.toEqual({
         status: 200,
         content: expect.stringMatching(
           /^<!DOCTYPE html><html><head>.*<\/head><body><p>Hello<\/p><\/body><\/html>$/,
@@ -54,7 +60,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it("keeps the authored title and script in the implied head", async () => {
-      const result = await render({ component: "form" });
+      const result = await render({ page: "form" });
       assert("content" in result && result.status === 200);
       expect(result.content).toContain("<head><title>Draft</title>");
       expect(result.content).toContain('window.marker = "</head>";');
@@ -62,7 +68,8 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it("returns head assets separately for an explicit partial", async () => {
-      const result = await render({ component: "index", props: { title: "Hello" }, partial: true });
+      const result = await render({ page: "index", props: { title: "Hello" }, partial: true });
+      expectTypeOf(result).toEqualTypeOf<MightyPartialResult | NotFound>();
       expect(result).toEqual({
         status: 200,
         content: "<p>Hello</p>",
@@ -74,7 +81,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it.each([true, false])("handles a dynamic partial flag of %s", async (partial) => {
-      const result = await render({ component: "index", partial });
+      const result = await render({ page: "index", partial });
       expect("head" in result && renderHead(result)).toBe(
         partial
           ? mode.name === "dev"
@@ -85,51 +92,54 @@ describe.each(modes)("render requests in $name", (mode) => {
     });
 
     it("rejects partial render errors", async () => {
-      await expect(render({ component: "error", partial: true })).rejects.toThrow("Render failed");
+      await expect(render({ page: "error", partial: true })).rejects.toThrow("Render failed");
     });
 
     it("rejects a prerendered partial", async () => {
-      await expect(render({ component: "prerendered", partial: true })).rejects.toThrow(
+      await expect(render({ page: "prerendered", partial: true })).rejects.toThrow(
         "cannot be rendered as a partial",
       );
     });
 
     it("renders a nested page by its path", async () => {
-      await expect(render({ component: "nested/index" })).resolves.toEqual({
+      await expect(render({ page: "nested/index" })).resolves.toEqual({
         status: 200,
         content: expect.stringContaining("<body><p>Nested</p></body>"),
       });
     });
 
     it("passes shared context to getContext()", async () => {
-      await expect(render({ component: "context", context: { user: { id: 1 } } })).resolves.toEqual(
-        {
-          status: 200,
-          content: expect.stringContaining('<body><p>Context: {"user":{"id":1}}</p></body>'),
-        },
-      );
+      interface Context {
+        user: { id: number };
+      }
+      const context: Context = { user: { id: 1 } };
+      const request: MightyRenderRequest = { page: "context", context };
+      await expect(render(request)).resolves.toEqual({
+        status: 200,
+        content: expect.stringContaining('<body><p>Context: {"user":{"id":1}}</p></body>'),
+      });
     });
 
     it.each([
       ["an unknown page name", "non-existent"],
       ["a _-prefixed file", "_helper"],
       ["a dynamic route", "[slug]"],
-    ])("returns 404 for %s", async (_, component) => {
-      await expect(render({ component, partial: true })).resolves.toEqual({
+    ])("returns 404 for %s", async (_, page) => {
+      await expect(render({ page, partial: true })).resolves.toEqual({
         status: 404,
-        content: `Page ${component} not found`,
+        content: `Page ${page} not found`,
       });
     });
 
     it("rejects props for a prerendered page", async () => {
-      await expect(render({ component: "prerendered", props: { title: "Hello" } })).rejects.toThrow(
+      await expect(render({ page: "prerendered", props: { title: "Hello" } })).rejects.toThrow(
         "Page prerendered is prerendered",
       );
     });
 
     it("accepts empty props and ignores shared context for a prerendered page", async () => {
       const response = await render({
-        component: "prerendered",
+        page: "prerendered",
         props: {},
         context: { user: { id: 1 } },
       });
@@ -144,11 +154,11 @@ describe.each(modes)("render requests in $name", (mode) => {
     const fixture = getFixture("render-request/basic");
     try {
       const render = await mode.start(fixture, { srcDir: `${fixture.fixtureRoot}/app` });
-      await expect(render({ component: "custom" })).resolves.toEqual({
+      await expect(render({ page: "custom" })).resolves.toEqual({
         status: 200,
         content: expect.stringContaining("<body><p>Custom srcDir</p></body>"),
       });
-      await expect(render({ component: "index" })).resolves.toMatchObject({ status: 404 });
+      await expect(render({ page: "index" })).resolves.toMatchObject({ status: 404 });
     } finally {
       await fixture.clean();
     }
@@ -158,7 +168,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     const fixture = getFixture("build/context");
     try {
       await expect(
-        mode.start(fixture).then(async (render) => render({ component: "index" })),
+        mode.start(fixture).then(async (render) => render({ page: "index" })),
       ).rejects.toMatchObject({ name: "MightyContextError" });
     } finally {
       await fixture.clean();

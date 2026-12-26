@@ -1,7 +1,7 @@
 {
   "extends": "@gomighty/tsconfig/base.json",
-  "include": ["src/**/*.ts", "tests/**/*.ts", "e2e/**/*.ts", "playwright.config.ts"],
-  "files": ["../core/src/cloudflare/modules.d.ts", "../core/src/development/modules.d.ts"],
+  "include": ["src/**/*.ts", "tests/**/*.ts"],
+  "files": ["../core/src/development/modules.d.ts"],
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
