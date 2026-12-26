@@ -8,8 +8,8 @@ export type ResolvedRenderRequest =
   | {
       kind: "onDemand";
       route: RouteInfo;
-      props: Record<string, unknown>;
-      context: MightyContext;
+      props: Partial<Record<string, unknown>>;
+      context: Partial<MightyContext>;
       partial: boolean;
     };
 
@@ -34,12 +34,5 @@ export function resolveRenderRequest(
     return { kind: "prerendered", route, partial };
   }
 
-  if (!isObject(props) || !isObject(context)) {
-    throw new TypeError("Render props and context must be objects.");
-  }
   return { kind: "onDemand", route, props, context, partial };
-}
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return value !== null && (typeof value === "object" || typeof value === "function");
 }
