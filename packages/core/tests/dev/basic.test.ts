@@ -1,7 +1,6 @@
 import { type DevRenderFunction, getFixture } from "@tests/fixture";
 import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
 import { afterEach, assert, beforeEach, describe, expect, it } from "vite-plus/test";
-import "@tests/custom-matchers";
 
 describe("dev basic fixture", () => {
   let render: DevRenderFunction;
@@ -72,10 +71,12 @@ describe("dev basic fixture", () => {
       tag: "style",
       fragment: false,
     });
-    expect(styleContent).arrayMatching([
-      /p\[data-astro-cid-.+\] \{\s*color: #00f;\s*\}/,
-      /p\[data-astro-cid-.+\] \{\s*color: red;\s*\}/,
-    ]);
+    const colors = styleContent.map(
+      (style) => style.match(/p\[data-astro-cid-.+\] \{\s*color: ([^;]+);\s*\}/)?.[1],
+    );
+    expect(colors).toHaveLength(2);
+    expect(colors).toContain("#00f");
+    expect(colors).toContain("red");
   });
 
   it("serves imported images at Astro's native URL in partials", async () => {

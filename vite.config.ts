@@ -42,25 +42,12 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true, denyWarnings: true },
     rules: {
       "react/react-in-jsx-scope": "off",
-      "import/no-unassigned-import": ["error", { allow: ["@tests/custom-matchers"] }],
+      "import/no-unassigned-import": "error",
       "typescript/consistent-type-imports": "error",
       "typescript/no-deprecated": "error",
       "typescript/no-unsafe-type-assertion": "error",
     },
     overrides: [
-      {
-        files: [
-          "packages/core/src/context.ts",
-          "packages/core/src/shared-context.ts",
-          "packages/core/src/astro.ts",
-        ],
-        rules: {
-          "no-restricted-imports": [
-            "error",
-            { patterns: ["@gomighty/core", "#/index", "./index", "vite", "vite/**"] },
-          ],
-        },
-      },
       {
         files: ["**/*.astro"],
         env: { browser: true },
