@@ -31,11 +31,20 @@ export type MightyRenderRequest = {
   partial?: boolean;
 };
 
+export type MightyHeadElement = {
+  props: Record<string, string>;
+  children: string;
+};
+
+export type MightyHead = {
+  styles: MightyHeadElement[];
+  scripts: MightyHeadElement[];
+};
+
 export type MightyPartialResult = {
   status: 200;
   content: string;
-  /** One serialized tag per head asset, in document order. */
-  head: readonly string[];
+  head: MightyHead;
 };
 
 export type NotFound = { status: 404; content: string };

@@ -35,7 +35,9 @@ it.each([
 
   const partial = await render({ page: "assets", partial: true });
   assert(partial.status === 200);
-  expect(partial.head.join("")).toContain(`href="${css}_astro/`);
+  expect(partial.head.styles.map(({ props }) => props.href)).toContainEqual(
+    expect.stringContaining(`${css}_astro/`),
+  );
   expect(partial.content).toContain(`src="${js}_astro/`);
   expect(partial.content).toContain(`component-url="${js}_astro/`);
   expect(partial.content).toContain(`renderer-url="${js}_astro/`);

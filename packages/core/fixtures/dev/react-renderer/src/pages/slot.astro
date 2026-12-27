@@ -1,0 +1,8 @@
+---
+import { Panel } from "../components/Panel";
+const { text } = Astro.props;
+---
+
+<Panel client:load title="A & B">
+  <p>{text}</p>
+</Panel>
