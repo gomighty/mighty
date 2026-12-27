@@ -88,7 +88,6 @@ describe("on-demand pages from a custom server entry", () => {
   beforeAll(async () => {
     const build = { server: "./custom/server", serverEntry: "nested/main.mjs" };
     await fixture.build({ config: { output: "server", build } });
-    // Astro puts page-authored scripts in the body. Vary the manifest's head scripts directly.
     const entry = path.join(fixture.outDir, build.server, build.serverEntry);
     const { manifest }: { manifest: SSRManifest } = await import(pathToFileURL(entry).href);
     const pages = indexPages(manifest);
@@ -139,7 +138,6 @@ describe("on-demand pages from a custom server entry", () => {
       "<style>p{color:blue}</style><script>b()</script><script>a()</script></head>",
     );
 
-    // The next two routes have the same stylesheet and no scripts.
     const createFragment = vi.spyOn(defaultTreeAdapter, "createDocumentFragment");
     onTestFinished(() => createFragment.mockRestore());
     const partial = await render({ page: "index", partial: true });

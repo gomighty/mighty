@@ -66,7 +66,6 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
       let head = heads.get(route);
       if (!head) {
         const tags = collectHead(route, assetUrl);
-        // Check one candidate per new route, even when every page starts with the same style.
         const candidate = headsByFirstTag.get(tags[0]);
         if (candidate?.length === tags.length && tags.every((tag, i) => tag === candidate[i])) {
           head = candidate;
