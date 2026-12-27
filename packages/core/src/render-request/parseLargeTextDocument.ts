@@ -13,15 +13,13 @@ const textContainers = new Set([
   "ul",
 ]);
 
-// Avoid tokenizing a large plain-text prop one character at a time. Bound the
-// surrounding markup so a failed attempt with source locations stays cheap.
 export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes.Document | null {
   if (content.length < 64 * 1024) return null;
 
-  const margin = 8 * 1024;
-  const start = content.lastIndexOf(">", margin - 1) + 1;
-  const end = content.indexOf("<", margin);
-  if (!start || end < content.length - margin) return null;
+  const maxSurroundingMarkup = 8 * 1024;
+  const start = content.lastIndexOf(">", maxSurroundingMarkup - 1) + 1;
+  const end = content.indexOf("<", maxSurroundingMarkup);
+  if (!start || end < content.length - maxSurroundingMarkup) return null;
 
   // Keep a non-whitespace character to trigger the same tree construction.
   // Leave markup, references and characters subject to preprocessing to parse5.
@@ -42,7 +40,6 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
     sourceCodeLocationInfo: true,
     onParseError: ({ code }) => errors.push(code),
   });
-  // Astro fragments commonly omit the doctype.
   if (errors.some((code) => code !== ErrorCodes.missingDoctype)) return null;
 
   // Follow only ordinary HTML containers in the body. Check siblings too,
@@ -58,8 +55,6 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
     pending.push(...node.childNodes);
   }
 
-  // Delimiters can also occur in attributes and comments. Require one text
-  // node exactly between the container's own start and end tags.
   if (!container) return null;
   const child = container.childNodes[0];
   if (

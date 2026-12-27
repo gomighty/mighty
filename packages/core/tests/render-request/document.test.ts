@@ -7,7 +7,6 @@ import { parseLargeTextDocument } from "#/render-request/parseLargeTextDocument"
 const style = "<style>p { color: red }</style>";
 const prose = "The quick brown fox, ".repeat(3500);
 
-// Use a full parse as the reference, including HTML error recovery.
 function reference(content: string) {
   const document = parse(content);
   const root = document.childNodes.find((node) => "tagName" in node);
@@ -23,7 +22,6 @@ function expectFullParseOutput(content: string) {
 }
 
 it.each([
-  // Total length, prefix length, suffix length, eligible for the fast path.
   [65535, 3, 4, false],
   [65536, 3, 4, true],
   [65537, 8192, 8192, true],
