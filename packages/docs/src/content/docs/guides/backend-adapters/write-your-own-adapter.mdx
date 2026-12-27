@@ -84,7 +84,7 @@ Call `await server.stop()` when your backend shuts down.
 Set `config.root` when the Astro project root differs from the current working directory.
 
 - In development, Mighty merges `config` with your Astro config file and applies its development settings last.
-- In production, Mighty reads [build metadata](/guides/core-concepts/production-server#build-metadata) from `outDir` (default `dist`) without evaluating the Astro config file. Only `root` and `outDir` affect how it finds the build.
+- In production, set `config.outDir` if you use a custom output directory.
 
 ```ts
 const server = await createMighty({
@@ -93,16 +93,20 @@ const server = await createMighty({
 });
 ```
 
+Configure your backend or static host to [serve public assets](/guides/core-concepts/production-server#deploy-the-build) from Astro’s client output.
+
 ### Development assets
 
-Before routing a Fetch request in either mode, let Mighty handle assets. In production, this handles GET and HEAD requests to Astro’s image endpoint.
+Before routing a Fetch request, let Mighty handle development assets and Vite's `/__open-in-editor` endpoint.
 
 ```ts
-const response = await server.handleAssetRequest(request);
-if (response) return response;
+if (server.mode === "development") {
+  const response = await server.handleAssetRequest(request);
+  if (response) return response;
+}
 ```
 
-- In development, return Mighty’s response for GET requests under `/__mighty__` and `/@fs/`, including 404s for missing assets.
+- Return Mighty’s response for GET requests under `/__mighty__` and `/@fs/`, including 404s for missing assets.
 - Continue to the backend router when the result is `undefined`.
 
 To use another origin for development assets instead of root-relative URLs, set `assetOrigin` to a same-site origin and configure Vite’s CORS settings as needed.
@@ -118,7 +122,7 @@ const server = await createMighty({
 
 By default, `server.render()` returns a complete HTML document with the page’s styles and scripts in both modes.
 
-Return the HTML and status from `server.render()` for both prerendered and on-demand pages. If you’re upgrading an adapter, rebuild your Astro project and remove the `redirectTo` branch.
+Return the HTML and status from `server.render()` for both prerendered and on-demand pages.
 
 ```ts
 async function renderPage(page: string) {
@@ -134,8 +138,6 @@ async function renderPage(page: string) {
   });
 }
 ```
-
-Configure your backend or static host to serve Astro’s client output.
 
 In development, the same handler returns the Vite error overlay with status 500 when rendering fails.
 
@@ -189,7 +191,9 @@ Prerendered pages cannot read shared context.
 
 Set `partial: true` to embed an on-demand page in another document.
 
-For a successful partial, place `result.content` in the body and include the styles and scripts from `result.head` in the surrounding document’s head. Prerendered pages cannot render as partials.
+Place the fragment from `result.content` in the body and use `renderHead()` from `@gomighty/core` to include its styles and scripts in the head.
+
+When combining partials, pass them to `renderHead()` in document order to avoid duplicate tags.
 
 ## Provide helper functions
 

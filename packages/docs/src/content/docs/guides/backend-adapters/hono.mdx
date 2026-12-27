@@ -155,13 +155,11 @@ const { posts } = Astro.props;
 
 By default, `c.render()` returns a complete HTML document.
 
-For a prerendered page, Hono returns the HTML Astro built in the same response. The browser stays at `/about-us` even though the page is named `about`.
+If you set `export const prerender = true` in `about.astro`, this route serves the page at `/about-us` without a redirect.
 
 ```ts
 app.get("/about-us", (c) => c.render({ page: "about" }));
 ```
-
-Prerendered pages cannot receive props, read shared context or render as partials.
 
 Unknown pages return 404.
 
@@ -284,18 +282,14 @@ export default defineConfig({
 });
 ```
 
-After running `astro build --root ./astro`, deploy `astro/dist` with your backend. Serve public assets from `astro/dist/client` under Astro’s `base`. The middleware handles runtime image optimization.
-
-If you only serve prerendered pages and use no runtime image optimization, you can omit `astro/dist/server`. Keep `astro/dist/mighty/build.json` and the client output.
-
-See [production deployment](/guides/core-concepts/production-server#deploy-the-build) before making prerendered HTML public. Direct requests to static files bypass Hono middleware.
+After running `astro build --root ./astro`, [deploy `astro/dist`](/guides/core-concepts/production-server#deploy-the-build) with your backend and serve public assets from `astro/dist/client`.
 
 #### Custom build paths
 
-Hono looks for the build under `./astro/dist` by default. If you build with `astro build --root ./pages-app` and set `outDir` to `./release`, point the middleware at that output.
+If your build is in `pages-app/release`, pass only the project root and output directory to `mighty()`.
 
 ```ts
 app.use(mighty({ config: { root: "./pages-app", outDir: "./release" } }));
 ```
 
-Mighty discovers `build.client`, `build.server` and `build.serverEntry` from the build. If you change `build.client`, update your static file server to serve assets from that directory.
+If you customize `build.client`, serve public assets from that directory.

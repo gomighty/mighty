@@ -3,38 +3,22 @@ title: The production server
 description: Learn about Mighty's production server, how it renders optimized Astro components on-demand, and how to run it with your specific backend adapter.
 ---
 
-On Node.js, Mighty reads the page registry at startup. A request for an unknown page returns 404.
+Mighty’s production server uses your Astro build to handle render requests.
 
-For a prerendered page, Mighty reads Astro’s original HTML file and returns its contents in one response. A backend route at `/about-us` can render `{ page: "about" }` and keep the browser at `/about-us`. If the file is missing or unreadable, the backend handles the error.
+## How it works
 
-Mighty loads the server bundle on the first on-demand render or runtime image request. On-demand pages can render as complete HTML documents or [partials](/guides/backend-adapters/write-your-own-adapter#partial-option).
+- Mighty renders on-demand pages as complete HTML documents by default, or as [partials](/guides/backend-adapters/write-your-own-adapter#partial-option) on request.
+- Your backend serves prerendered pages at the requested URL without redirecting the browser.
 
 ## Deploy the build
 
-Run `astro build` before starting your backend. Deploy the output directory (by default `dist`) with the same layout Astro produced.
+Run `astro build` and deploy the output directory (`dist` by default) with your backend.
 
-- Keep `mighty/build.json` and the prerendered HTML files readable by the backend. Missing metadata prevents startup.
-- Serve the client assets, including styles, scripts, fonts and images, under Astro’s public base path or configured asset prefix.
-- Include the server bundle for on-demand pages or runtime image optimization. A fully prerendered site without runtime image requests can omit it.
+- Serve styles, scripts, fonts and images from `dist/client` under Astro’s `base` path.
+- Keep prerendered HTML files where Astro wrote them so your backend can read them.
+- You can omit `dist/server` if all pages are prerendered and you don’t optimize images at request time.
 
-Your backend controls routing, access checks and response caching for requests it handles. A static server or CDN can also serve the original HTML files directly. Those requests bypass backend middleware. Keep protected HTML out of public static routes and caches.
-
-## Build metadata
-
-Adapters in any language can read `mighty/build.json`. The keys in `pages` match the render request’s `page` field. Both `serverEntry` and each HTML `file` are filesystem paths relative to `outDir`, with forward slashes.
-
-```json
-{
-  "base": "/app/",
-  "serverEntry": "ssr/nested/main.mjs",
-  "pages": {
-    "about": { "kind": "prerendered", "file": "public-pages/about/index.html" },
-    "posts/show": { "kind": "onDemand" }
-  }
-}
-```
-
-The public URL path `base` determines the image endpoint. Remove a trailing slash and append `/_image`. For this build, only GET and HEAD requests to `/app/_image` go to the image handler.
+Keep protected HTML files out of public static routes because direct requests bypass your backend’s access checks and caching rules.
 
 ## Run the production server
 
