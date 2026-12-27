@@ -77,7 +77,14 @@ export function prepareHead(tags: readonly string[]): readonly string[] {
   return Object.freeze(tags);
 }
 
-// Bound retained copies of shared CSS even when every route has its own scripts.
+function matchesHeadFromEnd(head: readonly string[], tags: readonly string[]): boolean {
+  if (head.length !== tags.length) return false;
+  for (let i = tags.length - 1; i >= 0; i--) {
+    if (head[i] !== tags[i]) return false;
+  }
+  return true;
+}
+
 const maxDevHeads = 4;
 const devHeads = new WeakMap<RunnableDevEnvironment, (readonly string[])[]>();
 
@@ -90,14 +97,7 @@ export function prepareDevHead(
     recent = [];
     devHeads.set(env, recent);
   }
-  // Check page-specific scripts before large shared styles. HMR can change any tag.
-  const index = recent.findIndex((head) => {
-    if (head.length !== tags.length) return false;
-    for (let i = tags.length - 1; i >= 0; i--) {
-      if (head[i] !== tags[i]) return false;
-    }
-    return true;
-  });
+  const index = recent.findIndex((head) => matchesHeadFromEnd(head, tags));
   const head = recent[index] ?? prepareHead(tags);
   if (index === 0) return head;
 
