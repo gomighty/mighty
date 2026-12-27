@@ -9,7 +9,7 @@ Mighty’s production server uses your Astro build to handle render requests.
 
 Mighty reads Astro’s build manifest to find pages, renderers, styles and scripts.
 
-It renders on-demand pages as complete HTML documents by default, or [partials](/guides/backend-adapters/write-your-own-adapter#partial-option) if requested.
+It renders on-demand pages using Astro’s native page output by default, or [partials](/guides/backend-adapters/write-your-own-adapter#partial-option) if requested.
 
 For a prerendered page, the adapter redirects to the HTML file Astro built.
 

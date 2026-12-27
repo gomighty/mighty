@@ -45,21 +45,21 @@ describe.each(modes)("render requests in $name", (mode) => {
       await fixture.clean();
     });
 
-    it("renders a complete document by default", async () => {
+    it("keeps Astro’s doctype and optional document tags", async () => {
       await expect(render({ page: "index", props: { title: "Hello" } })).resolves.toEqual({
         status: 200,
         content: expect.stringMatching(
-          /^<!DOCTYPE html><html><head>.*<\/head><body><p>Hello<\/p><\/body><\/html>$/,
+          /^<!DOCTYPE html>(?:<script[^>]*><\/script>)*<p>Hello<\/p>$/,
         ),
       });
     });
 
-    it("keeps the authored title and script in the implied head", async () => {
+    it("preserves the authored title and inline script before the form", async () => {
       const result = await render({ page: "form" });
       assert("content" in result && result.status === 200);
-      expect(result.content).toContain("<head><title>Draft</title>");
+      expect(result.content).toContain("<!DOCTYPE html><title>Draft</title>");
       expect(result.content).toContain('window.marker = "</head>";');
-      expect(result.content).toContain('</head><body><form><input name="draft"></form></body>');
+      expect(result.content).toContain('<form><input name="draft"></form>');
     });
 
     it("returns head assets separately for an explicit partial", async () => {
@@ -67,10 +67,13 @@ describe.each(modes)("render requests in $name", (mode) => {
       expect(result).toEqual({
         status: 200,
         content: "<p>Hello</p>",
-        head:
-          mode.name === "dev"
-            ? ['<script type="module" src="/__mighty__/@vite/client"></script>']
-            : [],
+        head: {
+          styles: [],
+          scripts:
+            mode.name === "dev"
+              ? [{ props: { type: "module", src: "/__mighty__/@vite/client" }, children: "" }]
+              : [],
+        },
       });
     });
 
@@ -87,7 +90,7 @@ describe.each(modes)("render requests in $name", (mode) => {
     it("renders a nested page by its path", async () => {
       await expect(render({ page: "nested/index" })).resolves.toEqual({
         status: 200,
-        content: expect.stringContaining("<body><p>Nested</p></body>"),
+        content: expect.stringContaining("<p>Nested</p>"),
       });
     });
 
@@ -95,7 +98,7 @@ describe.each(modes)("render requests in $name", (mode) => {
       const request = { page: "context", context: { user: { id: 1 } } };
       const result = await render(request);
       assert("content" in result && result.status === 200);
-      expect(parse(result.content).querySelector("body > p")?.textContent).toBe(
+      expect(parse(result.content).querySelector("p")?.textContent).toBe(
         'Context: {"user":{"id":1}}',
       );
     });
@@ -122,7 +125,7 @@ describe.each(modes)("render requests in $name", (mode) => {
         page: "prerendered",
         props: {},
       });
-      const content = expect.stringContaining("<body><p>Prerendered</p></body>");
+      const content = expect.stringContaining("<p>Prerendered</p>");
       expect(response).toEqual(
         mode.name === "dev" ? { status: 200, content } : { redirectTo: "/prerendered/index.html" },
       );
@@ -135,7 +138,7 @@ describe.each(modes)("render requests in $name", (mode) => {
       const render = await mode.start(fixture, { srcDir: `${fixture.fixtureRoot}/app` });
       await expect(render({ page: "custom" })).resolves.toEqual({
         status: 200,
-        content: expect.stringContaining("<body><p>Custom srcDir</p></body>"),
+        content: expect.stringContaining("<p>Custom srcDir</p>"),
       });
       await expect(render({ page: "index" })).resolves.toMatchObject({ status: 404 });
     } finally {
