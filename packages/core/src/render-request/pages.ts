@@ -7,9 +7,7 @@ import type { PageKind } from "#/types";
 
 export type AstroPage = { kind: PageKind; route: RouteInfo };
 
-export function indexPages(
-  manifest: Pick<SSRManifest, "routes" | "srcDir" | "rootDir">,
-): ReadonlyMap<string, AstroPage> {
+export function indexPages(manifest: SSRManifest): ReadonlyMap<string, AstroPage> {
   const { routes, rootDir, srcDir } = manifest;
   const pagesDir = pagesDirectory(rootDir, srcDir);
   const pages = new Map<string, AstroPage>();

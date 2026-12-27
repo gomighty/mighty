@@ -105,6 +105,9 @@ describe.each(modes)("render requests in $name", (mode) => {
 
     it.each([
       ["an unknown page name", "non-existent"],
+      ["a directory name without /index", "nested"],
+      ["Astro’s internal image endpoint", "_image"],
+      ["a Markdown page", "about"],
       ["a _-prefixed file", "_helper"],
       ["a dynamic route", "[slug]"],
     ])("returns 404 for %s", async (_, page) => {
