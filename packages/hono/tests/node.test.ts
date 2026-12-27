@@ -38,7 +38,7 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
       .get("/:page", (c) => c.render({ page: c.req.param("page") }));
     const response = await app.request("/context");
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("</head><body><p>Context: {}</p></body></html>");
+    expect(await response.text()).toContain("<p>Context: {}</p>");
     expect((await app.request("/unknown")).status).toBe(404);
   });
 

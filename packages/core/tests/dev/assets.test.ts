@@ -84,11 +84,15 @@ it("serves imported images on the page origin with a separate asset origin", asy
     const partial = await render({ page: "imgTag", partial: true });
     assert(partial.status === 200);
     expect(getMatchingTags({ html: partial.content, tag: "img" })[0]?.properties.src).toBe(src);
-    const head = partial.head.join("");
-    expect(head).toContain('data-vite-dev-id="');
-    expect(head).toContain(cssUrl);
-    expect(head).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
-    expect(head).toContain('src="http://localhost:4321/__mighty__/src/pages/imgTag.astro?');
+    const { styles, scripts } = partial.head;
+    expect(styles).toContainEqual({
+      props: { "data-vite-dev-id": expect.stringContaining("imgTag.astro") },
+      children: expect.stringContaining(cssUrl),
+    });
+    expect(scripts.map(({ props }) => props.src)).toEqual([
+      "http://localhost:4321/__mighty__/@vite/client",
+      expect.stringContaining("http://localhost:4321/__mighty__/src/pages/imgTag.astro?"),
+    ]);
   } finally {
     await fixture.clean();
   }
