@@ -3,9 +3,10 @@ import { createProductionInstance } from "./production.ts";
 import type { MightyInstance, MightyOptions } from "./types.ts";
 
 export { getContext, MightyContextError } from "./context.ts";
-export { renderHead } from "./render-request/head.ts";
 export type {
   MightyContext,
+  MightyHead,
+  MightyHeadElement,
   MightyInstance,
   MightyOptions,
   MightyPartialResult,
