@@ -2,27 +2,32 @@ import { expect, it } from "vite-plus/test";
 
 import { collectHead } from "#/render-request/head";
 
-it("serializes route styles and scripts in order, including only head-inline stage scripts", () => {
+it("returns unescaped asset descriptors in source order for partials", () => {
+  const url = 'theme.css?name="news"&copy;=1';
   const head = collectHead(
     {
       styles: [
-        { type: "external", src: "theme.css?a=1&b=2" },
+        { type: "external", src: url },
         { type: "inline", content: "p > a { color: red }" },
       ],
       scripts: [
         { type: "inline", value: "a && b" },
         { stage: "page", children: "skip()" },
         { stage: "head-inline", children: "init()" },
-        { type: "external", value: "app.js" },
+        { type: "external", value: "app.js?a=1&b=2" },
       ],
     },
     (file) => "/assets/" + file,
   );
-  expect(head).toEqual([
-    '<link rel="stylesheet" href="/assets/theme.css?a=1&amp;b=2">',
-    "<style>p > a { color: red }</style>",
-    '<script type="module">a && b</script>',
-    "<script>init()</script>",
-    '<script type="module" src="/assets/app.js"></script>',
-  ]);
+  expect(head).toEqual({
+    styles: [
+      { props: { rel: "stylesheet", href: "/assets/" + url }, children: "" },
+      { props: {}, children: "p > a { color: red }" },
+    ],
+    scripts: [
+      { props: { type: "module" }, children: "a && b" },
+      { props: {}, children: "init()" },
+      { props: { type: "module", src: "/assets/app.js?a=1&b=2" }, children: "" },
+    ],
+  });
 });

@@ -45,8 +45,7 @@
   },
   "dependencies": {
     "fetch-to-node": "^2.1.0",
-    "html-escaper": "^3.0.3",
-    "parse5": "^7.3.0"
+    "html-escaper": "^3.0.3"
   },
   "devDependencies": {
     "@astrojs/alpinejs": "^1.0.0",
@@ -59,6 +58,7 @@
     "@types/react-dom": "^19.2.3",
     "alpinejs": "^3.15.8",
     "astro": "catalog:",
+    "node-html-parser": "9.0.23",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "vite": "catalog:"

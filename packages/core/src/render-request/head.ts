@@ -1,66 +1,52 @@
-import type { RouteInfo } from "astro";
-import { defaultTreeAdapter, html, parse, parseFragment, serialize, serializeOuter } from "parse5";
+import type { RouteInfo, SSRResult } from "astro";
+import { type AstroComponentFactory, createComponent } from "astro/runtime/server/index.js";
 import type { DevStyle } from "virtual:astro:dev-css-all";
 
-import type { MightyPartialResult } from "#/types";
+import type { MightyHead, MightyHeadElement } from "#/types";
 
-/** Combine partials in document order, keeping the first occurrence of each head asset. */
-export function renderHead(...partials: MightyPartialResult[]): string {
-  return [...new Set(partials.flatMap(({ head }) => head))].join("");
-}
-
-function serializeHeadTag(
-  tagName: "link" | "script" | "style",
-  attributes: Record<string, string>,
-  content = "",
-): string {
-  const attrs = Object.entries(attributes).map(([name, value]) => ({ name, value }));
-  const element = defaultTreeAdapter.createElement(tagName, html.NS.HTML, attrs);
-  if (content) defaultTreeAdapter.insertText(element, content);
-  return serializeOuter(element);
-}
-
-export function renderDocument(result: MightyPartialResult): string {
-  const document = parse(result.content);
-  const root = document.childNodes.find((node) => "tagName" in node);
-  const head = root?.childNodes.find((node) => "tagName" in node);
-  if (head?.tagName !== "head") throw new Error("Missing document head");
-
-  const assets = parseFragment(renderHead(result));
-  for (const asset of assets.childNodes) defaultTreeAdapter.appendChild(head, asset);
-  const hasDoctype = document.childNodes.some((node) => node.nodeName === "#documentType");
-  return (hasDoctype ? "" : "<!DOCTYPE html>") + serialize(document);
+export function withHead(
+  page: AstroComponentFactory,
+  { styles, scripts }: MightyHead,
+): AstroComponentFactory {
+  if (!styles.length && !scripts.length) return page;
+  return createComponent(
+    (result: SSRResult, props, slots) => {
+      for (const style of styles) result.styles.add(style);
+      for (const script of scripts) result.scripts.add(script);
+      return page(result, props, slots);
+    },
+    page.moduleId,
+    page.propagation,
+  );
 }
 
 export function collectHead(
   route: Pick<RouteInfo, "styles" | "scripts">,
   assetUrl: (file: string) => string,
   devStyles?: Iterable<DevStyle>,
-): string[] {
-  const head = route.styles.map((style) =>
+): MightyHead {
+  const styles = route.styles.map((style): MightyHeadElement =>
     style.type === "inline"
-      ? serializeHeadTag("style", {}, style.content)
-      : serializeHeadTag("link", { rel: "stylesheet", href: assetUrl(style.src) }),
+      ? { props: {}, children: style.content }
+      : { props: { rel: "stylesheet", href: assetUrl(style.src) }, children: "" },
   );
+  const scripts: MightyHeadElement[] = [];
+
   if (devStyles) {
-    const modules = ["/@vite/client"];
+    scripts.push({ props: { type: "module", src: assetUrl("/@vite/client") }, children: "" });
     for (const { id, content, url } of devStyles) {
-      head.push(serializeHeadTag("style", { "data-vite-dev-id": id }, content));
-      modules.push(url);
-    }
-    for (const file of modules) {
-      head.push(serializeHeadTag("script", { type: "module", src: assetUrl(file) }));
+      styles.push({ props: { "data-vite-dev-id": id }, children: content });
+      scripts.push({ props: { type: "module", src: assetUrl(url) }, children: "" });
     }
   }
   for (const script of route.scripts) {
     if ("stage" in script) {
-      if (script.stage === "head-inline")
-        head.push(serializeHeadTag("script", {}, script.children));
+      if (script.stage === "head-inline") scripts.push({ props: {}, children: script.children });
     } else if (script.type === "external") {
-      head.push(serializeHeadTag("script", { type: "module", src: assetUrl(script.value) }));
+      scripts.push({ props: { type: "module", src: assetUrl(script.value) }, children: "" });
     } else {
-      head.push(serializeHeadTag("script", { type: "module" }, script.value));
+      scripts.push({ props: { type: "module" }, children: script.value });
     }
   }
-  return head;
+  return { styles, scripts };
 }
