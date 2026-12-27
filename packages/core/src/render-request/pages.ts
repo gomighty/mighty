@@ -30,8 +30,6 @@ function getPageName(route: RouteData, pagesPrefix: string): string | undefined 
     return undefined;
   }
 
-  // Astro normally supplies a root-relative path. Leave dot segments, hidden
-  // files and repeated separators to the full path handling below.
   const { component } = route;
   if (
     component.startsWith(pagesPrefix) &&
