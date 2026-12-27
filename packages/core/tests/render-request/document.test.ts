@@ -23,6 +23,23 @@ function expectFullParseOutput(content: string) {
 }
 
 it.each([
+  // Total length, prefix length, suffix length, eligible for the fast path.
+  [65535, 3, 4, false],
+  [65536, 3, 4, true],
+  [65537, 8192, 8192, true],
+  [65537, 8193, 8192, false],
+  [65537, 8192, 8193, false],
+] as const)(
+  "checks %i code units with %i before and %i after the text",
+  (size, before, after, eligible) => {
+    const text = "x".repeat(size - before - after);
+    const content = "<p>".padStart(before) + text + "</p>".padEnd(after);
+    expect(parseLargeTextDocument(content) !== null).toBe(eligible);
+    expectFullParseOutput(content);
+  },
+);
+
+it.each([
   ["space before an escape", `<p> &amp;${prose}</p>`, true],
   ["HTML whitespace before Unicode", `<p>\n\t\f 🦊${prose}</p>`, true],
   ["indented pre", `<pre>    ${prose}</pre>`, true],
@@ -39,23 +56,6 @@ it.each([
   expect(parseLargeTextDocument(content) !== null).toBe(eligible);
   expectFullParseOutput(content);
 });
-
-it.each([
-  // Total length, prefix length, suffix length, eligible for the fast path.
-  [65535, 3, 4, false],
-  [65536, 3, 4, true],
-  [65537, 8192, 8192, true],
-  [65537, 8193, 8192, false],
-  [65537, 8192, 8193, false],
-] as const)(
-  "checks %i code units with %i before and %i after the text",
-  (size, before, after, eligible) => {
-    const text = "x".repeat(size - before - after);
-    const content = "<p>".padStart(before) + text + "</p>".padEnd(after);
-    expect(parseLargeTextDocument(content) !== null).toBe(eligible);
-    expectFullParseOutput(content);
-  },
-);
 
 it.each([
   ["implied head and repeated text", `<title>T</title><p>T</p><p>${prose}</p><p>T</p>`],
