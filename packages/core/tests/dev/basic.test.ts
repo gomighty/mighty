@@ -33,7 +33,7 @@ describe("dev basic fixture", () => {
     });
     expect(response.status).toBe(200);
 
-    const scripts = getMatchingTags({ html: response.content, tag: "script", fragment: false });
+    const scripts = getMatchingTags({ html: response.content, tag: "script" });
     expect(scripts.map((script) => script.properties.src)).toEqual([
       "/__mighty__/@vite/client",
       expect.stringContaining("/__mighty__/src/components/StyleChild.astro?"),
@@ -43,7 +43,6 @@ describe("dev basic fixture", () => {
     const styleContent = getContentFromMatchingTags({
       html: response.content,
       tag: "style",
-      fragment: false,
     });
     expect(styleContent).toHaveLength(2);
     expect(styleContent).toEqual(
