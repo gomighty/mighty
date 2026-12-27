@@ -26,12 +26,21 @@ jobs:
       - run: vp exec eslint "**/*.astro"
 
   test:
-    name: Test
+    name: ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: Test
+            command: vp run test
+          - name: Test (Bun)
+            command: bun --bun node_modules/vite-plus/bin/vp run test
     steps:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: "24"
+          package-manager: |
+            bun: true
           cache: true
-      - run: vp run test
+      - run: ${{ matrix.command }}

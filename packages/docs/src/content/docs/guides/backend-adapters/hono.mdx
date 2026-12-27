@@ -12,7 +12,7 @@ The Hono adapter lets you render Astro pages from your routes with `c.render()`.
 
 ## Installation
 
-Follow the [manual setup](#manual-setup) for Node.js.
+Follow the [manual setup](#manual-setup).
 
 ## Getting started
 
@@ -262,9 +262,29 @@ Let us know by opening an issue or submitting a pull request!
 
 Install the Hono adapter and its dependencies from the root of your project.
 
+<PackageManagerTabs>
+  <Fragment slot="npm">
+
 ```sh
 npm install @gomighty/hono hono@4.13.23 astro@7.5.0 vite@8.4.3
 ```
+
+  </Fragment>
+  <Fragment slot="pnpm">
+
+```sh
+pnpm add @gomighty/hono hono@4.13.23 astro@7.5.0 vite@8.4.3
+```
+
+  </Fragment>
+  <Fragment slot="bun">
+
+```sh
+bun add @gomighty/hono hono@4.13.23 astro@7.5.0 vite@8.4.3
+```
+
+  </Fragment>
+</PackageManagerTabs>
 
 These examples use Node.js 24, ES modules (`"type": "module"`) and the default Astro root of `./astro`.
 
