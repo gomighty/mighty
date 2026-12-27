@@ -5,8 +5,7 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "@/*": ["./src/*"],
-      "@gomighty/hono": ["./src/index.ts"]
+      "@/*": ["./src/*"]
     },
     "outDir": "./dist"
   }
