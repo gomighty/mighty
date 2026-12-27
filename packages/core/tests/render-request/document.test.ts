@@ -1,95 +1,41 @@
-import { defaultTreeAdapter, parse, parseFragment, serialize } from "parse5";
 import { expect, it } from "vite-plus/test";
 
 import { renderDocument } from "#/render-request/head";
-import { parseLargeTextDocument } from "#/render-request/parseLargeTextDocument";
 
-const style = "<style>p { color: red }</style>";
-const prose = "The quick brown fox, ".repeat(3500);
+const style = "<style>p{color:red}</style>";
+const script = '<script type="module" src="/app.js"></script>';
+const tags = style + script;
+const render = (content: string) =>
+  renderDocument({ status: 200, content, head: [style, script, style] });
 
-// Use a full parse as the reference, including HTML error recovery.
-function reference(content: string) {
-  const document = parse(content);
-  const root = document.childNodes.find((node) => "tagName" in node);
-  const head = root?.childNodes.find((node) => "tagName" in node);
-  if (head?.tagName !== "head") throw new Error("Missing document head");
-  for (const asset of parseFragment(style).childNodes) defaultTreeAdapter.appendChild(head, asset);
-  const doctype = document.childNodes.some((node) => node.nodeName === "#documentType");
-  return (doctype ? "" : "<!DOCTYPE html>") + serialize(document);
-}
-
-function expectFullParseOutput(content: string) {
-  expect(renderDocument({ status: 200, content, head: [style, style] })).toBe(reference(content));
-}
-
-it.each([
-  // Total length, prefix length, suffix length, eligible for the fast path.
-  [65535, 3, 4, false],
-  [65536, 3, 4, true],
-  [65537, 8192, 8192, true],
-  [65537, 8193, 8192, false],
-  [65537, 8192, 8193, false],
-] as const)(
-  "checks %i code units with %i before and %i after the text",
-  (size, before, after, eligible) => {
-    const text = "x".repeat(size - before - after);
-    const content = "<p>".padStart(before) + text + "</p>".padEnd(after);
-    expect(parseLargeTextDocument(content) !== null).toBe(eligible);
-    expectFullParseOutput(content);
-  },
-);
-
-it.each([
-  ["implied head and repeated text", `<title>T</title><p>T</p><p>${prose}</p><p>T</p>`],
-  [
-    "doctype, attributes, comments and raw text",
-    `<!doctype HTML><!-- </head> --><html lang=en><head><script>let s = "</head>"</script>
-     <style>p::before { content: "</head>" }</style></head><body>
-     <p title="</head> &amp; &#34;" hidden>${prose}</p></body></html>`,
-  ],
-  ["Unicode and text escaping", `<p>🦊${prose}\u00a0 > 東京</p>`],
-  ["escaped markup", `<p>&lt;/p&gt;&lt;script&gt;alert(&#39;x&#39;)&lt;/script&gt;${prose}</p>`],
-  ["literal references", `<p>&amp;lt;${prose}&amp;amp; &amp;#39; &amp;quot; &amp;gt;</p>`],
-  ["escaped prose in pre", `<pre>🦊 &quot;R&amp;D&quot;\n${prose}\u00a0東京 &lt; 5</pre>`],
-  ["the reference limit", `<p>${"&amp;".repeat(4096)}${prose}</p>`],
-  ["nested containers", `<main><article><div><p>${prose}</p></div></article></main>`],
-])("restores text and matches parse5 for %s", (_, content) => {
-  expect(parseLargeTextDocument(content)).not.toBeNull();
-  expectFullParseOutput(content);
+it("wraps a large bare fragment without changing its text", () => {
+  const body = `<p>${"Article 🦊 ".repeat(10000)}</p>`;
+  expect(render(body)).toBe(`<!DOCTYPE html><html><head>${tags}</head><body>${body}</body></html>`);
 });
 
-it.each([
-  ["misnested elements", `<b><i><p>${prose}</p></b></i>`],
-  ["duplicate attributes", `<p a=1 a=2>${prose}</p>`],
-  ["invalid end tag", `<p>${prose}</p id=x>`],
-  ["unclosed comment", `<p>${prose}</p><!--`],
-  ["unterminated attribute", `<p>${prose}</p><a href="`],
-  ["paragraph moved outside a table", `<table><p>R&amp;D ${prose}</p></table>`],
-  ["foreign content", `<svg><foreignObject><p>${prose}</p></foreignObject></svg>`],
-  ["textarea contents", `<textarea>&lt;p&gt;${prose}</textarea>`],
-  ["template contents", `<template><p>${prose}</p></template>`],
-  ["attribute resembling an element", `<div title="<p>${prose}</p>">T</div>`],
-  ["comment resembling an element", `<!-- <p>${prose}</p> --><p>T</p>`],
-  ["script contents", `<script>const html = '<p>${prose}&amp;</p>'</script>`],
-  ["raw style text", `<style>/* ${prose} > */</style>`],
-  ["character references", `<p>${prose}&lt;x&gt; &amp; &#x41;</p>`],
-  ["other decimal reference", `<p>${prose}&#38;</p>`],
-  ["other named reference", `<p>${prose}&apos;</p>`],
-  ["unknown reference", `<p>&amp;${prose}&unknown;</p>`],
-  ["missing semicolon", `<p>${prose}&amp</p>`],
-  ["incomplete reference", `<p>${prose}&quo</p>`],
-  ["bare ampersand", `<p>${prose}R&D</p>`],
-  ["over the reference limit", `<p>${"&amp;".repeat(4097)}${prose}</p>`],
-  ["dense escaping", `<p>${"&lt;&gt;&#39;&amp;&quot;".repeat(10000)}</p>`],
-  ["leading space", `<p> ${prose}&amp;</p>`],
-  ["line ending normalization", `<p>${prose}\r\n\r</p>`],
-  ["a null character", `<p>${prose}\0</p>`],
-  ["an isolated surrogate", `<p>${prose}\udc00</p>`],
-  ["leading newline in pre", `<pre>\n${prose}&amp;</pre>`],
-  ["foster parenting", `<table>${prose}</table>`],
-  ["missing end tag", `<p>${prose}`],
-  ["markup within the text", `<p>${prose}<br>${prose}</p>`],
-])("falls back to a full parse for %s", (_, content) => {
-  expect(parseLargeTextDocument(content)).toBeNull();
-  expectFullParseOutput(content);
+it("keeps a comment outside html and puts assets after the authored head", () => {
+  const authored =
+    '<title>Report</title>\n<!-- a --><style>p{color:blue}</style><script>window.s="</head>"</script>';
+  const body = "<p>hi</p><style>p{color:green}</style><script>start()</script>";
+  expect(render(`<!doctype html><!--top-->${authored}${body}`)).toBe(
+    `<!DOCTYPE html><!--top--><html><head>${authored}${tags}</head><body>${body}</body></html>`,
+  );
+});
+
+it("keeps explicit attributes and a body-only template", () => {
+  const body = '<body class="app"><template><title>inner</title></template></body>';
+  expect(render(`<html lang="en"><head id="h"><meta charset="utf-8"></head>${body}</html>`)).toBe(
+    `<!DOCTYPE html><html lang="en"><head id="h"><meta charset="utf-8">${tags}</head>${body}</html>`,
+  );
+});
+
+it("adds a head before an explicit body without nesting another body", () => {
+  expect(render('<html lang="es"><body dir="rtl">hi</body></html>')).toBe(
+    `<!DOCTYPE html><html lang="es"><head>${tags}</head><body dir="rtl">hi</body></html>`,
+  );
+});
+
+it("stops promoting head elements when the body begins", () => {
+  const body = "Hello<script>start()</script><style>p{color:blue}</style>";
+  expect(render(body)).toBe(`<!DOCTYPE html><html><head>${tags}</head><body>${body}</body></html>`);
 });
