@@ -26,3 +26,29 @@ it("serializes route styles and scripts in order, including only head-inline sta
     '<script type="module" src="/assets/app.js"></script>',
   ]);
 });
+
+it("escapes URL attributes while keeping script and style source intact", () => {
+  const url = '/assets/main?name="news"&copy;=1&x=&#42;';
+  const css = 'p::after { content: "a < b & c"; }';
+  const js = 'if (a < b && c > d) log("&amp;")';
+  expect(
+    collectHead(
+      {
+        styles: [
+          { type: "external", src: url },
+          { type: "inline", content: css },
+        ],
+        scripts: [
+          { type: "external", value: url },
+          { stage: "head-inline", children: js },
+        ],
+      },
+      (file) => file,
+    ),
+  ).toEqual([
+    '<link rel="stylesheet" href="/assets/main?name=&quot;news&quot;&amp;copy;=1&amp;x=&amp;#42;">',
+    `<style>${css}</style>`,
+    '<script type="module" src="/assets/main?name=&quot;news&quot;&amp;copy;=1&amp;x=&amp;#42;"></script>',
+    `<script>${js}</script>`,
+  ]);
+});
