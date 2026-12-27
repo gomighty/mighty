@@ -6,7 +6,7 @@ import type { AstroConfig, AstroIntegration, IntegrationResolvedRoute } from "as
 
 import { IMAGE_ROUTE } from "#/asset-request/paths";
 import { getPageName, pagesDirectory } from "#/render-request/pages";
-import type { BuildMetadata } from "#/types";
+import type { BuildMetadata, BuildPage } from "#/types";
 
 export default function mighty(): AstroIntegration {
   let resolved: AstroConfig;
@@ -46,8 +46,9 @@ export default function mighty(): AstroIntegration {
       "astro:build:done": async ({ assets }) => {
         const outDir = fileURLToPath(resolved.outDir);
         const pagesDir = pagesDirectory(resolved.root, resolved.srcDir);
-        const relative = (file: string) => path.relative(outDir, file).split(path.sep).join("/");
-        const pages: BuildMetadata["pages"] = Object.create(null);
+        const buildRelativePath = (file: string) =>
+          path.relative(outDir, file).split(path.sep).join("/");
+        const pages: Record<string, BuildPage> = {};
         for (const route of routes) {
           const name = getPageName(route, pagesDir);
           if (!name) continue;
@@ -59,11 +60,11 @@ export default function mighty(): AstroIntegration {
           if (!files?.[0] || files.length !== 1) {
             throw new Error(`Expected one built HTML file for ${name}`);
           }
-          pages[name] = { kind: "prerendered", file: relative(fileURLToPath(files[0])) };
+          pages[name] = { kind: "prerendered", file: buildRelativePath(fileURLToPath(files[0])) };
         }
         const metadata: BuildMetadata = {
           base: resolved.base,
-          serverEntry: relative(
+          serverEntry: buildRelativePath(
             path.join(fileURLToPath(resolved.build.server), resolved.build.serverEntry),
           ),
           pages,
