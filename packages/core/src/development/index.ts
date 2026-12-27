@@ -22,7 +22,7 @@ export async function createDevelopmentInstance(
   const origin = assetOrigin ? new URL(assetOrigin).origin : "";
   const assetBase = origin + ASSET_MOUNT;
   let vite: ViteDevServer;
-  let resolvedBase: string;
+  let pendingBase: string;
   let imageEndpoint: string;
 
   const mightyConfig: AstroInlineConfig = {
@@ -35,7 +35,7 @@ export async function createDevelopmentInstance(
         name: "mighty:middleware",
         hooks: {
           "astro:config:done": ({ config }) => {
-            resolvedBase = config.base;
+            pendingBase = config.base;
           },
           "astro:server:setup": ({ server }) => {
             server.listen = async () => server;
@@ -44,8 +44,7 @@ export async function createDevelopmentInstance(
             server.httpServer = createServer();
             server.bindCLIShortcuts = () => {};
 
-            // Keep the previous base active until the replacement server is ready.
-            imageEndpoint = imagePath(resolvedBase);
+            imageEndpoint = imagePath(pendingBase);
             vite = server;
           },
         },
