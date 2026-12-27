@@ -84,14 +84,16 @@ Call `await server.stop()` when your backend shuts down.
 Set `config.root` when the Astro project root differs from the current working directory.
 
 - In development, Mighty merges `config` with your Astro config file and applies its development settings last.
-- In production, Mighty loads the build directly, so pass any custom `outDir`, `build.server` and `build.serverEntry` values you used to build it.
+- In production, set `config.outDir` if you use a custom output directory.
 
 ```ts
 const server = await createMighty({
   mode: "production",
-  config: { root: "./frontend", outDir: "./release", build: { serverEntry: "main.mjs" } },
+  config: { root: "./frontend", outDir: "./release" },
 });
 ```
+
+Configure your backend or static host to [serve public assets](/guides/core-concepts/production-server#deploy-the-build) from Astro’s client output.
 
 ### Development assets
 
@@ -120,15 +122,11 @@ const server = await createMighty({
 
 By default, `server.render()` returns a complete HTML document with the page’s styles and scripts in both modes.
 
-Return the HTML and status from `server.render()`, or redirect to the built file for a prerendered page in production.
+Return the HTML and status from `server.render()` for both prerendered and on-demand pages.
 
 ```ts
-async function renderPage(request: Request, page: string) {
+async function renderPage(page: string) {
   const result = await server.render({ page });
-
-  if ("redirectTo" in result) {
-    return Response.redirect(new URL(result.redirectTo, request.url));
-  }
 
   if (result.status === 404) {
     return new Response(result.content, { status: 404 });
@@ -140,8 +138,6 @@ async function renderPage(request: Request, page: string) {
   });
 }
 ```
-
-Configure your backend or static host to serve Astro’s client output.
 
 In development, the same handler returns the Vite error overlay with status 500 when rendering fails.
 

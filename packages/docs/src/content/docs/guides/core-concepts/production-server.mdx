@@ -7,11 +7,18 @@ Mighty’s production server uses your Astro build to handle render requests.
 
 ## How it works
 
-Mighty reads Astro’s build manifest to find pages, renderers, styles and scripts.
+- Mighty renders on-demand pages as complete HTML documents by default, or as [partials](/guides/backend-adapters/write-your-own-adapter#partial-option) on request.
+- Your backend serves prerendered pages at the requested URL without redirecting the browser.
 
-It renders on-demand pages as complete HTML documents by default, or [partials](/guides/backend-adapters/write-your-own-adapter#partial-option) if requested.
+## Deploy the build
 
-For a prerendered page, the adapter redirects to the HTML file Astro built.
+Run `astro build` and deploy the output directory (`dist` by default) with your backend.
+
+- Serve styles, scripts, fonts and images from `dist/client` under Astro’s `base` path.
+- Keep prerendered HTML files where Astro wrote them so your backend can read them.
+- You can omit `dist/server` if all pages are prerendered and you don’t optimize images at request time.
+
+Keep protected HTML files out of public static routes because direct requests bypass your backend’s access checks and caching rules.
 
 ## Run the production server
 

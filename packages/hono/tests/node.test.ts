@@ -109,11 +109,12 @@ it.each([
   vi.stubEnv("NODE_ENV", env);
   const app = new Hono()
     .use(await fixture.start(mode))
-    .get("/", (c) => c.render({ page: "index" }))
+    .get("/about-us", (c) => c.render({ page: "index" }))
     .get("*", (c) => c.text("backend"));
-  const response = await app.request("/");
-  expect(response.status).toBe(302);
-  expect(response.headers.get("Location")).toBe("/index.html");
+  const response = await app.request("/about-us");
+  expect(response.status).toBe(200);
+  expect(response.headers.has("Location")).toBe(false);
+  expect(await response.text()).toContain("<p>Hello World!</p>");
   expect(await (await app.request("/@fs/image.png")).text()).toBe("backend");
   expect(await (await app.request("/__mighty__/@vite/client")).text()).toBe("backend");
 });

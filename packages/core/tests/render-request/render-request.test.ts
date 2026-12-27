@@ -26,7 +26,7 @@ const modes: Mode[] = [
     name: "production",
     start: async (fixture, config = {}) => {
       await fixture.build({ config });
-      const { render } = await fixture.startProdServer({ config });
+      const { render } = await fixture.startProdServer();
       return render;
     },
   },
@@ -105,6 +105,9 @@ describe.each(modes)("render requests in $name", (mode) => {
 
     it.each([
       ["an unknown page name", "non-existent"],
+      ["a directory name without /index", "nested"],
+      ["Astro’s internal image endpoint", "_image"],
+      ["a Markdown page", "about"],
       ["a _-prefixed file", "_helper"],
       ["a dynamic route", "[slug]"],
     ])("returns 404 for %s", async (_, page) => {
@@ -126,9 +129,7 @@ describe.each(modes)("render requests in $name", (mode) => {
         props: {},
       });
       const content = expect.stringContaining("<p>Prerendered</p>");
-      expect(response).toEqual(
-        mode.name === "dev" ? { status: 200, content } : { redirectTo: "/prerendered/index.html" },
-      );
+      expect(response).toEqual({ status: 200, content });
     });
   });
 

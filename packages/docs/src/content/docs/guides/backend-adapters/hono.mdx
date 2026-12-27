@@ -155,7 +155,11 @@ const { posts } = Astro.props;
 
 By default, `c.render()` returns a complete HTML document.
 
-In production, Hono redirects requests for prerendered pages to the files Astro built.
+If you set `export const prerender = true` in `about.astro`, this route serves the page at `/about-us` without a redirect.
+
+```ts
+app.get("/about-us", (c) => c.render({ page: "about" }));
+```
 
 Unknown pages return 404.
 
@@ -278,24 +282,14 @@ export default defineConfig({
 });
 ```
 
-After running `astro build --root ./astro`, deploy the entire `astro/dist` directory with your backend and serve static files from `astro/dist/client`.
+After running `astro build --root ./astro`, [deploy `astro/dist`](/guides/core-concepts/production-server#deploy-the-build) with your backend and serve public assets from `astro/dist/client`.
 
 #### Custom build paths
 
-| Astro setting                         | What to change in Hono                                                                                                     |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `root`                                | Build with `astro build --root ./pages-app` and use `mighty({ config: { root: "./pages-app" } })`.                         |
-| `outDir`                              | Pass the same directory to `mighty({ config: { outDir: "./output" } })` and serve static files from `astro/output/client`. |
-| `build.server` or `build.serverEntry` | Pass the same settings to `mighty()` as in your Astro config.                                                              |
-
-For example, if Astro builds your server entry at `astro/dist/custom/server/main.mjs`, register the middleware with these paths.
+If your build is in `pages-app/release`, pass only the project root and output directory to `mighty()`.
 
 ```ts
-app.use(
-  mighty({
-    config: {
-      build: { server: "./custom/server", serverEntry: "main.mjs" },
-    },
-  }),
-);
+app.use(mighty({ config: { root: "./pages-app", outDir: "./release" } }));
 ```
+
+If you customize `build.client`, serve public assets from that directory.
