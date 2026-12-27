@@ -68,16 +68,14 @@ export function collectHead(
   return head;
 }
 
-// Only private tag arrays are registered. A null entry defers parsing until
-// the first full render, and dropping the array releases its fragment.
+const unparsedHead = null;
 const fragments = new WeakMap<readonly string[], DefaultTreeAdapterTypes.DocumentFragment | null>();
 
 export function prepareHead(tags: readonly string[]): readonly string[] {
-  fragments.set(tags, null);
+  fragments.set(tags, unparsedHead);
   return Object.freeze(tags);
 }
 
-// Keep only the latest full head per environment. Many routes can share a large stylesheet.
 const devHeads = new WeakMap<RunnableDevEnvironment, readonly string[]>();
 
 export function prepareDevHead(
@@ -85,7 +83,6 @@ export function prepareDevHead(
   tags: readonly string[],
 ): readonly string[] {
   const previous = devHeads.get(env);
-  // HMR can change any style, script or URL. Compare the freshly serialized tags in order.
   if (previous?.length === tags.length && tags.every((tag, i) => tag === previous[i])) {
     return previous;
   }
