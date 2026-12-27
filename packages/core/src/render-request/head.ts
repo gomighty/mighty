@@ -1,8 +1,8 @@
 import type { RouteInfo } from "astro";
-import { defaultTreeAdapter, html, parse, parseFragment, serialize, serializeOuter } from "parse5";
+import { escape as escapeHTML } from "html-escaper";
+import { CommentNode, HTMLElement, type Node, parse, TextNode } from "node-html-parser";
 import type { DevStyle } from "virtual:astro:dev-css-all";
 
-import { parseLargeTextDocument } from "#/render-request/parseLargeTextDocument";
 import type { MightyPartialResult } from "#/types";
 
 /** Combine partials in document order, keeping the first occurrence of each head asset. */
@@ -15,22 +15,53 @@ function serializeHeadTag(
   attributes: Record<string, string>,
   content = "",
 ): string {
-  const attrs = Object.entries(attributes).map(([name, value]) => ({ name, value }));
-  const element = defaultTreeAdapter.createElement(tagName, html.NS.HTML, attrs);
-  if (content) defaultTreeAdapter.insertText(element, content);
-  return serializeOuter(element);
+  const element = new HTMLElement(tagName, {});
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, escapeHTML(value));
+  }
+  if (content) element.textContent = content;
+  return element.toString();
+}
+
+const headTags = new Set(
+  "base basefont bgsound link meta noframes noscript script style template title".split(" "),
+);
+
+function isWhitespaceOrComment(node?: Node): boolean {
+  return (
+    node instanceof CommentNode || (node instanceof TextNode && !/[^\t\n\f\r ]/.test(node.rawText))
+  );
+}
+
+function ensureElement(parent: HTMLElement, name: "html" | "head" | "body", from = 0): HTMLElement {
+  const nodes = parent.childNodes;
+  while (isWhitespaceOrComment(nodes[from])) from++;
+  const first = nodes[from];
+  if (first instanceof HTMLElement && first.localName === name) return first;
+
+  let end = nodes.length;
+  if (name === "head") {
+    end = from;
+    while (
+      isWhitespaceOrComment(nodes[end]) ||
+      headTags.has(nodes[end]?.rawTagName.toLowerCase() ?? "")
+    )
+      end++;
+  }
+
+  const element = new HTMLElement(name, {}, "", parent);
+  element.set_content(nodes.splice(from, end - from, element));
+  return element;
 }
 
 export function renderDocument(result: MightyPartialResult): string {
-  const document = parseLargeTextDocument(result.content) ?? parse(result.content);
-  const root = document.childNodes.find((node) => "tagName" in node);
-  const head = root?.childNodes.find((node) => "tagName" in node);
-  if (head?.tagName !== "head") throw new Error("Missing document head");
-
-  const assets = parseFragment(renderHead(result));
-  for (const asset of assets.childNodes) defaultTreeAdapter.appendChild(head, asset);
-  const hasDoctype = document.childNodes.some((node) => node.nodeName === "#documentType");
-  return (hasDoctype ? "" : "<!DOCTYPE html>") + serialize(document);
+  const source = result.content.replace(/^[\t\n\f\r ]*<!doctype\s+html\s*>/i, "");
+  const document = parse(source, { comment: true, parseNoneClosedTags: true });
+  const root = ensureElement(document, "html");
+  const head = ensureElement(root, "head");
+  ensureElement(root, "body", root.childNodes.indexOf(head) + 1);
+  head.appendChild(new TextNode(renderHead(result)));
+  return "<!DOCTYPE html>" + document.toString();
 }
 
 export function collectHead(
