@@ -1,6 +1,5 @@
 import type { RouteInfo, SSRResult } from "astro";
 import { type AstroComponentFactory, createComponent } from "astro/runtime/server/index.js";
-import { escape as escapeHTML } from "html-escaper";
 import type { DevStyle } from "virtual:astro:dev-css-all";
 
 import type { MightyHead, MightyHeadElement } from "#/types";
@@ -13,12 +12,7 @@ export function withHead(
   return createComponent(
     (result: SSRResult, props, slots) => {
       for (const style of styles) result.styles.add(style);
-      for (const script of scripts) {
-        const { src } = script.props;
-        result.scripts.add(
-          src ? { ...script, props: { ...script.props, src: escapeHTML(src) } } : script,
-        );
-      }
+      for (const script of scripts) result.scripts.add(script);
       return page(result, props, slots);
     },
     page.moduleId,

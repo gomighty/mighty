@@ -54,12 +54,33 @@ describe.each(modes)("render requests in $name", (mode) => {
       });
     });
 
+    it("keeps JSON-LD ahead of managed CSS and JSON inside main", async () => {
+      const data = JSON.stringify({ title: "R&D 🦊 東京 ".repeat(9000), label: "&lt;example&gt;" });
+      const result = await render({ page: "data", props: { data } });
+      assert("content" in result && result.status === 200);
+      const metadata = `<script type="application/ld+json">${data}</script>`;
+      expect(result.content).toContain(metadata);
+      expect(result.content.indexOf("<style")).toBeGreaterThan(result.content.indexOf(metadata));
+      expect(result.content).toContain(
+        `<main><script type="application/json">${data}</script></main>`,
+      );
+    });
+
     it("preserves the authored title and inline script before the form", async () => {
       const result = await render({ page: "form" });
       assert("content" in result && result.status === 200);
       expect(result.content).toContain("<!DOCTYPE html><title>Draft</title>");
       expect(result.content).toContain('window.marker = "</head>";');
       expect(result.content).toContain('<form><input name="draft"></form>');
+    });
+
+    it("keeps indentation and escaped comparisons in a large code example", async () => {
+      const line = "    if (x < y) print(x);\n";
+      const result = await render({ page: "code", props: { code: line.repeat(3000) } });
+      assert("content" in result && result.status === 200);
+      const expected = "    if (x &lt; y) print(x);\n".repeat(3000);
+      expect(result.content).toContain(`<pre><code>\n${expected}</code></pre>`);
+      expect(result.content).toContain("<figcaption>Example</figcaption>");
     });
 
     it("returns head assets separately for an explicit partial", async () => {
@@ -77,6 +98,13 @@ describe.each(modes)("render requests in $name", (mode) => {
       });
     });
 
+    it("preserves escaped markup and literal references in large text props", async () => {
+      const title = "<script>&lt; 🦊 ".repeat(5000);
+      const result = await render({ page: "index", props: { title } });
+      assert("content" in result && result.status === 200);
+      expect(result.content).toContain(`<p>${"&lt;script&gt;&amp;lt; 🦊 ".repeat(5000)}</p>`);
+    });
+
     it("rejects partial render errors", async () => {
       await expect(render({ page: "error", partial: true })).rejects.toThrow("Render failed");
     });
@@ -85,6 +113,13 @@ describe.each(modes)("render requests in $name", (mode) => {
       await expect(render({ page: "prerendered", partial: true })).rejects.toThrow(
         "cannot be rendered as a partial",
       );
+    });
+
+    it("keeps blank lines and indentation before escaped text in pre", async () => {
+      const prose = "Sample 🦊 ".repeat(8000);
+      const result = await render({ page: "indent", props: { text: "    \n\n\t& " + prose } });
+      assert("content" in result && result.status === 200);
+      expect(result.content).toContain(`<pre>    \n\n\t&amp; ${prose}</pre>`);
     });
 
     it("renders a nested page by its path", async () => {
@@ -118,6 +153,14 @@ describe.each(modes)("render requests in $name", (mode) => {
       await expect(render({ page: "prerendered", props: { title: "Hello" } })).rejects.toThrow(
         "Page prerendered is prerendered",
       );
+    });
+
+    it("preserves sparse escapes through the end of a long paragraph", async () => {
+      const title = "Research & development in a long article. ".repeat(20000) + "&lt;end&gt;";
+      const result = await render({ page: "index", props: { title } });
+      assert("content" in result && result.status === 200);
+      const expected = "Research &amp; development in a long article. ".repeat(20000);
+      expect(result.content).toContain(`<p>${expected}&amp;lt;end&amp;gt;</p>`);
     });
 
     it("accepts empty props for a prerendered page", async () => {
