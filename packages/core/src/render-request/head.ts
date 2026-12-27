@@ -39,7 +39,7 @@ export function collectHead(
   route: Pick<RouteInfo, "styles" | "scripts">,
   assetUrl: (file: string) => string,
   devStyles?: Iterable<DevStyle>,
-): string[] {
+): readonly string[] {
   const head = route.styles.map((style) =>
     style.type === "inline"
       ? serializeHeadTag("style", {}, style.content)
@@ -65,15 +65,14 @@ export function collectHead(
       head.push(serializeHeadTag("script", { type: "module" }, script.value));
     }
   }
-  return head;
+  return devStyles === undefined ? prepareHead(head) : head;
 }
 
-// Only private tag arrays are registered. A null entry defers parsing until
-// the first full render, and dropping the array releases its fragment.
+const unparsedHead = null;
 const fragments = new WeakMap<readonly string[], DefaultTreeAdapterTypes.DocumentFragment | null>();
 
 export function prepareHead(tags: readonly string[]): readonly string[] {
-  fragments.set(tags, null);
+  fragments.set(tags, unparsedHead);
   return Object.freeze(tags);
 }
 
