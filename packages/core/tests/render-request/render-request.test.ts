@@ -1,5 +1,6 @@
 import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
+import { parse } from "node-html-parser";
 import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import type { MightyInstance } from "#/index";
@@ -92,10 +93,11 @@ describe.each(modes)("render requests in $name", (mode) => {
 
     it("passes shared context to getContext()", async () => {
       const request = { page: "context", context: { user: { id: 1 } } };
-      await expect(render(request)).resolves.toEqual({
-        status: 200,
-        content: expect.stringContaining('<body><p>Context: {"user":{"id":1}}</p></body>'),
-      });
+      const result = await render(request);
+      assert("content" in result && result.status === 200);
+      expect(parse(result.content).querySelector("body > p")?.textContent).toBe(
+        'Context: {"user":{"id":1}}',
+      );
     });
 
     it.each([

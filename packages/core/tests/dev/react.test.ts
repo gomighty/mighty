@@ -21,7 +21,6 @@ it("renders a React island and serves its hydration module from the asset origin
   const astroIslandContent = getContentFromMatchingTags({
     html: response.content,
     tag: "astro-island",
-    fragment: true,
   });
 
   expect(astroIslandContent.length).toBe(1);
@@ -30,7 +29,6 @@ it("renders a React island and serves its hydration module from the asset origin
   const astroIslands = getMatchingTags({
     html: response.content,
     tag: "astro-island",
-    fragment: true,
   });
   const componentUrl = astroIslands[0]?.properties["component-url"];
   assert(typeof componentUrl === "string");
