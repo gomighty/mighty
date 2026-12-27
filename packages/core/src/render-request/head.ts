@@ -67,12 +67,11 @@ export function collectHead(
   return devStyles === undefined ? prepareHead(head) : head;
 }
 
-// Only production registers its private tag arrays. The instance owns their
-// lifetime, and a null entry defers parsing until the first full render.
+const unparsedHead = null;
 const fragments = new WeakMap<readonly string[], DefaultTreeAdapterTypes.DocumentFragment | null>();
 
 export function prepareHead(tags: string[]): readonly string[] {
-  fragments.set(tags, null);
+  fragments.set(tags, unparsedHead);
   return Object.freeze(tags);
 }
 
