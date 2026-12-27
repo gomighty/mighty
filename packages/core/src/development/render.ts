@@ -33,7 +33,6 @@ export async function render(
     const { devCSSMap } = await runner.import<typeof DevCSS>("virtual:astro:dev-css-all");
     const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
     const styles = await devCSSMap.get(route.routeData.component)?.();
-    // Islands can request the same module concurrently. Recheck Vite on the next render.
     const moduleUrls = new Map<string, Promise<string>>();
     function resolveAsset(id: string) {
       const cached = moduleUrls.get(id);

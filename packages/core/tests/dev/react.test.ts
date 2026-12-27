@@ -65,7 +65,7 @@ it("resolves a shared island renderer once per render and picks up Vite changes"
 
   async function rendererUrls() {
     const { content } = await render({ page: "repeated", partial: true });
-    return getMatchingTags({ html: content, tag: "astro-island", fragment: true }).map(
+    return getMatchingTags({ html: content, tag: "astro-island" }).map(
       ({ properties }) => properties["renderer-url"],
     );
   }
