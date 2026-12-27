@@ -55,7 +55,6 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
   const pending = [...document.childNodes];
   for (const node of pending) {
     if (!("tagName" in node) || node.namespaceURI !== html.NS.HTML) continue;
-    // Traverse Astro wrappers without treating their own text as eligible.
     if (node.tagName === "astro-island" || node.tagName === "astro-slot") {
       pending.push(...node.childNodes);
       continue;
