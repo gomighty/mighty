@@ -37,21 +37,19 @@ export function collectHead(
       : { props: { rel: "stylesheet", href: assetUrl(style.src) }, children: "" },
   );
   const scripts: MightyHeadElement[] = [];
-  function addModule(file: string) {
-    scripts.push({ props: { type: "module", src: assetUrl(file) }, children: "" });
-  }
+
   if (devStyles) {
-    addModule("/@vite/client");
+    scripts.push({ props: { type: "module", src: assetUrl("/@vite/client") }, children: "" });
     for (const { id, content, url } of devStyles) {
       styles.push({ props: { "data-vite-dev-id": id }, children: content });
-      addModule(url);
+      scripts.push({ props: { type: "module", src: assetUrl(url) }, children: "" });
     }
   }
   for (const script of route.scripts) {
     if ("stage" in script) {
       if (script.stage === "head-inline") scripts.push({ props: {}, children: script.children });
     } else if (script.type === "external") {
-      addModule(script.value);
+      scripts.push({ props: { type: "module", src: assetUrl(script.value) }, children: "" });
     } else {
       scripts.push({ props: { type: "module" }, children: script.value });
     }
