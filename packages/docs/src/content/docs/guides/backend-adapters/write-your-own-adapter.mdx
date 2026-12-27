@@ -118,7 +118,9 @@ const server = await createMighty({
 
 ## Render pages from your backend code
 
-By default, `server.render()` returns a complete HTML document with the page’s styles and scripts in both modes.
+By default, `server.render()` returns Astro’s page HTML. Astro places managed styles and scripts at its head insertion point. It can omit the `<html>`, `<head>` and `<body>` tags when the page omits them.
+
+Use an explicit `<head>` in the layout if the page only returns text or raw HTML and needs managed assets. Without an insertion point, Astro can omit these assets, including the Vite client during development.
 
 Return the HTML and status from `server.render()`, or redirect to the built file for a prerendered page in production.
 
@@ -195,9 +197,24 @@ Prerendered pages cannot read shared context.
 
 Set `partial: true` to embed an on-demand page in another document.
 
-Place the fragment from `result.content` in the body and use `renderHead()` from `@gomighty/core` to include its styles and scripts in the head.
+Place `result.content` in the body of the surrounding document. Your adapter renders the assets in `result.head.styles` and `result.head.scripts`. These arrays replace the previous list of HTML strings and the `renderHead()` helper.
 
-When combining partials, pass them to `renderHead()` in document order to avoid duplicate tags.
+For example, a production partial can return this result.
+
+```json
+{
+  "status": 200,
+  "content": "<p>Hello</p>",
+  "head": {
+    "styles": [{ "props": { "rel": "stylesheet", "href": "/assets/theme.css" }, "children": "" }],
+    "scripts": [{ "props": { "type": "module", "src": "/assets/app.js" }, "children": "" }]
+  }
+}
+```
+
+Render styles first, then scripts, preserving each array’s order. Use `<link>` for styles with `props.rel === "stylesheet"`, `<style>` for other styles and `<script>` for scripts. Escape the raw `props` values as HTML attributes exactly once. Treat `children` as trusted CSS or JavaScript from the page.
+
+When combining partials, deduplicate by tag, attributes and content, keeping the first occurrence in document order.
 
 ## Provide helper functions
 

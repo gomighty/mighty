@@ -1,0 +1,14 @@
+---
+export const prerender = false;
+const { data } = Astro.props;
+---
+
+<script type="application/ld+json" set:html={data}></script>
+<main>
+  <script type="application/json" set:html={data}></script>
+</main>
+<style is:global>
+  main {
+    color: red;
+  }
+</style>
