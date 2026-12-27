@@ -4,9 +4,8 @@ import { pathToFileURL } from "node:url";
 import type { AstroInlineConfig, RouteData, SSRManifest } from "astro";
 
 import { createImageHandler } from "#/asset-request/image";
-import { collectHead } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
-import { renderPage } from "#/render-request/renderPage";
+import type * as Renderer from "#/render-request/renderPage";
 import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
 
 import type { MightyRenderRequest, ProductionInstance } from "./types.ts";
@@ -31,6 +30,7 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
   );
   const pages = indexPages(manifest);
   const image = await createImageHandler(manifest);
+  let renderer: typeof Renderer | undefined;
 
   function assetUrl(file: string) {
     if (!file || file.startsWith("data:")) return file;
@@ -57,6 +57,8 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
         return { redirectTo: getPrerenderedPath(route.routeData, manifest) };
       }
 
+      renderer ??= await import("#/render-request/renderPage");
+      const { collectHead, renderPage } = renderer;
       const { component } = route.routeData;
       const load = manifest.pageMap?.get(component);
       if (!load) throw new Error(`The build has no entry module for ${component}`);

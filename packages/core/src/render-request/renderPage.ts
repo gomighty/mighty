@@ -8,6 +8,8 @@ import type { MightyHead, MightyRenderResult } from "#/types";
 import { withHead } from "./head.ts";
 import type { ResolvedRenderRequest } from "./resolveRenderRequest.ts";
 
+export { collectHead } from "./head.ts";
+
 export async function renderPage(
   request: Exclude<ResolvedRenderRequest, { kind: "notFound" }>,
   page: AstroComponentFactory,
