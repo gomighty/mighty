@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import type { IntegrationResolvedRoute, RouteData, RouteInfo, SSRManifest } from "astro";
 
-import type { PageKind } from "#src/types";
+import type { PageKind } from "#/types";
 
 export type AstroPage = { kind: PageKind; route: RouteInfo };
 

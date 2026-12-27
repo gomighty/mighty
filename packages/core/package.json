@@ -24,7 +24,7 @@
   ],
   "type": "module",
   "imports": {
-    "#src/*": "./src/*.ts"
+    "#/*": "./src/*.ts"
   },
   "exports": {
     ".": "./src/index.ts",

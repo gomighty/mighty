@@ -4,9 +4,9 @@ import { type AstroInlineConfig, dev as astroDev } from "astro";
 import { mergeConfig } from "astro/config";
 import type { ViteDevServer } from "vite";
 
-import { createImageHandler } from "#src/asset-request/image";
-import { ASSET_MOUNT, IMAGE_ROUTE, isDevAsset } from "#src/asset-request/paths";
-import type { DevelopmentInstance, MightyRenderRequest } from "#src/types";
+import { createImageHandler } from "#/asset-request/image";
+import { ASSET_MOUNT, IMAGE_ROUTE, isDevAsset } from "#/asset-request/paths";
+import type { DevelopmentInstance, MightyRenderRequest } from "#/types";
 
 import { serveViteAsset } from "./assets.ts";
 import { loadSsr, render } from "./render.ts";

@@ -1,4 +1,4 @@
-import type { MightyRenderRequest, NotFound, PageKind } from "#src/types";
+import type { MightyRenderRequest, NotFound, PageKind } from "#/types";
 
 export function resolveRenderRequest<Page extends { kind: PageKind }>(
   request: MightyRenderRequest,

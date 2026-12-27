@@ -1,6 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import type { MightyContext } from "#src/types";
+import type { MightyContext } from "#/types";
 
 const STORE_KEY: unique symbol = Symbol.for("@gomighty/core/context");
 const globalWithStore = globalThis as typeof globalThis & {

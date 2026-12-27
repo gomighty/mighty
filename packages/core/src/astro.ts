@@ -4,9 +4,9 @@ import { fileURLToPath } from "node:url";
 
 import type { AstroConfig, AstroIntegration, IntegrationResolvedRoute } from "astro";
 
-import { IMAGE_ROUTE } from "#src/asset-request/paths";
-import { getPageName, pagesDirectory } from "#src/render-request/pages";
-import type { BuildMetadata, BuildPage } from "#src/types";
+import { IMAGE_ROUTE } from "#/asset-request/paths";
+import { getPageName, pagesDirectory } from "#/render-request/pages";
+import type { BuildMetadata, BuildPage } from "#/types";
 
 export default function mighty(): AstroIntegration {
   let resolved: AstroConfig;

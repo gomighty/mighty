@@ -5,7 +5,7 @@ import path from "node:path";
 import { build, type AstroInlineConfig } from "astro";
 import { mergeConfig } from "astro/config";
 
-import { createMighty, type MightyInstance, type MightyOptions } from "#src/index";
+import { createMighty, type MightyInstance, type MightyOptions } from "#/index";
 
 type DevInstance = Extract<MightyInstance, { mode: "development" }>;
 type ProdInstance = Extract<MightyInstance, { mode: "production" }>;

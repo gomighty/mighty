@@ -10,7 +10,7 @@ import { Aside, FileTree } from "@astrojs/starlight/components";
 
 While Mighty provides backend adapters for Laravel and Hono, you might want to use another backend.
 
-Mighty provides the same adapter interface on Node.js and Bun.
+Mighty provides a Node.js-based adapter interface, making it easy to add support for your favorite backend.
 
 ## Backend adapter building pieces
 
@@ -55,7 +55,7 @@ Your project should have at the very least:
 
 ## Start Mighty's development and production servers
 
-Configure Astro to use Mighty’s adapter and run `astro build` before starting your backend in production.
+Configure Astro to use Mighty’s Node.js adapter and run `astro build` before starting your backend in production.
 
 ```ts title="astro.config.ts"
 import mighty from "@gomighty/core/astro";
