@@ -2,7 +2,7 @@ import type { RouteInfo, SSRResult } from "astro";
 import { type AstroComponentFactory, createComponent } from "astro/runtime/server/index.js";
 import type { DevStyle } from "virtual:astro:dev-css-all";
 
-import type { MightyHead, MightyHeadElement } from "#/types";
+import type { MightyHead, MightyHeadElement } from "#src/types";
 
 export function withHead(
   page: AstroComponentFactory,

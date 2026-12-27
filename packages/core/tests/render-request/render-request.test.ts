@@ -3,7 +3,7 @@ import type { AstroInlineConfig } from "astro";
 import { parse } from "node-html-parser";
 import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import type { MightyInstance } from "#/index";
+import type { MightyInstance } from "#src/index";
 
 type Render = MightyInstance["render"];
 

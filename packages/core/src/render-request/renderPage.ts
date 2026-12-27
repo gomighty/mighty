@@ -2,8 +2,8 @@ import type { SSRManifest } from "astro";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 
-import { runInContext } from "#/shared-context";
-import type { MightyHead, MightyRenderRequest, MightyRenderResult, PageKind } from "#/types";
+import { runInContext } from "#src/shared-context";
+import type { MightyHead, MightyRenderRequest, MightyRenderResult, PageKind } from "#src/types";
 
 import { withHead } from "./head.ts";
 

@@ -6,11 +6,11 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type * as DevCSS from "virtual:astro:dev-css-all";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
-import { collectHead } from "#/render-request/head";
-import { indexPages } from "#/render-request/pages";
-import { renderPage } from "#/render-request/renderPage";
-import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
-import type { MightyRenderRequest, MightyRenderResult } from "#/types";
+import { collectHead } from "#src/render-request/head";
+import { indexPages } from "#src/render-request/pages";
+import { renderPage } from "#src/render-request/renderPage";
+import { resolveRenderRequest } from "#src/render-request/resolveRenderRequest";
+import type { MightyRenderRequest, MightyRenderResult } from "#src/types";
 
 import { renderErrorOverlay } from "./overlay.ts";
 

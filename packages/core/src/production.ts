@@ -4,11 +4,11 @@ import { pathToFileURL } from "node:url";
 
 import type { AstroInlineConfig, SSRManifest } from "astro";
 
-import { createImageHandler } from "#/asset-request/image";
-import { IMAGE_ROUTE } from "#/asset-request/paths";
-import { indexPages } from "#/render-request/pages";
-import type * as RenderPageModule from "#/render-request/renderPage";
-import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
+import { createImageHandler } from "#src/asset-request/image";
+import { IMAGE_ROUTE } from "#src/asset-request/paths";
+import { indexPages } from "#src/render-request/pages";
+import type * as RenderPageModule from "#src/render-request/renderPage";
+import { resolveRenderRequest } from "#src/render-request/resolveRenderRequest";
 
 import type { BuildMetadata, MightyRenderRequest, ProductionInstance } from "./types.ts";
 
@@ -94,7 +94,7 @@ async function loadRenderer(entry: string) {
       const load = manifest.pageMap?.get(component);
       if (!load) throw new Error(`The build has no entry module for ${component}`);
 
-      renderPageModule ??= await import("#/render-request/renderPage");
+      renderPageModule ??= await import("#src/render-request/renderPage");
       const { collectHead, renderPage } = renderPageModule;
       const page = await (await load()).page();
       return renderPage(

@@ -1,6 +1,6 @@
 import { expect, it } from "vite-plus/test";
 
-import { collectHead } from "#/render-request/head";
+import { collectHead } from "#src/render-request/head";
 
 it("returns unescaped asset descriptors in source order for partials", () => {
   const url = 'theme.css?name="news"&copy;=1';

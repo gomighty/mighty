@@ -12,7 +12,7 @@ The Hono adapter lets you render Astro pages from your routes with `c.render()`.
 
 ## Installation
 
-Follow the [manual setup](#manual-setup) for Node.js.
+Follow the [manual setup](#manual-setup) for Node.js or [Bun](#bun). Both runtimes use the same Hono middleware and Astro adapter.
 
 ## Getting started
 
@@ -52,6 +52,7 @@ import { Hono } from "hono";
 import { mighty } from "@gomighty/hono";
 
 const app = new Hono().use(mighty());
+app.get("/", (c) => c.render({ page: "index" }));
 
 export default app;
 ```
@@ -266,9 +267,7 @@ Install the Hono adapter and its dependencies from the root of your project.
 npm install @gomighty/hono hono@4.13.23 astro@7.5.0 vite@8.4.3
 ```
 
-These examples use Node.js 24, ES modules (`"type": "module"`) and the default Astro root of `./astro`.
-
-### Node.js
+These examples use ES modules (`"type": "module"`) and the default Astro root of `./astro`.
 
 Set `adapter` to `mighty()` in your Astro config.
 
@@ -284,7 +283,30 @@ export default defineConfig({
 
 After running `astro build --root ./astro`, [deploy `astro/dist`](/guides/core-concepts/production-server#deploy-the-build) with your backend and serve public assets from `astro/dist/client`.
 
-#### Custom build paths
+### Node.js
+
+On Node.js 24, start your Hono app with your usual Node.js server entry point. Set `NODE_ENV=development` while editing pages and `NODE_ENV=production` when serving the build.
+
+### Bun
+
+Mighty supports Bun 1.4.4, the version tested in CI. Bun serves the default Hono export in [`src/app.ts`](#run-the-development-server) directly.
+
+Run this from the project root to start development with Vite CSS hot updates.
+
+```sh
+NODE_ENV=development bun src/app.ts
+```
+
+For production, build the Astro project with Node.js 24, then start the same app with Bun.
+
+```sh
+npx astro build --root ./astro
+NODE_ENV=production bun src/app.ts
+```
+
+You can build on a separate machine. Only the build step uses Node.js in this setup. Keep the [build output](/guides/core-concepts/production-server#deploy-the-build) alongside the app and install runtime dependencies for the deployment platform, including `sharp` if you optimize images at request time.
+
+### Custom build paths
 
 If your build is in `pages-app/release`, pass only the project root and output directory to `mighty()`.
 
