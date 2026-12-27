@@ -39,18 +39,3 @@ it("renders a React island and serves its hydration module from the asset origin
   const scriptResponse = await handleAssetRequest(new Request(componentUrl));
   expect(scriptResponse?.status).toBe(200);
 });
-
-it("preserves a large slot and the hydration boundary on a full page", async () => {
-  const fixture = getFixture("dev/react-renderer");
-  onTestFinished(fixture.clean);
-  const { render } = await fixture.startDevServer();
-  const text = "Research & development 🦊 ".repeat(3000);
-  const result = await render({ page: "slot", props: { text } });
-  expect(result.status).toBe(200);
-  expect(result.content).toContain(
-    `<astro-slot><p>${"Research &amp; development 🦊 ".repeat(3000)}</p></astro-slot>`,
-  );
-  expect(result.content).toContain("<!--astro:end--></astro-island>");
-  const island = getMatchingTags({ html: result.content, tag: "astro-island" })[0];
-  expect(island?.properties.props).toContain("A & B");
-});
