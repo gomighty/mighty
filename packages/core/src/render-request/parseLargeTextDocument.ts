@@ -1,6 +1,9 @@
 import { unescape as unescapeHTML } from "html-escaper";
 import { type DefaultTreeAdapterTypes, defaultTreeAdapter, ErrorCodes, html, parse } from "parse5";
 
+const minReferenceLimit = 4096;
+const maxReferenceLimit = 100_000;
+const codeUnitsPerReference = 48;
 const astroEscapes = ["&amp;", "&lt;", "&gt;", "&quot;", "&#39;"];
 
 const textContainers = new Set([
@@ -38,9 +41,11 @@ export function parseLargeTextDocument(content: string): DefaultTreeAdapterTypes
   )
     return null;
 
-  // Above 4096 escapes, require an average of 48 UTF-16 code units per escape.
   // Cap html-escaper's temporary allocations even for very large text nodes.
-  const referenceLimit = Math.min(100_000, Math.max(4096, Math.floor(text.length / 48)));
+  const referenceLimit = Math.min(
+    maxReferenceLimit,
+    Math.max(minReferenceLimit, Math.floor(text.length / codeUnitsPerReference)),
+  );
   let references = 0;
   for (let i = text.indexOf("&"); i !== -1; i = text.indexOf("&", i + 1)) {
     references++;
