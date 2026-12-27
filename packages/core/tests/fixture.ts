@@ -19,7 +19,7 @@ export function getFixture(fixtureName: string): {
   outDir: string;
   startDevServer: (params?: DevOptions) => Promise<DevInstance>;
   build: (params?: ConfigOptions) => Promise<void>;
-  startProdServer: (params?: ConfigOptions) => Promise<ProdInstance>;
+  startProdServer: () => Promise<ProdInstance>;
   clean: () => Promise<void>;
 } {
   const fixtureRoot = path.join(import.meta.dirname, "..", "fixtures", fixtureName);
@@ -59,8 +59,8 @@ export function getFixture(fixtureName: string): {
       return { ...instance, stop: clean };
     },
     build: (params?: ConfigOptions) => build(config(params?.config)),
-    startProdServer: async (params?: ConfigOptions) => {
-      instance = await createMighty({ mode: "production", config: config(params?.config) });
+    startProdServer: async () => {
+      instance = await createMighty({ mode: "production", config: { outDir } });
 
       return { ...instance, stop: clean };
     },

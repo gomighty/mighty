@@ -26,7 +26,7 @@ const modes: Mode[] = [
     name: "production",
     start: async (fixture, config = {}) => {
       await fixture.build({ config });
-      const { render } = await fixture.startProdServer({ config });
+      const { render } = await fixture.startProdServer();
       return render;
     },
   },
@@ -126,9 +126,7 @@ describe.each(modes)("render requests in $name", (mode) => {
         props: {},
       });
       const content = expect.stringContaining("<p>Prerendered</p>");
-      expect(response).toEqual(
-        mode.name === "dev" ? { status: 200, content } : { redirectTo: "/prerendered/index.html" },
-      );
+      expect(response).toEqual({ status: 200, content });
     });
   });
 

@@ -1,0 +1,27 @@
+---
+import image from "../../../../dev/basic/src/assets/sample.png";
+
+export const prerender = true;
+---
+
+<html lang="en">
+  <head></head>
+  <body>
+    <p>I like coffee</p>
+    <img src={image.src} width={image.width} height={image.height} alt="" />
+    <script>
+      console.log("Coffee");
+    </script>
+  </body>
+</html>
+
+<style>
+  @font-face {
+    font-family: Fixture;
+    src: url("../sample.woff2");
+  }
+
+  p {
+    font-family: Fixture;
+  }
+</style>

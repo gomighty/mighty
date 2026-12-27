@@ -1,32 +1,42 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { RouteData, RouteInfo, SSRManifest } from "astro";
+import type { IntegrationResolvedRoute, RouteData, RouteInfo, SSRManifest } from "astro";
+
+import type { PageKind } from "#/types";
+
+export type AstroPage = { kind: PageKind; route: RouteInfo };
 
 export function indexPages(
-  manifest: Pick<SSRManifest, "routes" | "rootDir" | "srcDir">,
-): ReadonlyMap<string, RouteInfo> {
+  manifest: Pick<SSRManifest, "routes" | "srcDir" | "rootDir">,
+): ReadonlyMap<string, AstroPage> {
   const { routes, rootDir, srcDir } = manifest;
-  const pagesDir = path
-    .relative(fileURLToPath(rootDir.href), fileURLToPath(new URL("pages/", srcDir).href))
-    .split(path.sep)
-    .join("/");
-
-  const pages = new Map<string, RouteInfo>();
+  const pagesDir = pagesDirectory(rootDir, srcDir);
+  const pages = new Map<string, AstroPage>();
   for (const route of routes) {
-    const pageName = getPageName(route.routeData, pagesDir);
-    if (pageName) {
-      pages.set(pageName, route);
-    }
+    const name = getPageName(route.routeData, pagesDir);
+    if (!name) continue;
+    pages.set(name, { kind: route.routeData.prerender ? "prerendered" : "onDemand", route });
   }
   return pages;
 }
 
-function getPageName(route: RouteData, pagesDir: string): string | undefined {
+export function pagesDirectory(rootDir: URL, srcDir: URL): string {
+  return path
+    .relative(fileURLToPath(rootDir.href), fileURLToPath(new URL("pages/", srcDir).href))
+    .split(path.sep)
+    .join("/");
+}
+
+export function getPageName(
+  route: RouteData | IntegrationResolvedRoute,
+  pagesDir: string,
+): string | undefined {
   if (route.type !== "page" || route.origin !== "project" || route.params.length > 0) {
     return undefined;
   }
-  const relativePath = path.posix.relative(pagesDir, route.component);
+  const file = "component" in route ? route.component : route.entrypoint;
+  const relativePath = path.posix.relative(pagesDir, file);
   const { dir, name, ext } = path.posix.parse(relativePath);
   if (ext !== ".astro" || relativePath.startsWith("../")) {
     return undefined;

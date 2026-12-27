@@ -50,9 +50,16 @@ export type MightyPartialResult = {
 export type NotFound = { status: 404; content: string };
 export type Page = { status: 200; content: string };
 export type Overlay = { status: 500; content: string };
-export type Redirect = { redirectTo: string };
 
-export type MightyRenderResult = Page | MightyPartialResult | NotFound | Overlay | Redirect;
+export type MightyRenderResult = Page | MightyPartialResult | NotFound | Overlay;
+
+export type BuildPage = { kind: "prerendered"; file: string } | { kind: "onDemand" };
+export type PageKind = BuildPage["kind"];
+export type BuildMetadata = {
+  base: string;
+  serverEntry: string;
+  pages: Record<string, BuildPage>;
+};
 
 export type MightyOptions = { config?: AstroInlineConfig } & (
   | { mode: "production"; assetOrigin?: never }
@@ -87,13 +94,12 @@ export type DevelopmentInstance = Instance & {
 export type ProductionInstance = Instance & {
   mode: "production";
   /**
-   * Returns HTML for an on-demand page or a 404 for an unknown page.
-   * For a prerendered page, redirect the browser to the built file at `redirectTo`.
+   * Returns HTML for both on-demand and prerendered pages, or a 404 for an unknown page.
    * Render errors reject the promise.
    */
   render: <Partial extends boolean = false>(
     request: MightyRenderRequest & { partial?: Partial },
-  ) => Promise<Partial extends true ? MightyPartialResult | NotFound : Page | NotFound | Redirect>;
+  ) => Promise<Partial extends true ? MightyPartialResult | NotFound : Page | NotFound>;
 };
 
 export type MightyInstance = DevelopmentInstance | ProductionInstance;

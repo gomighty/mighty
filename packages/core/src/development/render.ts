@@ -34,7 +34,7 @@ export async function render(
     const assetUrl = (file: string) => `${assetBase}/${file.replace(/^\//, "")}`;
     const styles = await devCSSMap.get(route.routeData.component)?.();
     return await renderPage(
-      resolved,
+      { ...request, kind: resolved.kind },
       page.default,
       manifest,
       async (id) => assetUrl(await resolveDevModule(env, manifest.rootDir, id)),

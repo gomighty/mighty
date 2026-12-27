@@ -1,38 +1,22 @@
-import type { RouteInfo } from "astro";
+import type { MightyRenderRequest, NotFound, PageKind } from "#/types";
 
-import type { MightyContext, MightyProps, MightyRenderRequest } from "#/types";
-
-export type ResolvedRenderRequest =
-  | { kind: "notFound"; response: { status: 404; content: string } }
-  | { kind: "prerendered"; route: RouteInfo; partial: false }
-  | {
-      kind: "onDemand";
-      route: RouteInfo;
-      props: MightyProps;
-      context: MightyContext;
-      partial: boolean;
-    };
-
-export function resolveRenderRequest(
+export function resolveRenderRequest<Page extends { kind: PageKind }>(
   request: MightyRenderRequest,
-  pages: ReadonlyMap<string, RouteInfo>,
-): ResolvedRenderRequest {
-  const { page, props = {}, context = {}, partial = false } = request;
-
-  const route = pages.get(page);
-  if (!route) {
-    return { kind: "notFound", response: { status: 404, content: `Page ${page} not found` } };
+  pages: ReadonlyMap<string, Page>,
+): Page | { kind: "notFound"; response: NotFound } {
+  const { page: pageName, props = {}, partial } = request;
+  const page = pages.get(pageName);
+  if (!page) {
+    return { kind: "notFound", response: { status: 404, content: `Page ${pageName} not found` } };
   }
 
-  if (route.routeData.prerender) {
+  if (page.kind === "prerendered") {
     if (partial) {
-      throw new Error(`Page ${page} is prerendered, so it cannot be rendered as a partial.`);
+      throw new Error(`Page ${pageName} is prerendered, so it cannot be rendered as a partial.`);
     }
     if (Object.keys(props).length > 0) {
-      throw new Error(`Page ${page} is prerendered, so a render request cannot pass it props.`);
+      throw new Error(`Page ${pageName} is prerendered, so a render request cannot pass it props.`);
     }
-    return { kind: "prerendered", route, partial };
   }
-
-  return { kind: "onDemand", route, props, context, partial };
+  return page;
 }
