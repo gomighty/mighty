@@ -32,6 +32,7 @@ export function imageOrigin(origin: string): AstroIntegration {
               options = { ...options, src: { ...src, src: src.src.slice(origin.length) } };
             }
             const url = await service.getURL(options, ...args);
+            if (url === src) return url;
             return url.startsWith("/") && !url.startsWith("//") ? origin + url : url;
           },
         };

@@ -78,6 +78,7 @@ it("serves imported images from the development asset origin", async () => {
     expect(image?.headers.get("content-type")).toBe("image/png");
     expect(image?.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
     expect(content).toContain('src="http://localhost:4321/__mighty__/src/assets/sample.png"');
+    expect(content).toContain('src="/logo.png"');
     const cssUrl = 'url("http://localhost:4321/__mighty__/src/assets/sample.png")';
     expect(content).toContain(cssUrl);
 

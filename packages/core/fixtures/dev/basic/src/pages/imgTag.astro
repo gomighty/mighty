@@ -1,4 +1,6 @@
 ---
+import { Image } from "astro:assets";
+
 import sampleImg from "../assets/sample.png";
 import imageUrl from "../assets/sample.png?url";
 ---
@@ -8,6 +10,7 @@ import imageUrl from "../assets/sample.png?url";
   <body>
     <img src={sampleImg.src} width={sampleImg.width} height={sampleImg.height} alt="" />
     <img src={imageUrl} alt="" />
+    <Image src="/logo.png" width={32} height={32} alt="Logo" />
   </body>
 </html>
 
