@@ -1,0 +1,23 @@
+---
+interface Props {
+  title?: string;
+}
+---
+
+<article>
+  <h2>{Astro.props.title}</h2>
+  <header>
+    <slot name="header">Untitled</slot>
+  </header>
+  <slot>Empty</slot>
+</article>
+
+<style>
+  article {
+    color: red;
+  }
+</style>
+
+<script>
+  console.log("Card");
+</script>

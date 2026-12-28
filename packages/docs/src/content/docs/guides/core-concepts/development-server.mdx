@@ -19,6 +19,12 @@ Mighty runs in a different context than other frameworks, and will not be affect
 
 </Aside>
 
+## Serve assets from a separate origin
+
+If a backend serves the HTML on another port, set [`assetOrigin`](/guides/backend-adapters/write-your-own-adapter#development-assets) to Mighty’s development origin. Imported images, optimized images and responsive candidates then load from Mighty alongside styles, scripts and hydration modules. The optimizer still receives the local image path in `href`.
+
+Application links and absolute CDN URLs stay unchanged. Omit `assetOrigin` for same-origin development.
+
 ## Run the development server
 
 To run the development server, refer to the instructions your backend adapter provides:

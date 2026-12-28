@@ -37,32 +37,28 @@ First, set up your project structure as follows:
 <FileTree>
 
 - astro
-  - components
-  - layouts
-  - pages
-    - posts
-      - index.astro
-- astro.config.ts
-- tsconfig.astro.json
+  - astro.config.ts
+  - tsconfig.json
+  - src
+    - components
+    - layouts
+    - pages
+      - posts
+        - index.astro
 
 </FileTree>
 
-Your project should have at the very least:
-
-- An Astro config file (`astro.config.ts`).
-- A TypeScript config file for Astro components (`tsconfig.astro.json`).
-- A `pages` directory for your components.
+Keep `tsconfig.json` beside `astro.config.ts` so TypeScript picks up the Astro settings for files under `astro/src`.
 
 ## Start Mighty's development and production servers
 
-Configure Astro to use Mighty’s Node.js adapter and run `astro build` before starting your backend in production.
+Configure Astro to use Mighty’s Node.js adapter and run `astro build --root ./astro` before starting your backend in production.
 
-```ts title="astro.config.ts"
+```ts title="astro/astro.config.ts"
 import mighty from "@gomighty/core/astro";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  srcDir: "./astro",
   output: "server",
   adapter: mighty(),
 });
@@ -74,7 +70,7 @@ Pass the mode to `createMighty()` and reuse the returned instance across request
 import { createMighty } from "@gomighty/core";
 
 const mode = process.env.NODE_ENV === "development" ? "development" : "production";
-const server = await createMighty({ mode });
+const server = await createMighty({ mode, config: { root: "./astro" } });
 ```
 
 Call `await server.stop()` when your backend shuts down.
@@ -97,13 +93,11 @@ Configure your backend or static host to [serve public assets](/guides/core-conc
 
 ### Development assets
 
-Before routing a Fetch request, let Mighty handle development assets and Vite's `/__open-in-editor` endpoint.
+Call `handleAssetRequest()` before routing a Fetch request in both modes. In development it serves Vite assets and `/__open-in-editor`. In both modes it handles GET and HEAD for Astro’s image optimizer under the configured base.
 
 ```ts
-if (server.mode === "development") {
-  const response = await server.handleAssetRequest(request);
-  if (response) return response;
-}
+const response = await server.handleAssetRequest(request);
+if (response) return response;
 ```
 
 - Return Mighty’s response for GET requests under `/__mighty__` and `/@fs/`, including 404s for missing assets.
@@ -114,6 +108,7 @@ To use another origin for development assets instead of root-relative URLs, set 
 ```ts
 const server = await createMighty({
   mode: "development",
+  config: { root: "./astro" },
   assetOrigin: "http://localhost:4321",
 });
 ```
@@ -128,10 +123,6 @@ Return the HTML and status from `server.render()` for both prerendered and on-de
 async function renderPage(page: string) {
   const result = await server.render({ page });
 
-  if (result.status === 404) {
-    return new Response(result.content, { status: 404 });
-  }
-
   return new Response(result.content, {
     status: result.status,
     headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -139,9 +130,9 @@ async function renderPage(page: string) {
 }
 ```
 
-In development, the same handler returns the Vite error overlay with status 500 when rendering fails.
+In both modes, an unknown page rejects with `MightyPageNotFoundError` from `@gomighty/core`. Its `page` property identifies the requested name. Let the backend decide how to respond. Missing files for a known page indicate a broken deployment.
 
-In production or with the overlay disabled, let your backend handle the rejected promise.
+Other full-page errors in development return a 500 overlay when enabled. Partial failures, production errors and failures with the overlay disabled reject the promise.
 
 The render request accepts the following options.
 
@@ -167,9 +158,10 @@ The path of the page to render, relative to the pages directory and without the 
 <FileTree>
 
 - astro
-  - pages
-    - posts
-      - **index.astro**
+  - src
+    - pages
+      - posts
+        - **index.astro**
 
 </FileTree>
 
@@ -177,7 +169,11 @@ The path of the page to render, relative to the pages directory and without the 
 
 Read props from `Astro.props` inside an on-demand page.
 
-Passing props to a prerendered page is an error.
+Pass ordinary data without pre-escaping it. A prerendered page rejects nonempty props, any supplied slots object and partial mode.
+
+### `slots` option
+
+Map slot names to trusted HTML strings. Use `default` for the unnamed slot. Escape any untrusted text first. Omitted slots use Astro’s fallback content and an empty string suppresses it. See the [card example](/guides/backend-adapters/hono#render-inside-a-server-template).
 
 ### `context` option
 
@@ -191,9 +187,21 @@ Prerendered pages cannot read shared context.
 
 Set `partial: true` to embed an on-demand page in another document.
 
-Place the fragment from `result.content` in the body and use `renderHead()` from `@gomighty/core` to include its styles and scripts in the head.
+Write a fragment-shaped page. Partial mode skips the implicit document wrapper and preserves any document tags and scripts you authored.
 
-When combining partials, pass them to `renderHead()` in document order to avoid duplicate tags.
+```ts
+const { content, head } = await server.render({
+  page: "widgets/card",
+  partial: true,
+  slots: { default: "<p>May</p>" },
+});
+```
+
+Insert `content` as HTML in your template’s body. In the document head, iterate over `head.styles` and `head.scripts` in order. Each entry has raw `props` and `children`.
+
+- For a style with `props.href`, emit a `<link>`. Otherwise emit a `<style>` with the inline CSS from `children`.
+- Emit a `<script>` for each script, including module scripts. Keep inline code from `children` intact.
+- Apply all `props` as attributes and escape attribute values once. When combining fragments, include shared assets such as the Vite client only once.
 
 ## Provide helper functions
 

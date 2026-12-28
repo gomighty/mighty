@@ -3,7 +3,7 @@ import type { AstroInlineConfig } from "astro";
 import { parse } from "node-html-parser";
 import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import type { MightyInstance } from "#/index";
+import { type MightyInstance, MightyPageNotFoundError } from "#/index";
 
 type Render = MightyInstance["render"];
 
@@ -110,16 +110,22 @@ describe.each(modes)("render requests in $name", (mode) => {
       ["a Markdown page", "about"],
       ["a _-prefixed file", "_helper"],
       ["a dynamic route", "[slug]"],
-    ])("returns 404 for %s", async (_, page) => {
-      await expect(render({ page, partial: true })).resolves.toEqual({
-        status: 404,
-        content: `Page ${page} not found`,
+    ])("rejects %s", async (_, page) => {
+      await expect(render({ page, partial: true })).rejects.toMatchObject({
+        name: "MightyPageNotFoundError",
+        page,
       });
     });
 
     it("rejects props for a prerendered page", async () => {
       await expect(render({ page: "prerendered", props: { title: "Hello" } })).rejects.toThrow(
         "Page prerendered is prerendered",
+      );
+    });
+
+    it("rejects even an empty slots object for a prerendered page", async () => {
+      await expect(render({ page: "prerendered", slots: {} })).rejects.toThrow(
+        "cannot pass it slots",
       );
     });
 
@@ -141,7 +147,7 @@ describe.each(modes)("render requests in $name", (mode) => {
         status: 200,
         content: expect.stringContaining("<p>Custom srcDir</p>"),
       });
-      await expect(render({ page: "index" })).resolves.toMatchObject({ status: 404 });
+      await expect(render({ page: "index" })).rejects.toThrow(MightyPageNotFoundError);
     } finally {
       await fixture.clean();
     }

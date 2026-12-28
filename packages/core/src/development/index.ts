@@ -9,6 +9,7 @@ import { ASSET_MOUNT, IMAGE_ROUTE, isDevAsset } from "#/asset-request/paths";
 import type { DevelopmentInstance, MightyRenderRequest } from "#/types";
 
 import { serveViteAsset } from "./assets.ts";
+import { imageOrigin } from "./imageOrigin.ts";
 import { loadSsr, render } from "./render.ts";
 
 export function createDevelopmentInstance(
@@ -29,6 +30,7 @@ export async function createDevelopmentInstance(
       server: { middlewareMode: true, ...(origin && { origin }) },
     },
     integrations: [
+      ...(origin ? [imageOrigin(origin)] : []),
       {
         name: "mighty:middleware",
         hooks: {

@@ -1,5 +1,5 @@
 import { getFixture } from "@tests/fixture";
-import { assert, expect, it, onTestFinished } from "vite-plus/test";
+import { expect, it, onTestFinished } from "vite-plus/test";
 
 it.each([
   { option: "base", assetsPrefix: undefined, css: "/app/", js: "/app/" },
@@ -27,14 +27,12 @@ it.each([
   });
   const { render } = await fixture.startProdServer();
   const result = await render({ page: "assets" });
-  assert("content" in result && result.status === 200);
   expect(result.content).toContain(`href="${css}_astro/`);
   expect(result.content).toContain(`src="${js}_astro/`);
   expect(result.content).toContain(`component-url="${js}_astro/`);
   expect(result.content).toContain(`renderer-url="${js}_astro/`);
 
   const partial = await render({ page: "assets", partial: true });
-  assert(partial.status === 200);
   expect(partial.head.styles.map(({ props }) => props.href)).toContainEqual(
     expect.stringContaining(`${css}_astro/`),
   );

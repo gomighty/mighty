@@ -58,7 +58,7 @@ describe("development asset routing", () => {
   });
 });
 
-it("serves imported images on the page origin with a separate asset origin", async () => {
+it("serves imported images from the development asset origin", async () => {
   const fixture = getFixture("dev/basic");
   try {
     const { render, handleAssetRequest } = await fixture.startDevServer({
@@ -68,9 +68,9 @@ it("serves imported images on the page origin with a separate asset origin", asy
     expect(content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
     const src = getMatchingTags({ html: content, tag: "img" })[0]?.properties.src;
     assert(typeof src === "string");
-    expect(src).toMatch(/^\/@fs\/.+sample\.png\?/);
+    expect(src).toMatch(/^http:\/\/localhost:4321\/@fs\/.+sample\.png\?/);
     const image = await handleAssetRequest(
-      new Request(new URL(src, "http://localhost:8000"), {
+      new Request(src, {
         headers: { origin: "http://localhost:8000" },
       }),
     );
@@ -82,7 +82,6 @@ it("serves imported images on the page origin with a separate asset origin", asy
     expect(content).toContain(cssUrl);
 
     const partial = await render({ page: "imgTag", partial: true });
-    assert(partial.status === 200);
     expect(getMatchingTags({ html: partial.content, tag: "img" })[0]?.properties.src).toBe(src);
     const { styles, scripts } = partial.head;
     expect(styles).toContainEqual({
@@ -104,6 +103,65 @@ it("applies the development asset origin and mount once to page scripts", async 
     const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
     const { content } = await render({ page: "scriptTag" });
     expect(content).toContain('src="http://localhost:4321/__mighty__/src/pages/scriptTag.astro?');
+  } finally {
+    await fixture.clean();
+  }
+});
+
+it.each(["", "http://localhost:4321"])(
+  "serves local images and responsive candidates with origin '%s'",
+  async (assetOrigin) => {
+    const fixture = getFixture("dev/react-renderer");
+    try {
+      const { render, handleAssetRequest } = await fixture.startDevServer({ assetOrigin });
+      const { content } = await render({ page: "images", partial: true });
+      const [raw, ...images] = getMatchingTags({ html: content, tag: "img" });
+      expect(raw?.properties).toMatchObject({ width: "96", height: "96", alt: "png" });
+      const src = raw?.properties.src;
+      assert(src);
+      expect(src.startsWith(assetOrigin + "/@fs/")).toBe(true);
+      expect(images).toHaveLength(3);
+      const sets = getMatchingTags({ html: content, tag: "[srcset]" });
+      expect(sets.length).toBeGreaterThanOrEqual(3);
+      const candidates = sets.flatMap(
+        ({ properties }) => properties.srcset?.split(", ").map((item) => item.split(" ")[0]) ?? [],
+      );
+      const urls = new Set([...images.map(({ properties }) => properties.src), ...candidates]);
+      await Promise.all(
+        Array.from(urls, async (url) => {
+          assert(url);
+          expect(url.startsWith(assetOrigin + "/_image?")).toBe(true);
+          const request = new URL(url, "http://localhost");
+          expect(request.searchParams.get("href")).toBe(src.slice(assetOrigin.length));
+          const image = await handleAssetRequest(new Request(request));
+          expect(image?.status).toBe(200);
+        }),
+      );
+    } finally {
+      await fixture.clean();
+    }
+  },
+);
+
+it("preserves the configured build service and its CDN URLs in development", async () => {
+  const fixture = getFixture("dev/react-renderer");
+  try {
+    const { render } = await fixture.startDevServer({
+      assetOrigin: "http://localhost:4321",
+      config: {
+        image: {
+          service: {
+            build: {
+              entrypoint: fixture.fixtureRoot + "/image-service.ts",
+              config: { cdn: "https://images.example.com" },
+            },
+            runtime: { entrypoint: "astro/assets/services/noop" },
+          },
+        },
+      },
+    });
+    const { content } = await render({ page: "images", partial: true });
+    expect(content).toContain('src="https://images.example.com/36.png"');
   } finally {
     await fixture.clean();
   }

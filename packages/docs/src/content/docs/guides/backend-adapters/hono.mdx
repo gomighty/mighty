@@ -24,6 +24,7 @@ Once you are done setting up Mighty in your Hono project, you should have the fo
 
 - astro
   - astro.config.ts
+  - tsconfig.json
   - src
     - components
       - Welcome.astro
@@ -31,7 +32,6 @@ Once you are done setting up Mighty in your Hono project, you should have the fo
       - Layout.astro
     - pages
       - **index.astro**
-- tsconfig.astro.json
 
 </FileTree>
 
@@ -161,7 +161,21 @@ If you set `export const prerender = true` in `about.astro`, this route serves t
 app.get("/about-us", (c) => c.render({ page: "about" }));
 ```
 
-Unknown pages return 404.
+<Aside type="caution" title="Change for existing Hono apps">
+
+Rendering an unknown page now throws `MightyPageNotFoundError` in both modes. If you relied on the old 404 response, handle this error in `app.onError`. Unmatched HTTP routes and missing assets still follow their usual 404 handling.
+
+</Aside>
+
+```ts
+import { MightyPageNotFoundError } from "@gomighty/hono";
+
+app.onError((error, c) => {
+  if (error instanceof MightyPageNotFoundError) return c.notFound();
+  console.error(error);
+  return c.text("Internal server error", 500);
+});
+```
 
 To render an on-demand page as a fragment, pass `partial: true` to `c.render()`.
 
@@ -169,11 +183,40 @@ To render an on-demand page as a fragment, pass `partial: true` to `c.render()`.
 return c.render({ page: "posts/index", props: { posts }, partial: true });
 ```
 
-Hono returns only the fragment HTML and status, so the surrounding document must supply the styles and scripts.
+`c.render()` returns an HTML response with the render status. Partial mode skips Astro’s implicit document wrapper. If you write `<html>` and `<body>` in the page, those tags stay in the fragment.
+
+### Render inside a server template
+
+Use `c.var.renderRaw()` when your template needs the HTML and head assets separately. It accepts the same request as `c.render()`. Chain `.use(mighty())` when creating your app so Hono can infer the middleware variables.
+
+```astro title="astro/src/pages/widgets/card.astro"
+---
+export const prerender = false;
+---
+
+<article>
+  <header>
+    <slot name="header">Untitled</slot>
+  </header>
+  <slot />
+</article>
+```
+
+```ts
+const { content, head } = await c.var.renderRaw({
+  page: "widgets/card",
+  partial: true,
+  slots: { header: "<strong>Revenue</strong>", default: "<p>May</p>" },
+});
+```
+
+Pass `content` to the body of your template and [render the ordered styles and scripts](/guides/backend-adapters/write-your-own-adapter#partial-option) from `head`. A full render includes its own assets and returns only `content` and `status`.
+
+Slots accept trusted HTML. Escape untrusted text before inserting it into a slot. Omit a slot to use its fallback or pass `""` to leave it empty. Pass ordinary values as props without pre-escaping them. Prerendered pages reject nonempty props, slots and partial mode.
 
 ### Shared context
 
-You might want to pass properties to every Astro component, such as the current user or notification content.
+Both render methods read shared context from `c.var.share()`. Each request has its own context. Later calls replace earlier values for the same top-level key. Props and context keep in-process values such as dates and class instances.
 
 ```ts
 import { Hono } from "hono";
@@ -300,6 +343,16 @@ export default defineConfig({
   output: "server",
   adapter: mighty(),
 });
+```
+
+Put the Astro TypeScript config beside the Astro config.
+
+```json title="astro/tsconfig.json"
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"]
+}
 ```
 
 After running `astro build --root ./astro`, [deploy `astro/dist`](/guides/core-concepts/production-server#deploy-the-build) with your backend and serve public assets from `astro/dist/client`.

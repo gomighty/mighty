@@ -83,7 +83,7 @@ describe("dev server restart", () => {
     const { root, render } = await startEditableFixture();
     const file = path.join(root, "src/pages/added.astro");
     const added = () => render({ page: "added" });
-    expect((await added()).status).toBe(404);
+    await expect(added()).rejects.toThrow("Page added not found");
     async function changePage(color: string) {
       await writeFile(file, `<p>${color}</p><style>p { color: ${color}; }</style>`);
       await vi.waitFor(
@@ -98,7 +98,9 @@ describe("dev server restart", () => {
     await changePage("red");
     await changePage("tan");
     await rm(file);
-    await vi.waitFor(async () => expect((await added()).status).toBe(404), { timeout: 8000 });
+    await vi.waitFor(() => expect(added()).rejects.toThrow("Page added not found"), {
+      timeout: 8000,
+    });
   });
 
   it("renders with the new config after the Astro config file changes", async () => {
