@@ -13,9 +13,13 @@ describe("development image and hydration URLs", () => {
 
   afterAll(fixture.clean);
 
-  it("serves the React hydration module from the asset origin", async () => {
+  it("resolves page scripts and React hydration from the asset origin", async () => {
     const { content } = await server.render({ page: "assets", partial: true });
-    const island = parse(content).querySelector("astro-island");
+    const doc = parse(content);
+    const script = doc.querySelector('script[src*="type=script"]')?.getAttribute("src");
+    expect(script).toMatch(/^http:\/\/localhost:4321\/__mighty__\/src\/pages\/assets\.astro\?/);
+
+    const island = doc.querySelector("astro-island");
     const componentUrl = island?.getAttribute("component-url");
     assert(componentUrl);
     expect(componentUrl).toMatch(/^http:\/\/localhost:4321\/__mighty__\//);
