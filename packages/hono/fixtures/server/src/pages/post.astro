@@ -7,5 +7,6 @@ interface Props {
 ---
 
 <p>
-  {shared().author?.displayName()}, {Astro.props.published.toISOString()}
+  {shared().author?.displayName() ?? "anonymous"}, {shared().reqId ?? "none"},{" "}
+  {Astro.props.published.toISOString()}
 </p>

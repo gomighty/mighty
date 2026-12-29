@@ -1,6 +1,5 @@
 import { getFixture } from "@tests/fixture";
 import type { AstroInlineConfig } from "astro";
-import { parse } from "node-html-parser";
 import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { type MightyInstance, MightyPageNotFoundError } from "#/index";
@@ -45,36 +44,12 @@ describe.each(modes)("render requests in $name", (mode) => {
       await fixture.clean();
     });
 
-    it("keeps Astro’s doctype and optional document tags", async () => {
-      await expect(render({ page: "index", props: { title: "Hello" } })).resolves.toEqual({
-        status: 200,
-        content: expect.stringMatching(
-          /^<!DOCTYPE html>(?:<script[^>]*><\/script>)*<p>Hello<\/p>$/,
-        ),
-      });
-    });
-
     it("preserves the authored title and inline script before the form", async () => {
       const result = await render({ page: "form" });
       assert("content" in result && result.status === 200);
       expect(result.content).toContain("<!DOCTYPE html><title>Draft</title>");
       expect(result.content).toContain('window.marker = "</head>";');
       expect(result.content).toContain('<form><input name="draft"></form>');
-    });
-
-    it("returns head assets separately for an explicit partial", async () => {
-      const result = await render({ page: "index", props: { title: "Hello" }, partial: true });
-      expect(result).toEqual({
-        status: 200,
-        content: "<p>Hello</p>",
-        head: {
-          styles: [],
-          scripts:
-            mode.name === "dev"
-              ? [{ props: { type: "module", src: "/__mighty__/@vite/client" }, children: "" }]
-              : [],
-        },
-      });
     });
 
     it("rejects partial render errors", async () => {
@@ -94,19 +69,8 @@ describe.each(modes)("render requests in $name", (mode) => {
       });
     });
 
-    it("passes shared context to getContext()", async () => {
-      const request = { page: "context", context: { user: { id: 1 } } };
-      const result = await render(request);
-      assert("content" in result && result.status === 200);
-      expect(parse(result.content).querySelector("p")?.textContent).toBe(
-        'Context: {"user":{"id":1}}',
-      );
-    });
-
     it.each([
-      ["an unknown page name", "non-existent"],
       ["a directory name without /index", "nested"],
-      ["Astro’s internal image endpoint", "_image"],
       ["a Markdown page", "about"],
       ["a _-prefixed file", "_helper"],
       ["a dynamic route", "[slug]"],

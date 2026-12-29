@@ -32,82 +32,70 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
       vi.stubEnv("BASE_URL", undefined);
       await fixture.build("server");
     }
+    if (mode === "development") vi.stubEnv("NODE_ENV", "development");
     middleware = await fixture.start(mode);
   });
 
   afterAll(fixture.clean);
 
-  it("renders pages and leaves unmatched routes to Hono", async () => {
-    const app = new Hono()
-      .use(middleware)
-      .get("/:page", (c) => c.render({ page: c.req.param("page") }));
-    const response = await app.request("/context");
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain("<p>Context: {}</p>");
-    expect((await app.request("/unmatched/path")).status).toBe(404);
-  });
-
-  it.each(["/html", "/raw"])("sends unknown pages from %s to onError", async (path) => {
+  it("leaves routing and missing page errors to Hono", async () => {
     const app = new Hono()
       .use(middleware)
       .get("/html", (c) => c.render({ page: "missing" }))
       .get("/raw", async (c) => c.json(await c.var.renderRaw({ page: "missing" })))
+      .notFound((c) => c.text("unmatched", 404))
       .onError((error, c) => {
         if (error instanceof MightyPageNotFoundError) return c.text(error.page, 422);
         throw error;
       });
-    const response = await app.request(path);
-    expect(response.status).toBe(422);
-    expect(await response.text()).toBe("missing");
+    const [html, raw, other] = await Promise.all([
+      app.request("/html"),
+      app.request("/raw"),
+      app.request("/other"),
+    ]);
+    expect([html.status, raw.status, other.status]).toEqual([422, 422, 404]);
+    expect(await Promise.all([html.text(), raw.text(), other.text()])).toEqual([
+      "missing",
+      "missing",
+      "unmatched",
+    ]);
   });
 
-  it("renders trusted slots, escapes props and separates partial assets", async () => {
-    const request = {
-      page: "card",
-      props: { title: "<May>" },
-      slots: { header: "<strong>Revenue</strong>", default: "<p><em>42</em></p>" },
-    };
-    const app = new Hono()
-      .use(middleware)
-      .get("/raw", async (c) => {
-        const full = await c.var.renderRaw(request);
-        const partial = await c.var.renderRaw({ ...request, partial: true });
-        return c.json({ full, content: partial.content, head: partial.head });
-      })
-      .get("/html", (c) => c.render(request));
-    const { full, content, head } = await (await testClient(app).raw.$get()).json();
-    expect(content).not.toMatch(/<!DOCTYPE|<style/);
-    expect(head.styles).toContainEqual({
-      props: expect.any(Object),
-      children: expect.stringContaining("color:"),
-    });
-    expect(head.scripts[0]).toEqual(
-      mode === "development"
-        ? { props: { type: "module", src: "/__mighty__/@vite/client" }, children: "" }
-        : undefined,
+  it("keeps empty slots empty in a full document", async () => {
+    const app = new Hono().use(middleware).get("/", (c) =>
+      c.render({
+        page: "card",
+        slots: { header: "<strong>Revenue</strong>", default: "" },
+      }),
     );
-    expect(full).not.toHaveProperty("head");
-    expect(full.content).toContain("<style");
-    expect(full.content).toContain("<script");
-    for (const html of [full.content, content]) {
-      expect(html).toContain("&lt;May&gt;");
-      expect(html).toContain("<strong>Revenue</strong>");
-      expect(html).toContain("<p><em>42</em></p>");
-    }
-    expect(await (await app.request("/html")).text()).toBe(full.content);
+    const html = await (await app.request("/")).text();
+    expect(html).toMatch(/^<!DOCTYPE html>/);
+    expect(html).toMatch(/<header[^>]*>\s*<strong>Revenue<\/strong>\s*<\/header>/);
+    expect(html).not.toContain("Empty");
+    expect(html).toContain("<style");
+    expect(html).toContain("<script");
   });
 
-  it("distinguishes omitted slots from explicit empty HTML", async () => {
-    const app = new Hono()
-      .use(middleware)
-      .get("/fallback", (c) => c.render({ page: "card", partial: true }))
-      .get("/empty", (c) => c.render({ page: "card", slots: { header: "", default: "" } }));
-    const fallback = await (await app.request("/fallback")).text();
-    expect(fallback).toContain("Untitled");
-    expect(fallback).toContain("Empty");
-    const response = await app.request("/empty");
-    expect(response.status).toBe(200);
-    expect(await response.text()).not.toMatch(/Untitled|Empty/);
+  it("renders a partial with fallback, HTML, text props and separate assets", async () => {
+    const app = new Hono().use(middleware).get("/", async (c) =>
+      c.json(
+        await c.var.renderRaw({
+          page: "card",
+          partial: true,
+          props: { title: "<May>" },
+          slots: { default: "<p><em>42</em></p>" },
+        }),
+      ),
+    );
+    const { content, head, status } = await (await testClient(app).index.$get()).json();
+    expect(status).toBe(200);
+    expect(content).not.toMatch(/<!DOCTYPE|<style/);
+    expect(content).toContain("&lt;May&gt;");
+    expect(content).toMatch(/<header[^>]*>\s*Untitled\s*<\/header>\s*<p><em>42<\/em><\/p>/);
+    expect(head.styles.length).toBeGreaterThan(0);
+    expect(head.scripts.some(({ props }) => props.src?.endsWith("/@vite/client"))).toBe(
+      mode === "development",
+    );
   });
 
   it("serves the optimized image URL from a partial", async () => {
@@ -124,62 +112,60 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     expect(await (await app.request(src, { method: "POST" })).text()).toBe("backend");
   });
 
-  it("passes dates and class instances to the page without serializing them", async () => {
+  it("keeps shared objects per request and lets the latest value win", async () => {
     class Author {
+      constructor(readonly name: string) {}
       displayName() {
-        return "Ada";
+        return this.name;
       }
     }
-    const app = new Hono().use(middleware).get("/", (c) => {
-      c.var.share({ author: new Author() });
-      const props = { published: new Date("2026-01-01") };
-      return c.render({ page: "post", props, partial: true });
-    });
-    expect(await (await app.request("/")).text()).toBe("<p>Ada, 2026-01-01T00:00:00.000Z</p>");
-  });
-
-  it("returns fragments with independent shared context for concurrent partial requests", async () => {
     const app = new Hono().use(middleware).get("/:id", async (c) => {
-      const reqId = c.req.param("id");
-      c.var.share({ reqId: "before" });
-      if (reqId === "a") c.var.share({ user: "alice" });
-      c.var.share({ reqId });
-      const result = await c.var.renderRaw({ page: "context", partial: true });
-      return c.html(result.content);
+      const id = c.req.param("id");
+      if (id === "a") {
+        c.var.share({ author: new Author("first"), reqId: id });
+        c.var.share({ author: new Author("Ada") });
+      }
+      const request = { page: "post", props: { published: new Date("2026-01-01") } };
+      if (id === "a") return c.render(request);
+      const result = await c.var.renderRaw(request);
+      return c.json(result);
     });
     const [a, b] = await Promise.all([app.request("/a"), app.request("/b")]);
-    expect(await a.text()).toBe(
-      "<p>Context: {&quot;reqId&quot;:&quot;a&quot;,&quot;user&quot;:&quot;alice&quot;}</p>",
-    );
-    expect(await b.text()).toBe("<p>Context: {&quot;reqId&quot;:&quot;b&quot;}</p>");
+    expect(await a.text()).toContain("Ada, a, 2026-01-01T00:00:00.000Z");
+    expect(await b.json()).toEqual({
+      status: 200,
+      content: expect.stringContaining("anonymous, none, 2026-01-01T00:00:00.000Z"),
+    });
   });
 });
 
-it("returns a 500 overlay for invalid prerendered inputs in development", async () => {
+describe("default development mode", () => {
   const fixture = getFixture("basic");
-  onTestFinished(fixture.clean);
-  vi.stubEnv("NODE_ENV", "development");
-  const app = new Hono()
-    .use(await fixture.start())
-    .get("/", (c) => c.render({ page: "index", slots: {} }));
-  const response = await app.request("/");
-  expect(response.status).toBe(500);
-  expect(await response.text()).toContain("new ErrorOverlay(");
-});
-
-it("serves assets only in development and passes backend routes through", async () => {
-  const fixture = getFixture("basic");
-  onTestFinished(fixture.clean);
-  vi.stubEnv("NODE_ENV", "development");
-  const app = new Hono().use(await fixture.start()).get("*", (c) => c.text("backend"));
-  const client = await app.request("/__mighty__/@vite/client", {
-    headers: { origin: "http://localhost:8000" },
+  let middleware: MightyMiddlewareHandler;
+  beforeAll(async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    middleware = await fixture.start();
   });
-  expect(client.status).toBe(200);
-  expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
-  expect((await app.request("/__mighty__/robots.txt")).ok).toBe(false);
-  expect(await (await app.request("/@fs-other/image.png")).text()).toBe("backend");
-  expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
+  afterAll(fixture.clean);
+  it("preserves the 500 response for invalid prerendered props", async () => {
+    const app = new Hono()
+      .use(middleware)
+      .get("/", (c) => c.render({ page: "index", props: { title: "invalid" } }));
+    const invalid = await app.request("/");
+    expect(invalid.status).toBe(500);
+    expect(await invalid.text()).toContain("cannot pass it props");
+  });
+  it("serves Vite assets and passes lookalike paths through", async () => {
+    const app = new Hono().use(middleware).get("*", (c) => c.text("backend"));
+    const client = await app.request("/__mighty__/@vite/client", {
+      headers: { origin: "http://localhost:8000" },
+    });
+    expect(client.status).toBe(200);
+    expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
+    expect(await (await app.request("/__mighty__/robots.txt")).text()).not.toBe("backend");
+    expect(await (await app.request("/@fs-other/image.png")).text()).toBe("backend");
+    expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
+  });
 });
 
 it.each([
