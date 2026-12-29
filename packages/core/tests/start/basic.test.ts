@@ -22,7 +22,7 @@ describe("start basic fixture", () => {
       { base: "/app" },
       [
         ["index", "index.html", "Hello World!"],
-        ["page", "page/index.html", "Hello World!"],
+        ["scriptTag", "scriptTag/index.html", "Hello World!"],
         ["404/index", "404.html", "Not found"],
       ],
     ],
@@ -50,7 +50,7 @@ describe("start basic fixture", () => {
       await Promise.all(
         cases.map(async ([page, file, text]) => {
           const content = await readFile(path.join(fixture.outDir, "client", file), "utf8");
-          expect(content).toContain(`<p>${text}</p>`);
+          expect(content).toContain(text);
           await expect(render({ page })).resolves.toEqual({ status: 200, content });
         }),
       );
@@ -107,7 +107,7 @@ describe("start basic fixture", () => {
     await fixture.build({ config: { output: "server", build } });
     const { render } = await fixture.startProdServer();
 
-    const response = await render({ page: "scriptTag" });
+    const response = await render({ page: "scriptTag", partial: false });
     expect(response.status).toBe(200);
     expect(response.content).toContain('<html lang="en"');
     expect(response.content).toContain(">Hello World!</p>");

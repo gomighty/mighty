@@ -155,6 +155,7 @@ describe("development middleware on a static site", () => {
     });
     expect(client.status).toBe(200);
     expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
+    expect((await app.request("/__mighty__/robots.txt")).ok).toBe(false);
     expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
   });
 });

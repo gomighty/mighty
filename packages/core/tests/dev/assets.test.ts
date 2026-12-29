@@ -46,6 +46,9 @@ describe("development assets", () => {
     "/@fs",
     "/@fsx/image.png",
     "/@vite/client",
+    "/@id/module",
+    "/node_modules/example/index.js",
+    "/src/assets/sample.png",
   ])("leaves %s to the backend", async (path) => {
     expect(await get(path)).toBeUndefined();
   });
