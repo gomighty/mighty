@@ -2,45 +2,32 @@ name: CI
 on: push
 
 jobs:
-  check:
-    name: Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version: "24"
-          cache: true
-      - run: vp run check
-
-  eslint:
-    name: ESLint (.astro)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version: "24"
-          cache: true
-      - run: vp run --filter @gomighty/docs sync
-      - run: vp exec eslint "**/*.astro"
-
-  test:
+  ci:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
+          - name: Check
+            command: node_modules/.bin/vp run check
+          - name: ESLint (.astro)
+            command: |
+              node_modules/.bin/vp run --filter @gomighty/docs sync
+              node_modules/.bin/vp exec eslint "**/*.astro"
           - name: Test
-            command: vp run test
+            command: node_modules/.bin/vp run test
           - name: Test (Bun)
+            bun: "1.5.0"
             command: bun --bun node_modules/vite-plus/bin/vp run test
     steps:
       - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@v1.22.0
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
-          package-manager: |
-            bun: true
-          cache: true
+      - run: corepack pnpm install --frozen-lockfile
+      - uses: oven-sh/setup-bun@v2
+        if: matrix.bun
+        with:
+          bun-version: ${{ matrix.bun }}
       - run: ${{ matrix.command }}
