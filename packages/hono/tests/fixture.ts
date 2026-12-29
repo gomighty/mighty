@@ -4,7 +4,6 @@ import path from "node:path";
 
 import { build, type AstroInlineConfig } from "astro";
 
-import { mighty } from "@/index";
 import { createInstance, type MightyHonoOptions } from "@/instance";
 import { createMiddleware } from "@/middleware";
 import type { MightyMiddlewareHandler } from "@/types";
@@ -30,7 +29,6 @@ export function getFixture(fixtureName: "basic" | "server"): {
     fixtureRoot,
     build: (output) => build({ ...config, output }),
     start: async (mode) => {
-      if (mode === "production") return mighty({ mode, config });
       const instance = await createInstance({ mode, config });
       stop = instance.stop;
       return createMiddleware(instance);

@@ -1,0 +1,9 @@
+---
+import { getContext } from "@/context";
+
+export const prerender = false;
+
+const context = getContext();
+---
+
+<p>Context: {JSON.stringify(context)}</p>

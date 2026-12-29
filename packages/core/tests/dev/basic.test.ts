@@ -12,6 +12,20 @@ describe("dev basic fixture", () => {
 
   afterAll(fixture.clean);
 
+  it("can render a page", async () => {
+    const response = await render({
+      page: "page",
+      props: {
+        title: "Hello World",
+      },
+      partial: false,
+    });
+    expect(response.status).toBe(200);
+
+    expect(response.content).toContain('src="/__mighty__/@vite/client"');
+    expect(response.content).toContain("<body><p>Hello World</p></body>");
+  });
+
   it("can render a page with styles from a child component", async () => {
     const response = await render({
       page: "stylesWithChild",
