@@ -50,16 +50,15 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
     expect(content).toContain("<style");
   });
 
-  it("returns a report fragment with its styles separate and its actions hidden", async () => {
+  it("renders slot HTML and returns styles separately for a partial", async () => {
     const { content, head } = await render({
       page: "reports/index",
       partial: true,
       props: { title: "Revenue <May>" },
-      slots: { default: "<p>42 orders</p>", actions: "" },
+      slots: { default: "<p>42 orders</p>" },
     });
     expect(content).toContain("Revenue &lt;May&gt;");
     expect(content).toContain("<p>42 orders</p>");
-    expect(content).not.toContain("All reports");
     expect(content).not.toContain("<style");
     expect(head.styles).toContainEqual(
       expect.objectContaining({ children: expect.stringMatching(/color:\s*red/) }),

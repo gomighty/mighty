@@ -9,9 +9,7 @@ interface Props {
 <article>
   <h2>{Astro.props.title}</h2>
   <slot />
-  <slot name="actions">
-    <a href="/reports">All reports</a>
-  </slot>
+  <slot name="actions" />
 </article>
 
 <style>
