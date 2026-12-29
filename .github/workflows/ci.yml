@@ -2,17 +2,28 @@ name: CI
 on: push
 
 jobs:
-  ci:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: corepack pnpm install --frozen-lockfile
+        id: install
+      - run: node_modules/.bin/vp run check
+      - name: ESLint (.astro)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: node_modules/.bin/vp exec eslint "**/*.astro"
+
+  test:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: Check
-            command: |
-              node_modules/.bin/vp run check
-              node_modules/.bin/vp exec eslint "**/*.astro"
           - name: Test
             command: node_modules/.bin/vp run test
           - name: Test (Bun)
@@ -23,9 +34,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: "24"
-      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm --filter '!@gomighty/docs' install --frozen-lockfile
       - uses: oven-sh/setup-bun@v2
         if: matrix.bun
         with:
           bun-version: ${{ matrix.bun }}
+          no-cache: true
       - run: ${{ matrix.command }}
