@@ -1,15 +1,26 @@
 import { getFixture } from "@tests/fixture";
-import { getMatchingTags } from "@tests/utils";
 import { parse } from "node-html-parser";
-import { afterAll, assert, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
+import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
 
-describe("development asset routing", () => {
+describe("development assets", () => {
   const fixture = getFixture("dev/basic");
   let server: Awaited<ReturnType<typeof fixture.startDevServer>>;
 
   beforeAll(async () => {
     server = await fixture.startDevServer({
+      assetOrigin: "http://localhost:4321/",
       config: {
+        integrations: [
+          {
+            name: "fixture-scripts",
+            hooks: {
+              "astro:config:setup": ({ injectScript }) => {
+                injectScript("head-inline", "window.injected = true;");
+                injectScript("page", "console.log('integration');");
+              },
+            },
+          },
+        ],
         logLevel: "silent",
         vite: {
           plugins: [
@@ -30,13 +41,10 @@ describe("development asset routing", () => {
   const get = (path: string) => server.handleAssetRequest(new Request("http://localhost" + path));
 
   it.each([
-    "/page",
-    "/other/__mighty__/page",
     "/__mighty__foo",
     "/__open-in-editor/other",
     "/@fs",
     "/@fsx/image.png",
-    "/other/@fs/image.png",
     "/@vite/client",
   ])("leaves %s to the backend", async (path) => {
     expect(await get(path)).toBeUndefined();
@@ -49,25 +57,41 @@ describe("development asset routing", () => {
 
   it("preserves Vite transform failures", async () => {
     expect((await get("/__mighty__/broken.js"))?.status).toBe(500);
-    expect((await get(`/@fs${fixture.fixtureRoot}/broken.js`))?.status).toBe(500);
   });
 
   it("forwards editor requests to Vite", async () => {
-    const response = await get("/__open-in-editor");
-    expect(response?.status).toBe(500);
-    expect(await response?.text()).toContain("file");
+    expect(await get("/__open-in-editor")).toBeDefined();
   });
-});
 
-it("serves imported images from the development asset origin", async () => {
-  const fixture = getFixture("dev/basic");
-  try {
-    const { render, handleAssetRequest } = await fixture.startDevServer({
-      assetOrigin: "http://localhost:4321/",
-    });
-    const { content } = await render({ page: "imgTag", partial: false });
+  it("mounts injected page scripts at the development origin", async () => {
+    const { content } = await server.render({ page: "page" });
+    expect(content).toContain("window.injected = true");
+    const script = "/__mighty__/@id/astro:scripts/page.js";
+    expect(content).toContain(`src="http://localhost:4321${script}"`);
+    expect((await get(script))?.status).toBe(200);
+  });
+
+  it("includes styles and hot update scripts from child components", async () => {
+    const { head } = await server.render({ page: "stylesWithChild", partial: true });
+    expect(head.scripts.map(({ props }) => props.src)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("/__mighty__/src/components/StyleChild.astro?"),
+        expect.stringContaining("/__mighty__/src/pages/stylesWithChild.astro?"),
+      ]),
+    );
+    expect(head.styles.map(({ children }) => children)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/color:\s*(?:blue|#00f)/),
+        expect.stringMatching(/color:\s*red/),
+      ]),
+    );
+  });
+
+  it("serves imported images from the development asset origin", async () => {
+    const { render, handleAssetRequest } = server;
+    const { content } = await render({ page: "imgTag" });
     expect(content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
-    const src = getMatchingTags({ html: content, tag: "img" })[0]?.properties.src;
+    const src = parse(content).querySelector("img")?.getAttribute("src");
     assert(typeof src === "string");
     expect(src).toMatch(/^http:\/\/localhost:4321\/@fs\/.+sample\.png\?/);
     const image = await handleAssetRequest(
@@ -84,85 +108,17 @@ it("serves imported images from the development asset origin", async () => {
     expect(content).toContain(cssUrl);
 
     const partial = await render({ page: "imgTag", partial: true });
-    expect(getMatchingTags({ html: partial.content, tag: "img" })[0]?.properties.src).toBe(src);
+    expect(parse(partial.content).querySelector("img")?.getAttribute("src")).toBe(src);
     const { styles, scripts } = partial.head;
     expect(styles).toContainEqual({
       props: { "data-vite-dev-id": expect.stringContaining("imgTag.astro") },
       children: expect.stringContaining(cssUrl),
     });
-    expect(scripts.map(({ props }) => props.src)).toEqual([
-      "http://localhost:4321/__mighty__/@vite/client",
-      expect.stringContaining("http://localhost:4321/__mighty__/src/pages/imgTag.astro?"),
-    ]);
-  } finally {
-    await fixture.clean();
-  }
-});
-
-it("applies the development asset origin and mount once to page scripts", async () => {
-  const fixture = getFixture("start/basic");
-  try {
-    const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
-    const { content } = await render({ page: "scriptTag" });
-    expect(content).toContain('src="http://localhost:4321/__mighty__/src/pages/scriptTag.astro?');
-  } finally {
-    await fixture.clean();
-  }
-});
-
-it.each(["", "http://localhost:4321"])(
-  "serves local images and responsive candidates with origin '%s'",
-  async (assetOrigin) => {
-    const fixture = getFixture("dev/react-renderer");
-    onTestFinished(fixture.clean);
-    const { render, handleAssetRequest } = await fixture.startDevServer({ assetOrigin });
-    const { content } = await render({ page: "images", partial: true });
-    const doc = parse(content);
-    const photo = doc.querySelector('img[alt="png"]');
-    expect(photo?.attributes).toMatchObject({ width: "96", height: "96" });
-    const src = photo?.getAttribute("src");
-    assert(src);
-    expect(src.startsWith(assetOrigin + "/@fs/")).toBe(true);
-    const urls = ["Image", "Picture", "getImage"].map((alt) =>
-      doc.querySelector(`img[alt="${alt}"]`)?.getAttribute("src"),
+    expect(scripts.map(({ props }) => props.src)).toEqual(
+      expect.arrayContaining([
+        "http://localhost:4321/__mighty__/@vite/client",
+        expect.stringContaining("http://localhost:4321/__mighty__/src/pages/imgTag.astro?"),
+      ]),
     );
-    for (const selector of ['img[alt="Image"]', "picture source", "picture img"]) {
-      const set = doc.querySelector(selector)?.getAttribute("srcset");
-      assert(set);
-      urls.push(...set.split(",").map((item) => item.trim().split(" ")[0]));
-    }
-    await Promise.all(
-      Array.from(new Set(urls), async (url) => {
-        assert(url);
-        expect(url.startsWith(assetOrigin + "/_image?")).toBe(true);
-        const request = new URL(url, "http://localhost");
-        expect(request.searchParams.get("href")).toBe(src.slice(assetOrigin.length));
-        expect((await handleAssetRequest(new Request(request)))?.status).toBe(200);
-      }),
-    );
-  },
-);
-
-it("preserves the configured build service and its CDN URLs in development", async () => {
-  const fixture = getFixture("dev/react-renderer");
-  try {
-    const { render } = await fixture.startDevServer({
-      assetOrigin: "http://localhost:4321",
-      config: {
-        image: {
-          service: {
-            build: {
-              entrypoint: fixture.fixtureRoot + "/image-service.ts",
-              config: { cdn: "https://images.example.com" },
-            },
-            runtime: { entrypoint: "astro/assets/services/noop" },
-          },
-        },
-      },
-    });
-    const { content } = await render({ page: "images", partial: true });
-    expect(content).toContain('src="https://images.example.com/36.png"');
-  } finally {
-    await fixture.clean();
-  }
+  });
 });

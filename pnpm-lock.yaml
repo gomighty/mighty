@@ -74,21 +74,12 @@ importers:
         specifier: npm:@voidzero-dev/vite-plus-core@8.4.0
         version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.20.7)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(unrun@0.2.30(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3))(yaml@2.9.1)'
     devDependencies:
-      '@astrojs/alpinejs':
-        specifier: ^1.0.0
-        version: 1.0.0(@types/alpinejs@3.13.11)(alpinejs@3.15.8)
-      '@astrojs/partytown':
-        specifier: ^2.1.9
-        version: 2.1.9
       '@astrojs/react':
         specifier: ^7.1.9
         version: 7.1.9(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.20.7)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(unrun@0.2.30(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3))(yaml@2.9.1))(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@gomighty/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
-      '@types/alpinejs':
-        specifier: ^3.13.11
-        version: 3.13.11
       '@types/html-escaper':
         specifier: ^3.0.4
         version: 3.0.4
@@ -98,9 +89,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.2.3
         version: 19.2.3(@types/react@19.2.14)
-      alpinejs:
-        specifier: ^3.15.8
-        version: 3.15.8
       astro:
         specifier: 'catalog:'
         version: 7.5.0(@types/node@22.20.7)(@typescript-eslint/types@8.74.0)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(unrun@0.2.30(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3))(yaml@2.9.1)
@@ -158,12 +146,6 @@ importers:
   packages/tsconfig: {}
 
 packages:
-
-  '@astrojs/alpinejs@1.0.0':
-    resolution: {integrity: sha512-xmLFD8MBunXCG39nS3dmINQfdhqlDNbHAYyw8n6jfLGL/AFeyYOtz6p1EtXX8NEbGLHk7mUOHoaC3j1WudUYoQ==}
-    peerDependencies:
-      '@types/alpinejs': ^3.0.0
-      alpinejs: ^3.0.0
 
   '@astrojs/astro2tsx@0.1.5':
     resolution: {integrity: sha512-nr5F1A+mQK5jJifwVNMXrfEDd9cGT+cZfG2+ceMYqubuAdHsr6dX0wzEF1m+zaajqyYyS7XaHDK2Y5x1AzTzmA==}
@@ -333,9 +315,6 @@ packages:
     peerDependenciesMeta:
       '@astrojs/markdown-remark':
         optional: true
-
-  '@astrojs/partytown@2.1.9':
-    resolution: {integrity: sha512-jAywLxinR9XRHH8NB4AOJL0cohFlqX+VWEsC9WUWTWNxfDun774rpi8DMaXPOieGjuAOSkr2BM5ejcdY/eZhsQ==}
 
   '@astrojs/prism@4.1.2':
     resolution: {integrity: sha512-jMrUEpFDarDO1KWPvVc9eSa8DSfwBlwEOHwX+8zvZQpiqXRGDxFnOXHsYqV6DP7w+0qIgTr98gS1GdQlm8ypWg==}
@@ -1458,11 +1437,6 @@ packages:
   '@polka/url@1.0.0-next.29':
     resolution: {integrity: sha512-wwQAWhWSuHaag8c4q/KN/vCoeOJYshAIvMQwD4GpSb3OiZklFfvAgmj0VCBBImRpuF/aFgIRzllXlVX93Jevww==}
 
-  '@qwik.dev/partytown@1.0.6':
-    resolution: {integrity: sha512-+1vVN1nW9Chni9lZ/lz+9NOxROCf6vkAz32QvTE1gC//WNscpSl1kG177lJBvePNIgKuDAXQux0c95F3K8YXJg==}
-    engines: {node: '>=18.0.0'}
-    hasBin: true
-
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -1760,9 +1734,6 @@ packages:
 
   '@tybys/wasm-util@0.10.5':
     resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
-
-  '@types/alpinejs@3.13.11':
-    resolution: {integrity: sha512-3KhGkDixCPiLdL3Z/ok1GxHwLxEWqQOKJccgaQL01wc0EVM2tCTaqlC3NIedmxAXkVzt/V6VTM8qPgnOHKJ1MA==}
 
   '@types/aria-query@5.0.4':
     resolution: {integrity: sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==}
@@ -2194,12 +2165,6 @@ packages:
   '@volar/typescript@2.4.28':
     resolution: {integrity: sha512-Ja6yvWrbis2QtN4ClAKreeUZPVYMARDYZl9LMEv1iQ1QdepB6wn0jTRxA9MftYmYa4DQ4k/DaSZpFPUfxl8giw==}
 
-  '@vue/reactivity@3.1.5':
-    resolution: {integrity: sha512-1tdfLmNjWG6t/CsPldh+foumYFo3cpyCHgBYQ34ylaMsJ+SNHQ1kApMIa8jN+i593zQuaw3AdWH0nJTARzCFhg==}
-
-  '@vue/shared@3.1.5':
-    resolution: {integrity: sha512-oJ4F3TnvpXaQwZJNF3ZK+kLPHKarDmJjJ6jyzVNDKH9md1dptjC7lWR//jrGuLdek/U6iltWxqAnYOu8gCiOvA==}
-
   '@yuku-toolchain/darwin-arm64@0.29.0':
     resolution: {integrity: sha512-/K9IaF2LUmB2czLZcWuq6qKnADbKddhHb5Bsxh2JUExPO+E7lAdRDoN4TwBUuwHMfgashiQcn9eH2DXWCZzRHw==}
     cpu: [arm64]
@@ -2242,9 +2207,6 @@ packages:
 
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
-
-  alpinejs@3.15.8:
-    resolution: {integrity: sha512-zxIfCRTBGvF1CCLIOMQOxAyBuqibxSEwS6Jm1a3HGA9rgrJVcjEWlwLcQTVGAWGS8YhAsTRLVrtQ5a5QT9bSSQ==}
 
   am-i-vibing@0.5.0:
     resolution: {integrity: sha512-KLcsDhqf1XRrJmJr+9I/C0EX2K+sGrAGZFgkmd84c8TJO9zJBu+/kFInjazu1KfJWFhWDKdRWkpBzEs7s35DVA==}
@@ -3750,11 +3712,6 @@ packages:
 
 snapshots:
 
-  '@astrojs/alpinejs@1.0.0(@types/alpinejs@3.13.11)(alpinejs@3.15.8)':
-    dependencies:
-      '@types/alpinejs': 3.13.11
-      alpinejs: 3.15.8
-
   '@astrojs/astro2tsx@0.1.5':
     dependencies:
       '@emnapi/core': 1.11.3
@@ -3908,11 +3865,6 @@ snapshots:
       '@astrojs/markdown-satteri': 0.4.10
       astro: 7.5.0(@types/node@22.20.7)(@typescript-eslint/types@8.74.0)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@6.0.3)(unrun@0.2.30(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1))(yaml@2.9.1)
       es-module-lexer: 3.0.5
-
-  '@astrojs/partytown@2.1.9':
-    dependencies:
-      '@qwik.dev/partytown': 1.0.6
-      mrmime: 2.0.1
 
   '@astrojs/prism@4.1.2':
     dependencies:
@@ -4785,8 +4737,6 @@ snapshots:
 
   '@polka/url@1.0.0-next.29': {}
 
-  '@qwik.dev/partytown@1.0.6': {}
-
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true
 
@@ -4990,8 +4940,6 @@ snapshots:
   '@tybys/wasm-util@0.10.5':
     dependencies:
       tslib: 2.8.1
-
-  '@types/alpinejs@3.13.11': {}
 
   '@types/aria-query@5.0.4': {}
 
@@ -5437,12 +5385,6 @@ snapshots:
       vscode-uri: 3.2.0
     optional: true
 
-  '@vue/reactivity@3.1.5':
-    dependencies:
-      '@vue/shared': 3.1.5
-
-  '@vue/shared@3.1.5': {}
-
   '@yuku-toolchain/darwin-arm64@0.29.0':
     optional: true
 
@@ -5473,10 +5415,6 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
-
-  alpinejs@3.15.8:
-    dependencies:
-      '@vue/reactivity': 3.1.5
 
   am-i-vibing@0.5.0:
     dependencies:

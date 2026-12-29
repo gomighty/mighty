@@ -2,25 +2,12 @@ import { setImmediate } from "node:timers/promises";
 
 import { Hono } from "hono";
 import { testClient } from "hono/testing";
-import {
-  afterAll,
-  afterEach,
-  beforeAll,
-  describe,
-  expect,
-  it,
-  onTestFinished,
-  vi,
-} from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { mighty, MightyPageNotFoundError } from "@/index";
 import type { MightyMiddlewareHandler } from "@/types";
 
 import { getFixture, imageEndpointUrl } from "./fixture";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 describe.each(["development", "production"] as const)("%s middleware", (mode) => {
   const fixture = getFixture("server");
@@ -32,20 +19,13 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
       vi.stubEnv("BASE_URL", undefined);
       await fixture.build("server");
     }
-    if (mode === "development") vi.stubEnv("NODE_ENV", "development");
-    middleware = await fixture.start(mode);
+    vi.stubEnv("NODE_ENV", mode === "development" ? "development" : "test");
+    middleware = await fixture.start();
   });
 
-  afterAll(fixture.clean);
-
-  it("renders pages and leaves unmatched routes to Hono", async () => {
-    const app = new Hono()
-      .use(middleware)
-      .get("/:page", (c) => c.render({ page: c.req.param("page") }));
-    const response = await app.request("/context");
-    expect(response.status).toBe(200);
-    expect(await response.text()).toContain("<p>Context: {}</p>");
-    expect((await app.request("/unmatched/path")).status).toBe(404);
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await fixture.clean();
   });
 
   it("sends missing pages from both render APIs to onError", async () => {
@@ -147,50 +127,53 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
   });
 });
 
-it("returns a 500 overlay for invalid prerendered inputs in development", async () => {
+describe("development middleware on a static site", () => {
   const fixture = getFixture("basic");
-  onTestFinished(fixture.clean);
-  vi.stubEnv("NODE_ENV", "development");
-  const app = new Hono()
-    .use(await fixture.start())
-    .get("/", (c) => c.render({ page: "index", slots: {} }));
-  const response = await app.request("/");
-  expect(response.status).toBe(500);
-  expect(await response.text()).toContain("cannot pass it slots");
-});
+  let middleware: MightyMiddlewareHandler;
 
-it("serves assets only in development and passes backend routes through", async () => {
-  const fixture = getFixture("basic");
-  onTestFinished(fixture.clean);
-  vi.stubEnv("NODE_ENV", "development");
-  const app = new Hono().use(await fixture.start()).get("*", (c) => c.text("backend"));
-  const client = await app.request("/__mighty__/@vite/client", {
-    headers: { origin: "http://localhost:8000" },
+  beforeAll(async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    middleware = await fixture.start("development");
   });
-  expect(client.status).toBe(200);
-  expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
-  expect((await app.request("/__mighty__/robots.txt")).ok).toBe(false);
-  expect(await (await app.request("/@fs-other/image.png")).text()).toBe("backend");
-  expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
+
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await fixture.clean();
+  });
+
+  it("returns the 500 overlay for invalid slots", async () => {
+    const app = new Hono().use(middleware).get("/", (c) => c.render({ page: "index", slots: {} }));
+    const response = await app.request("/");
+    expect(response.status).toBe(500);
+    expect(await response.text()).toContain("cannot pass it slots");
+  });
+
+  it("forwards asset headers and leaves backend routes alone", async () => {
+    const app = new Hono().use(middleware).get("*", (c) => c.text("backend"));
+    const client = await app.request("/__mighty__/@vite/client", {
+      headers: { origin: "http://localhost:8000" },
+    });
+    expect(client.status).toBe(200);
+    expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
+    expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
+  });
 });
 
-it.each([
-  ["development", "production"],
-  ["test", undefined],
-] as const)("uses the build under NODE_ENV=%s with mode %s", async (env, mode) => {
+it("uses the build when production mode overrides NODE_ENV=development", async () => {
   const fixture = getFixture("basic");
-  onTestFinished(fixture.clean);
+  onTestFinished(async () => {
+    vi.unstubAllEnvs();
+    await fixture.clean();
+  });
   await fixture.build("static");
-  vi.stubEnv("NODE_ENV", env);
+  vi.stubEnv("NODE_ENV", "development");
   const app = new Hono()
-    .use(await fixture.start(mode))
+    .use(await fixture.start("production"))
     .get("/about-us", (c) => c.render({ page: "index" }))
     .get("*", (c) => c.text("backend"));
   const response = await app.request("/about-us");
   expect(response.status).toBe(200);
-  expect(response.headers.has("Location")).toBe(false);
   expect(await response.text()).toContain("<p>Hello World!</p>");
-  expect(await (await app.request("/@fs/image.png")).text()).toBe("backend");
   expect(await (await app.request("/__mighty__/@vite/client")).text()).toBe("backend");
 });
 

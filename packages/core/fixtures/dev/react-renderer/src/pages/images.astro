@@ -2,7 +2,6 @@
 import { getImage, Image, Picture } from "astro:assets";
 
 import photo from "../../../basic/src/assets/sample.png";
-import { Counter } from "../components/Counter";
 
 const optimized = await getImage({ src: photo, width: 36 });
 ---
@@ -11,10 +10,3 @@ const optimized = await getImage({ src: photo, width: 36 });
 <Image src={photo} widths={[24, 48]} alt="Image" />
 <Picture src={photo} widths={[24, 48]} formats={["webp"]} alt="Picture" />
 <img src={optimized.src} alt="getImage" />
-<Counter client:load title="Counter" />
-
-<style>
-  img {
-    color: red;
-  }
-</style>

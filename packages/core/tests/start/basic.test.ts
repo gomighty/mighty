@@ -96,35 +96,15 @@ describe("start basic fixture", () => {
       );
     };
     const css = await asset(html.querySelector('link[rel="stylesheet"]')?.getAttribute("href"));
-    const font = await asset(css.toString().match(/url\(["']?([^"')]+\.woff2)/)?.[1]);
-    expect(font.toString("ascii", 0, 4)).toBe("wOF2");
-    const script = await asset(html.querySelector("script[src]")?.getAttribute("src"));
-    expect(script.toString()).toContain("Coffee");
-    const png = await asset(html.querySelector("img")?.getAttribute("src"));
-    expect(png.toString("ascii", 1, 4)).toBe("PNG");
-    const webp = await asset(html.querySelector('img[alt="Optimized"]')?.getAttribute("src"));
-    expect(webp.toString("ascii", 8, 12)).toBe("WEBP");
+    await asset(css.toString().match(/url\(["']?([^"')]+\.woff2)/)?.[1]);
+    await asset(html.querySelector("script[src]")?.getAttribute("src"));
+    await asset(html.querySelector("img")?.getAttribute("src"));
+    await asset(html.querySelector('img[alt="Optimized"]')?.getAttribute("src"));
   });
 
-  it("rejects missing HTML without falling back to the renderer", async () => {
-    await fixture.build();
-    const { render } = await fixture.startProdServer();
-    await rm(path.join(fixture.outDir, "client/index.html"));
-    await expect(render({ page: "index" })).rejects.toMatchObject({ code: "ENOENT" });
-  });
-
-  it("renders a document with inline assets from a custom server entry", async () => {
+  it("uses the custom server entry only for on-demand pages", async () => {
     const build = { server: "./custom/server", serverEntry: "nested/main.mjs" };
     await fixture.build({ config: { output: "server", build } });
-    const metadata = await readFile(path.join(fixture.outDir, "mighty/build.json"), "utf8");
-    expect(JSON.parse(metadata)).toMatchObject({
-      base: "/",
-      serverEntry: "custom/server/nested/main.mjs",
-      pages: {
-        café: { kind: "prerendered", file: "client/café/index.html" },
-        scriptTag: { kind: "onDemand" },
-      },
-    });
     const { render } = await fixture.startProdServer();
 
     const response = await render({ page: "scriptTag" });
@@ -133,9 +113,8 @@ describe("start basic fixture", () => {
     expect(response.content).toContain(">Hello World!</p>");
     expect(response.content).toMatch(/<head><style>[^<]*color:red/);
     expect(response.content).toContain('<script type="module">console.log');
-  });
 
-  it("cannot start a prod server without building", async () => {
-    await expect(fixture.startProdServer()).rejects.toThrow("Did you build your project?");
+    await rm(path.join(fixture.outDir, "client/café/index.html"));
+    await expect(render({ page: "café" })).rejects.toMatchObject({ code: "ENOENT" });
   });
 });

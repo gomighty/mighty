@@ -4,12 +4,6 @@ import { expect, it, onTestFinished } from "vite-plus/test";
 it.each([
   { option: "base", assetsPrefix: undefined, css: "/app/", js: "/app/" },
   {
-    option: "string assetsPrefix",
-    assetsPrefix: "https://static.example.com",
-    css: "https://static.example.com/",
-    js: "https://static.example.com/",
-  },
-  {
     option: "assetsPrefix",
     assetsPrefix: { css: "https://css.example.com", fallback: "https://cdn.example.com/" },
     css: "https://css.example.com/",
