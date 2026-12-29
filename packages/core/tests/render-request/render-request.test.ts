@@ -39,11 +39,31 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
     await expect(render({ page: "error", partial: true })).rejects.toThrow("Render failed");
   });
 
-  it("renders a nested page by its path", async () => {
-    await expect(render({ page: "nested/index" })).resolves.toEqual({
-      status: 200,
-      content: expect.stringContaining("<p>Nested</p>"),
+  it("forwards named and default HTML slots when rendering a full page with styles", async () => {
+    const { content } = await render({
+      page: "reports/index",
+      props: { title: "Revenue" },
+      slots: { default: "<p>42 orders</p>", actions: '<a href="/export">Export</a>' },
     });
+    expect(content).toContain("<p>42 orders</p>");
+    expect(content).toContain('<a href="/export">Export</a>');
+    expect(content).toContain("<style");
+  });
+
+  it("returns a report fragment with its styles separate and its actions hidden", async () => {
+    const { content, head } = await render({
+      page: "reports/index",
+      partial: true,
+      props: { title: "Revenue <May>" },
+      slots: { default: "<p>42 orders</p>", actions: "" },
+    });
+    expect(content).toContain("Revenue &lt;May&gt;");
+    expect(content).toContain("<p>42 orders</p>");
+    expect(content).not.toContain("All reports");
+    expect(content).not.toContain("<style");
+    expect(head.styles).toContainEqual(
+      expect.objectContaining({ children: expect.stringMatching(/color:\s*red/) }),
+    );
   });
 
   it("passes shared context to getContext()", async () => {
@@ -52,7 +72,7 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
   });
 
   it.each([
-    ["a directory name without /index", "nested"],
+    ["a directory name without /index", "reports"],
     ["a Markdown page", "about"],
     ["a dynamic route", "[slug]"],
   ])("rejects %s", async (_, page) => {

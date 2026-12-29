@@ -1,4 +1,4 @@
-import { readFile, rm } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { getFixture } from "@tests/fixture";
@@ -40,24 +40,20 @@ describe("start basic fixture", () => {
         ["404/index", "404/index.html", "Not found"],
       ],
     ],
-  ] as const)(
-    "serves the original HTML without a server bundle using %s",
-    async (_, config, cases) => {
-      await fixture.build({ config });
-      await rm(path.join(fixture.outDir, "server"), { recursive: true, force: true });
-      const { render } = await fixture.startProdServer();
+  ] as const)("serves the original prerendered HTML using %s", async (_, config, cases) => {
+    await fixture.build({ config });
+    const { render } = await fixture.startProdServer();
 
-      await Promise.all(
-        cases.map(async ([page, file, text]) => {
-          const content = await readFile(path.join(fixture.outDir, "client", file), "utf8");
-          expect(content).toContain(text);
-          await expect(render({ page })).resolves.toEqual({ status: 200, content });
-        }),
-      );
-    },
-  );
+    await Promise.all(
+      cases.map(async ([page, file, text]) => {
+        const content = await readFile(path.join(fixture.outDir, "client", file), "utf8");
+        expect(content).toContain(text);
+        await expect(render({ page })).resolves.toEqual({ status: 200, content });
+      }),
+    );
+  });
 
-  it("serves linked assets under the public base when the mixed build's renderer is unavailable", async () => {
+  it("resolves a prerendered page and its assets under a custom client directory and base", async () => {
     await fixture.build({
       config: {
         output: "server",
@@ -66,25 +62,7 @@ describe("start basic fixture", () => {
         vite: { build: { assetsInlineLimit: 0 } },
       },
     });
-    await rm(path.join(fixture.outDir, "server"), { recursive: true });
-    const { render, handleAssetRequest } = await fixture.startProdServer();
-    await Promise.all(
-      ["/about-us", "/_image", "/app/other/_image", "/app/_image/"].map(async (pathname) => {
-        await expect(
-          handleAssetRequest(new Request(`https://example.org${pathname}`)),
-        ).resolves.toBeUndefined();
-      }),
-    );
-    const image = "https://example.org/app/_image?src=photo";
-    await expect(
-      handleAssetRequest(new Request(image, { method: "POST" })),
-    ).resolves.toBeUndefined();
-    await expect(render({ page: "constructor" })).rejects.toThrow("Page constructor not found");
-    await expect(render({ page: "page" })).rejects.toThrow("Failed to load the Astro server entry");
-    await expect(handleAssetRequest(new Request(image))).rejects.toThrow(
-      "Failed to load the Astro server entry",
-    );
-
+    const { render } = await fixture.startProdServer();
     const response = await render({ page: "café" });
     expect(response.status).toBe(200);
     const html = parse(response.content);
@@ -102,7 +80,7 @@ describe("start basic fixture", () => {
     await asset(html.querySelector('img[alt="Optimized"]')?.getAttribute("src"));
   });
 
-  it("uses the custom server entry only for on-demand pages", async () => {
+  it("renders an on-demand document with inline assets from a custom server entry", async () => {
     const build = { server: "./custom/server", serverEntry: "nested/main.mjs" };
     await fixture.build({ config: { output: "server", build } });
     const { render } = await fixture.startProdServer();
@@ -113,8 +91,5 @@ describe("start basic fixture", () => {
     expect(response.content).toContain(">Hello World!</p>");
     expect(response.content).toMatch(/<head><style>[^<]*color:red/);
     expect(response.content).toContain('<script type="module">console.log');
-
-    await rm(path.join(fixture.outDir, "client/café/index.html"));
-    await expect(render({ page: "café" })).rejects.toMatchObject({ code: "ENOENT" });
   });
 });

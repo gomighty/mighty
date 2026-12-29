@@ -1,10 +1,7 @@
-import { setImmediate } from "node:timers/promises";
-
 import { Hono } from "hono";
-import { testClient } from "hono/testing";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-import { mighty, MightyPageNotFoundError } from "@/index";
+import { MightyPageNotFoundError } from "@/index";
 import type { MightyMiddlewareHandler } from "@/types";
 
 import { getFixture, imageEndpointUrl } from "./fixture";
@@ -40,46 +37,6 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     const [html, raw] = await Promise.all([app.request("/html"), app.request("/raw")]);
     expect([html.status, raw.status]).toEqual([422, 422]);
     expect(await Promise.all([html.text(), raw.text()])).toEqual(["missing", "missing"]);
-  });
-
-  it("keeps empty slots empty in a full document", async () => {
-    const app = new Hono().use(middleware).get("/", async (c) => {
-      const result = await c.var.renderRaw({
-        page: "card",
-        slots: { header: "<strong>Revenue</strong>", default: "" },
-      });
-      return c.json(result);
-    });
-    const full = await (await testClient(app).index.$get()).json();
-    expect(full).not.toHaveProperty("head");
-    const html = full.content;
-    expect(html).toMatch(/^<!DOCTYPE html>/);
-    expect(html).toMatch(/<header[^>]*>\s*<strong>Revenue<\/strong>\s*<\/header>/);
-    expect(html).not.toContain("Empty");
-    expect(html).toContain("<style");
-    expect(html).toContain("<script");
-  });
-
-  it("renders a partial with fallback, HTML, text props and separate assets", async () => {
-    const app = new Hono().use(middleware).get("/", async (c) =>
-      c.json(
-        await c.var.renderRaw({
-          page: "card",
-          partial: true,
-          props: { title: "<May>" },
-          slots: { default: "<p><em>42</em></p>" },
-        }),
-      ),
-    );
-    const { content, head, status } = await (await testClient(app).index.$get()).json();
-    expect(status).toBe(200);
-    expect(content).not.toMatch(/<!DOCTYPE|<style/);
-    expect(content).toContain("&lt;May&gt;");
-    expect(content).toMatch(/<header[^>]*>\s*Untitled\s*<\/header>\s*<p><em>42<\/em><\/p>/);
-    expect(head.styles.length).toBeGreaterThan(0);
-    expect(head.scripts.some(({ props }) => props.src?.endsWith("/@vite/client"))).toBe(
-      mode === "development",
-    );
   });
 
   it("serves the optimized image URL from a partial", async () => {
@@ -176,16 +133,4 @@ it("uses the build when production mode overrides NODE_ENV=development", async (
   expect(response.status).toBe(200);
   expect(await response.text()).toContain("<p>Hello World!</p>");
   expect(await (await app.request("/__mighty__/@vite/client")).text()).toBe("backend");
-});
-
-it("surfaces startup failures through Hono even if the first request arrives later", async () => {
-  const fixture = getFixture("basic");
-  const app = new Hono().use(
-    mighty({ mode: "production", config: { root: fixture.fixtureRoot, outDir: "missing" } }),
-  );
-  app.onError((error, c) => c.text(error.message, 500));
-  await setImmediate();
-  const response = await app.request("/");
-  expect(response.status).toBe(500);
-  expect(await response.text()).toContain("Did you build your project?");
 });

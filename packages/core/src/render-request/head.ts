@@ -21,7 +21,7 @@ export function withHead(
 }
 
 export function collectHead(
-  route: Pick<RouteInfo, "styles" | "scripts">,
+  route: RouteInfo,
   assetUrl: (file: string) => string,
   devStyles?: Iterable<DevStyle>,
 ): MightyHead {

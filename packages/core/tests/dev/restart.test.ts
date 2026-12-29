@@ -89,14 +89,14 @@ describe("dev server restart", () => {
           expect(content).toContain(`>${color}</p>`);
           expect(content).toContain(`color: ${color};`);
         },
-        { timeout: 8000 },
+        { timeout: 3000 },
       );
     }
     await changePage("red");
     await changePage("tan");
     await rm(file);
     await vi.waitFor(() => expect(added()).rejects.toThrow("Page added not found"), {
-      timeout: 8000,
+      timeout: 3000,
     });
   });
 
@@ -112,7 +112,7 @@ describe("dev server restart", () => {
 
     await vi.waitFor(
       async () => expect(await renderIndex()).toContain("window.injectedAfterRestart"),
-      { timeout: 20_000, interval: 250 },
+      { timeout: 3000, interval: 100 },
     );
   });
 });

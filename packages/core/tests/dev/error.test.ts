@@ -1,32 +1,37 @@
 import { getFixture } from "@tests/fixture";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-describe("dev error fixture", () => {
-  let fixture: ReturnType<typeof getFixture>;
+beforeAll(() => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+});
 
-  beforeEach(() => {
-    vi.stubEnv("NODE_ENV", "development");
-    fixture = getFixture("dev/basic");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-  });
+afterAll(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
-  afterEach(async () => {
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
-    await fixture.clean();
-  });
+describe("development error overlay", () => {
+  const fixture = getFixture("dev/basic");
+  let server: Awaited<ReturnType<typeof fixture.startDevServer>>;
 
-  it("renders the Astro error overlay", async () => {
-    const { render } = await fixture.startDevServer({
+  beforeAll(async () => {
+    server = await fixture.startDevServer({
       assetOrigin: "http://localhost:4321/",
       config: { logLevel: "silent" },
     });
+  });
 
-    await expect(render({ page: "error", partial: true })).rejects.toThrow("Unexpected token");
-    const response = await render({
-      page: "error",
-      partial: false,
-    });
+  afterAll(fixture.clean);
+
+  it("rejects a partial with the original error", async () => {
+    await expect(server.render({ page: "error", partial: true })).rejects.toThrow(
+      "Unexpected token",
+    );
+  });
+
+  it("renders the overlay for a full page", async () => {
+    const response = await server.render({ page: "error", partial: false });
     expect(response.status).toBe(500);
     expect(response.content).toContain(
       'import { ErrorOverlay } from "http://localhost:4321/__mighty__/@vite/client"',
@@ -34,20 +39,16 @@ describe("dev error fixture", () => {
     expect(response.content).toContain("new ErrorOverlay(");
     expect(response.content).toContain("Unexpected token");
   });
+});
 
-  it("throws an error when hmr.overlay is false", async () => {
-    const { render } = await fixture.startDevServer({
-      config: {
-        logLevel: "silent",
-        vite: { server: { hmr: { overlay: false } } },
-      },
-    });
-
-    await expect(
-      render({
-        page: "error",
-        partial: false,
-      }),
-    ).rejects.toThrow("Unexpected token");
+it("rejects a full page when hmr.overlay is false", async () => {
+  const fixture = getFixture("dev/basic");
+  onTestFinished(fixture.clean);
+  const { render } = await fixture.startDevServer({
+    config: {
+      logLevel: "silent",
+      vite: { server: { hmr: { overlay: false } } },
+    },
   });
+  await expect(render({ page: "error", partial: false })).rejects.toThrow("Unexpected token");
 });

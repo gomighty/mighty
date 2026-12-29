@@ -1,6 +1,9 @@
 import { getFixture } from "@tests/fixture";
 import { parse } from "node-html-parser";
-import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
+import { afterAll, assert, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
+
+const assetOrigin = "http://localhost:4321";
+const inlineScript = "window.ready && window.ready();";
 
 describe("development assets", () => {
   const fixture = getFixture("dev/basic");
@@ -8,14 +11,14 @@ describe("development assets", () => {
 
   beforeAll(async () => {
     server = await fixture.startDevServer({
-      assetOrigin: "http://localhost:4321/",
+      assetOrigin: assetOrigin + "/",
       config: {
         integrations: [
           {
             name: "fixture-scripts",
             hooks: {
               "astro:config:setup": ({ injectScript }) => {
-                injectScript("head-inline", "window.injected = true;");
+                injectScript("head-inline", inlineScript);
                 injectScript("page", "console.log('integration');");
               },
             },
@@ -68,10 +71,14 @@ describe("development assets", () => {
 
   it("mounts injected page scripts at the development origin", async () => {
     const { content } = await server.render({ page: "page" });
-    expect(content).toContain("window.injected = true");
+    expect(content).toContain(inlineScript);
     const script = "/__mighty__/@id/astro:scripts/page.js";
-    expect(content).toContain(`src="http://localhost:4321${script}"`);
+    expect(content).toContain(`src="${assetOrigin}${script}"`);
     expect((await get(script))?.status).toBe(200);
+
+    const { head } = await server.render({ page: "page", partial: true });
+    expect(head.scripts).toContainEqual({ props: {}, children: inlineScript });
+    expect(head.scripts.map(({ props }) => props.src)).toContain(assetOrigin + script);
   });
 
   it("includes styles and hot update scripts from child components", async () => {
@@ -95,7 +102,7 @@ describe("development assets", () => {
     const { content } = await render({ page: "imgTag" });
     expect(content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');
     const src = parse(content).querySelector("img")?.getAttribute("src");
-    assert(typeof src === "string");
+    assert(src);
     expect(src).toMatch(/^http:\/\/localhost:4321\/@fs\/.+sample\.png\?/);
     const image = await handleAssetRequest(
       new Request(src, {
@@ -124,4 +131,51 @@ describe("development assets", () => {
       ]),
     );
   });
+
+  it("serves local images and responsive candidates with the configured origin", async () => {
+    const { render, handleAssetRequest } = server;
+    const { content } = await render({ page: "images", partial: true });
+    const doc = parse(content);
+    const src = doc.querySelector('img[alt="png"]')?.getAttribute("src");
+    assert(src);
+    expect(src).toMatch(/^http:\/\/localhost:4321\/@fs\//);
+    const urls = ["Image", "Picture", "getImage"].map((alt) =>
+      doc.querySelector(`img[alt="${alt}"]`)?.getAttribute("src"),
+    );
+    for (const selector of ['img[alt="Image"]', "picture source", "picture img"]) {
+      const set = doc.querySelector(selector)?.getAttribute("srcset");
+      assert(set);
+      urls.push(...set.split(",").map((item) => item.trim().split(" ")[0]));
+    }
+    await Promise.all(
+      Array.from(new Set(urls), async (url) => {
+        assert(url);
+        expect(url).toMatch(/^http:\/\/localhost:4321\/_image\?/);
+        const request = new URL(url);
+        expect(request.searchParams.get("href")).toBe(src.slice(assetOrigin.length));
+        expect((await handleAssetRequest(new Request(request)))?.status).toBe(200);
+      }),
+    );
+  });
+});
+
+it("preserves the configured build service and its CDN URLs in development", async () => {
+  const fixture = getFixture("dev/basic");
+  onTestFinished(fixture.clean);
+  const { render } = await fixture.startDevServer({
+    assetOrigin,
+    config: {
+      image: {
+        service: {
+          build: {
+            entrypoint: fixture.fixtureRoot + "/image-service.ts",
+            config: { cdn: "https://images.example.com" },
+          },
+          runtime: { entrypoint: "astro/assets/services/noop" },
+        },
+      },
+    },
+  });
+  const { content } = await render({ page: "images", partial: true });
+  expect(content).toContain('src="https://images.example.com/36.png"');
 });

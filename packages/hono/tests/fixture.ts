@@ -9,7 +9,6 @@ import { createMiddleware } from "@/middleware";
 import type { MightyMiddlewareHandler } from "@/types";
 
 export function getFixture(fixtureName: "basic" | "server"): {
-  fixtureRoot: string;
   build: (output: "static" | "server") => Promise<void>;
   start: (mode?: MightyHonoOptions["mode"]) => Promise<MightyMiddlewareHandler>;
   clean: () => Promise<void>;
@@ -26,7 +25,6 @@ export function getFixture(fixtureName: "basic" | "server"): {
   let stop: (() => Promise<void>) | undefined;
 
   return {
-    fixtureRoot,
     build: (output) => build({ ...config, output }),
     start: async (mode) => {
       const instance = await createInstance({ mode, config });
