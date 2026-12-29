@@ -20,17 +20,15 @@ export async function createDevelopmentInstance(
   userConfig: AstroInlineConfig = {},
   assetOrigin?: string,
 ) {
-  const origin = assetOrigin ? new URL(assetOrigin).origin : "";
-  const assetBase = origin + ASSET_MOUNT;
   let vite: ViteDevServer;
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
       base: ASSET_MOUNT,
-      server: { middlewareMode: true, ...(origin && { origin }) },
+      server: { middlewareMode: true },
     },
     integrations: [
-      ...(origin ? [imageOrigin(origin)] : []),
+      imageOrigin(assetOrigin),
       {
         name: "mighty:middleware",
         hooks: {
@@ -53,7 +51,7 @@ export async function createDevelopmentInstance(
   return {
     mode: "development" as const,
     stop: () => astro.stop(),
-    render: (request: MightyRenderRequest) => render(vite, request, assetBase),
+    render: (request: MightyRenderRequest) => render(vite, request),
     async handleAssetRequest(request: Request) {
       const { pathname } = new URL(request.url);
       if (

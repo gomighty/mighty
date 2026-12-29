@@ -6,6 +6,7 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type * as DevCSS from "virtual:astro:dev-css-all";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
+import { ASSET_MOUNT } from "#/asset-request/paths";
 import { collectHead } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
 import { renderPage } from "#/render-request/renderPage";
@@ -20,8 +21,8 @@ import { renderErrorOverlay } from "./overlay.ts";
 export async function render(
   server: ViteDevServer,
   request: MightyRenderRequest,
-  assetBase: string,
 ): Promise<MightyRenderResult> {
+  const assetBase = (server.config.server.origin ?? "") + ASSET_MOUNT;
   try {
     const { env, manifest } = await loadSsr(server);
     const { runner } = env;

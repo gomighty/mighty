@@ -62,7 +62,7 @@ it("serves imported images from the development asset origin", async () => {
   const fixture = getFixture("dev/basic");
   try {
     const { render, handleAssetRequest } = await fixture.startDevServer({
-      assetOrigin: "http://localhost:4321",
+      assetOrigin: "http://localhost:4321/",
     });
     const { content } = await render({ page: "imgTag", partial: false });
     expect(content).toContain('src="http://localhost:4321/__mighty__/@vite/client"');

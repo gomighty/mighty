@@ -17,7 +17,9 @@ export type MightyRenderRequest = {
    * An object containing the props to pass to the Astro page.
    */
   props?: MightyProps;
-  /** Trusted HTML for Astro slots. Escape untrusted text before inserting it. */
+  /**
+   * An object to pass content to be rendered with Astro slots.
+   */
   slots?: Record<string, string>;
   /**
    * An object containing additional request data.
@@ -69,7 +71,7 @@ export type MightyOptions = { config?: AstroInlineConfig } & (
   | {
       mode: "development";
       /**
-       * Origin for development assets, including imported and optimized images. Defaults to root-relative URLs.
+       * Origin for development assets. Defaults to root-relative URLs.
        */
       assetOrigin?: string;
     }
