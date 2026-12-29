@@ -10,10 +10,8 @@ jobs:
       matrix:
         include:
           - name: Check
-            command: node_modules/.bin/vp run check
-          - name: ESLint (.astro)
             command: |
-              node_modules/.bin/vp run --filter @gomighty/docs sync
+              node_modules/.bin/vp run check
               node_modules/.bin/vp exec eslint "**/*.astro"
           - name: Test
             command: node_modules/.bin/vp run test
