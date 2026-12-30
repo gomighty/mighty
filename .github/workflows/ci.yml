@@ -7,15 +7,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        id: install
         with:
           node-version: "24"
-      - run: corepack pnpm install --frozen-lockfile
-        id: install
-      - run: node_modules/.bin/vp run check
+          run-install: |
+            args: ["--frozen-lockfile"]
+      - run: vp run check
       - name: ESLint (.astro)
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: node_modules/.bin/vp exec eslint "**/*.astro"
+        run: vp exec eslint "**/*.astro"
 
   test:
     name: ${{ matrix.name }}
@@ -25,16 +26,17 @@ jobs:
       matrix:
         include:
           - name: Test
-            command: node_modules/.bin/vp run test
+            command: vp run test
           - name: Test (Bun)
             bun: "1.5.0"
             command: bun --bun node_modules/vite-plus/bin/vp run test
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v6
+      - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: "24"
-      - run: corepack pnpm --filter '!@gomighty/docs' install --frozen-lockfile
+          run-install: |
+            args: ["--frozen-lockfile", "--filter", "!@gomighty/docs"]
       - uses: oven-sh/setup-bun@v2
         if: matrix.bun
         with:
