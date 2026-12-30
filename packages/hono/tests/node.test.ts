@@ -4,18 +4,14 @@ import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "v
 import { MightyPageNotFoundError } from "@/index";
 import type { MightyMiddlewareHandler } from "@/types";
 
-import { getFixture, imageEndpointUrl } from "./fixture";
+import { getFixture } from "./fixture";
 
 describe.each(["development", "production"] as const)("%s middleware", (mode) => {
   const fixture = getFixture("server");
   let middleware: MightyMiddlewareHandler;
 
   beforeAll(async () => {
-    if (mode === "production") {
-      // Vitest’s BASE_URL overrides Astro’s configured base in the built image service.
-      vi.stubEnv("BASE_URL", undefined);
-      await fixture.build("server");
-    }
+    if (mode === "production") await fixture.build("server");
     vi.stubEnv("NODE_ENV", mode === "development" ? "development" : "test");
     middleware = await fixture.start();
   });
@@ -37,20 +33,6 @@ describe.each(["development", "production"] as const)("%s middleware", (mode) =>
     const [html, raw] = await Promise.all([app.request("/html"), app.request("/raw")]);
     expect([html.status, raw.status]).toEqual([422, 422]);
     expect(await Promise.all([html.text(), raw.text()])).toEqual(["missing", "missing"]);
-  });
-
-  it("serves the optimized image URL from a partial", async () => {
-    const app = new Hono()
-      .use(middleware)
-      .get("/", (c) => c.render({ page: "image", partial: true }));
-    app.post("/app/_image", (c) => c.text("backend"));
-    const src = imageEndpointUrl(await (await app.request("/")).text());
-    expect(src).toMatch(/^\/app\/_image\?/);
-    const image = await app.request(src);
-    expect(image.status).toBe(200);
-    expect(image.headers.get("content-type")).toBe("image/webp");
-    expect((await app.request(src, { method: "HEAD" })).status).toBe(200);
-    expect(await (await app.request(src, { method: "POST" })).text()).toBe("backend");
   });
 
   it("passes dates and class instances to the page without serializing them", async () => {
@@ -105,15 +87,17 @@ describe("development middleware on a static site", () => {
     expect(await response.text()).toContain("cannot pass it slots");
   });
 
-  it("forwards asset headers and leaves backend routes alone", async () => {
-    const app = new Hono().use(middleware).get("*", (c) => c.text("backend"));
-    const client = await app.request("/__mighty__/@vite/client", {
-      headers: { origin: "http://localhost:8000" },
-    });
+  it("forwards asset headers and passes POST through to Hono", async () => {
+    const path = "/__mighty__/@vite/client";
+    const app = new Hono().use(middleware).post(path, async (c) => c.text(await c.req.text()));
+
+    const client = await app.request(path, { headers: { origin: "http://localhost:8000" } });
     expect(client.status).toBe(200);
     expect(client.headers.get("access-control-allow-origin")).toBe("http://localhost:8000");
-    expect((await app.request("/__mighty__/robots.txt")).ok).toBe(false);
-    expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
+    expect(await client.text()).not.toBe("");
+
+    const post = await app.request(path, { method: "POST", body: "backend" });
+    expect(await post.text()).toBe("backend");
   });
 });
 

@@ -1,27 +1,42 @@
 import { getFixture } from "@tests/fixture";
-import { afterAll, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
+import { parse } from "node-html-parser";
+import {
+  afterAll,
+  assert,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 
 import type { MightyInstance } from "#/index";
 
 describe.each(["dev", "production"])("render requests in %s", (mode) => {
   const fixture = getFixture("render-request/basic");
-  let render: MightyInstance["render"];
+  let server: MightyInstance;
 
   beforeAll(async () => {
     if (mode === "dev") {
-      ({ render } = await fixture.startDevServer({
+      server = await fixture.startDevServer({
         config: { vite: { server: { hmr: { overlay: false } } } },
-      }));
+      });
     } else {
+      // Vitest's BASE_URL overrides the base in Astro's built image service.
+      vi.stubEnv("BASE_URL", undefined);
       await fixture.build();
-      ({ render } = await fixture.startProdServer());
+      server = await fixture.startProdServer();
     }
   });
 
-  afterAll(fixture.clean);
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await fixture.clean();
+  });
 
   it("returns head assets separately for an explicit partial", async () => {
-    const result = await render({ page: "index", props: { title: "Hello" }, partial: true });
+    const result = await server.render({ page: "index", props: { title: "Hello" }, partial: true });
     expect(result).toEqual({
       status: 200,
       content: "<p>Hello</p>",
@@ -35,12 +50,29 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
     });
   });
 
+  it("serves the optimized image from a partial under the configured base", async () => {
+    const { content } = await server.render({ page: "image", partial: true });
+    const src = parse(content).querySelector("img")?.getAttribute("src");
+    assert(src);
+    expect(src).toMatch(/^\/app\/_image\?/);
+
+    const url = new URL(src, "http://localhost");
+    const image = await server.handleAssetRequest(new Request(url));
+    expect(image?.status).toBe(200);
+    expect(image?.headers.get("content-type")).toBe("image/webp");
+    const head = await server.handleAssetRequest(new Request(url, { method: "HEAD" }));
+    expect(head?.status).toBe(200);
+    await expect(
+      server.handleAssetRequest(new Request(url, { method: "POST" })),
+    ).resolves.toBeUndefined();
+  });
+
   it("rejects partial render errors", async () => {
-    await expect(render({ page: "error", partial: true })).rejects.toThrow("Render failed");
+    await expect(server.render({ page: "error", partial: true })).rejects.toThrow("Render failed");
   });
 
   it("forwards named and default HTML slots when rendering a full page with styles", async () => {
-    const { content } = await render({
+    const { content } = await server.render({
       page: "reports/index",
       props: { title: "Revenue" },
       slots: { default: "<p>42 orders</p>", actions: '<a href="/export">Export</a>' },
@@ -51,7 +83,7 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
   });
 
   it("renders slot HTML and returns styles separately for a partial", async () => {
-    const { content, head } = await render({
+    const { content, head } = await server.render({
       page: "reports/index",
       partial: true,
       props: { title: "Revenue <May>" },
@@ -66,7 +98,7 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
   });
 
   it("passes shared context to getContext()", async () => {
-    const result = await render({ page: "context", context: { user: "Ada" } });
+    const result = await server.render({ page: "context", context: { user: "Ada" } });
     expect(result.content).toContain("<p>Ada</p>");
   });
 
@@ -75,26 +107,26 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
     ["a Markdown page", "about"],
     ["a dynamic route", "[slug]"],
   ])("rejects %s", async (_, page) => {
-    await expect(render({ page, partial: true })).rejects.toMatchObject({
+    await expect(server.render({ page, partial: true })).rejects.toMatchObject({
       name: "MightyPageNotFoundError",
       page,
     });
   });
 
   it("accepts empty props for a prerendered page", async () => {
-    const response = await render({ page: "prerendered", props: {} });
+    const response = await server.render({ page: "prerendered", props: {} });
     expect(response.content).toContain("<p>Prerendered</p>");
   });
 
   it("rejects partials, props and slots on prerendered pages", async () => {
     const page = "prerendered";
-    await expect(render({ page, partial: true })).rejects.toThrow(
+    await expect(server.render({ page, partial: true })).rejects.toThrow(
       "cannot be rendered as a partial",
     );
-    await expect(render({ page, props: { title: "Hello" } })).rejects.toThrow(
+    await expect(server.render({ page, props: { title: "Hello" } })).rejects.toThrow(
       "cannot pass it props",
     );
-    await expect(render({ page, slots: {} })).rejects.toThrow("cannot pass it slots");
+    await expect(server.render({ page, slots: {} })).rejects.toThrow("cannot pass it slots");
   });
 });
 

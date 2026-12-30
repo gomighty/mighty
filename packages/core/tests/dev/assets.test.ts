@@ -45,6 +45,7 @@ describe("development assets", () => {
 
   it.each([
     "/__mighty__foo",
+    "/other/__mighty__/page",
     "/__open-in-editor/other",
     "/@fs",
     "/@fsx/image.png",
@@ -59,6 +60,10 @@ describe("development assets", () => {
   it.each(["HEAD", "POST"])("leaves %s requests under /@fs/ to the backend", async (method) => {
     const request = new Request("http://localhost/@fs/image.png", { method });
     expect(await server.handleAssetRequest(request)).toBeUndefined();
+  });
+
+  it("does not serve the backend's public files under the asset mount", async () => {
+    expect((await get("/__mighty__/robots.txt"))?.ok).toBe(false);
   });
 
   it("preserves Vite transform failures", async () => {
