@@ -1,0 +1,19 @@
+---
+export const prerender = false;
+
+interface Props {
+  title: string;
+}
+---
+
+<article>
+  <h2>{Astro.props.title}</h2>
+  <slot />
+  <slot name="actions" />
+</article>
+
+<style>
+  article {
+    color: red;
+  }
+</style>
