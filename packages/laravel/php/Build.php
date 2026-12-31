@@ -26,12 +26,16 @@ final class Build
             return $this->metadata;
         }
         try {
-            /** @var Metadata $metadata */
             $metadata = json_decode($this->read('mighty/build.json'), true, flags: JSON_THROW_ON_ERROR);
         } catch (JsonException $e) {
             throw new DeploymentException('Invalid Mighty build manifest. Run php artisan mighty:build.', previous: $e);
         }
 
+        if (! is_array($metadata) || ! is_array($metadata['pages'] ?? null) || ! is_string($metadata['base'] ?? null) || ! is_string($metadata['serverEntry'] ?? null)) {
+            throw new DeploymentException('Invalid Mighty build manifest. Run php artisan mighty:build.');
+        }
+
+        /** @var Metadata $metadata */
         return $this->metadata = $metadata;
     }
 
@@ -42,10 +46,20 @@ final class Build
         return $entry['kind'] === 'prerendered' ? $entry['file'] : null;
     }
 
-    public function read(string $file): string
+    public function requireFile(string $file): string
     {
         $path = $this->root.'/'.$file;
-        if (! is_file($path) || ! is_readable($path) || ($contents = file_get_contents($path)) === false) {
+        if (! is_file($path) || ! is_readable($path) || ! filesize($path)) {
+            throw new DeploymentException("Cannot read $path. Run php artisan mighty:build or deploy the complete build.");
+        }
+
+        return $path;
+    }
+
+    public function read(string $file): string
+    {
+        $path = $this->requireFile($file);
+        if (($contents = file_get_contents($path)) === false) {
             throw new DeploymentException("Cannot read $path. Run php artisan mighty:build or deploy the complete build.");
         }
 

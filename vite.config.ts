@@ -49,6 +49,10 @@ export default defineConfig({
     },
     overrides: [
       {
+        files: ["packages/laravel/tests/app/**/*.astro"],
+        rules: { "import/no-unassigned-import": ["error", { allow: ["**/*.css"] }] },
+      },
+      {
         files: ["**/*.astro"],
         env: { browser: true },
         globals: { Astro: "readonly" },

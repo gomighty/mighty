@@ -47,13 +47,11 @@ test('helper and facade defer rendering and skip HTTP for static pages', functio
 
 test('development returns the overlay status', function (): void {
     $process = SidecarProcess::start('development');
-    $hot = storage_path('framework/mighty.hot');
-    file_put_contents($hot, 'http://127.0.0.1:13715');
+    config(['mighty.url' => 'http://127.0.0.1:1']);
     try {
         Route::get('/overlay', fn () => mighty('about', ['bad' => 1]));
         get('/overlay')->assertStatus(500)->assertSee('new ErrorOverlay');
     } finally {
-        unlink($hot);
         $process->stop();
     }
 });

@@ -6,3 +6,5 @@
 /tests/app/public/_astro/
 /tests/app/package-lock.json
 .phpunit.cache/
+/tests/app/public/demo/
+/tests/app/public/build/
