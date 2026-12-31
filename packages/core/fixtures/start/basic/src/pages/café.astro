@@ -1,4 +1,6 @@
 ---
+import { Image } from "astro:assets";
+
 import image from "../../../../dev/basic/src/assets/sample.png";
 
 export const prerender = true;
@@ -9,6 +11,7 @@ export const prerender = true;
   <body>
     <p>I like coffee</p>
     <img src={image.src} width={image.width} height={image.height} alt="" />
+    <Image src={image} width={48} alt="Optimized" />
     <script>
       console.log("Coffee");
     </script>

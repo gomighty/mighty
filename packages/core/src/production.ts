@@ -34,7 +34,6 @@ export async function createProductionInstance(config: AstroInlineConfig = {}) {
     },
     async render(request: MightyRenderRequest) {
       const page = resolveRenderRequest(request, pages);
-      if (page.kind === "notFound") return page.response;
       if (page.kind === "prerendered") {
         const content = await readFile(path.resolve(outDir, page.file), "utf8");
         return { status: 200, content };

@@ -28,7 +28,6 @@
     "@gomighty/tsconfig": "workspace:*",
     "astro": "catalog:",
     "hono": "catalog:",
-    "sharp": "0.35.6",
     "vite": "catalog:"
   },
   "peerDependencies": {

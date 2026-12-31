@@ -1,0 +1,12 @@
+---
+import { getImage, Image, Picture } from "astro:assets";
+
+import photo from "../assets/sample.png";
+
+const optimized = await getImage({ src: photo, width: 36 });
+---
+
+<img src={photo.src} width={photo.width} height={photo.height} alt={photo.format} />
+<Image src={photo} widths={[24, 48]} alt="Image" />
+<Picture src={photo} widths={[24, 48]} formats={["webp"]} alt="Picture" />
+<img src={optimized.src} alt="getImage" />

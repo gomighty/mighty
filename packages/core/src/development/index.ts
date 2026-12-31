@@ -9,6 +9,7 @@ import { ASSET_MOUNT, IMAGE_ROUTE, isDevAsset } from "#/asset-request/paths";
 import type { DevelopmentInstance, MightyRenderRequest } from "#/types";
 
 import { serveViteAsset } from "./assets.ts";
+import { imageOrigin } from "./imageOrigin.ts";
 import { loadSsr, render } from "./render.ts";
 
 export function createDevelopmentInstance(
@@ -19,16 +20,15 @@ export async function createDevelopmentInstance(
   userConfig: AstroInlineConfig = {},
   assetOrigin?: string,
 ) {
-  const origin = assetOrigin ? new URL(assetOrigin).origin : "";
-  const assetBase = origin + ASSET_MOUNT;
   let vite: ViteDevServer;
 
   const mightyConfig: AstroInlineConfig = {
     vite: {
       base: ASSET_MOUNT,
-      server: { middlewareMode: true, ...(origin && { origin }) },
+      server: { middlewareMode: true },
     },
     integrations: [
+      imageOrigin(assetOrigin),
       {
         name: "mighty:middleware",
         hooks: {
@@ -51,7 +51,7 @@ export async function createDevelopmentInstance(
   return {
     mode: "development" as const,
     stop: () => astro.stop(),
-    render: (request: MightyRenderRequest) => render(vite, request, assetBase),
+    render: (request: MightyRenderRequest) => render(vite, request),
     async handleAssetRequest(request: Request) {
       const { pathname } = new URL(request.url);
       if (

@@ -1,6 +1,7 @@
 import type { MightyInstance, MightyOptions } from "./types.ts";
 
 export { getContext, MightyContextError } from "./context.ts";
+export { MightyPageNotFoundError } from "./render-request/resolveRenderRequest.ts";
 export type {
   MightyContext,
   MightyHead,

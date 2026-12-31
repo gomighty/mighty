@@ -11,8 +11,9 @@ export function createMiddleware(instance: MightyInstance): MightyMiddlewareHand
     c.set("share", (data) => {
       context = { ...context, ...data };
     });
+    c.set("renderRaw", (request) => instance.render({ ...request, context }));
     c.setRenderer(async (request) => {
-      const response = await instance.render({ ...request, context });
+      const response = await c.var.renderRaw(request);
       return c.html(response.content, response.status);
     });
     return next();

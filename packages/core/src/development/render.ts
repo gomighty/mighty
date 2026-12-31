@@ -6,10 +6,14 @@ import type { AstroComponentFactory } from "astro/runtime/server/index.js";
 import type * as DevCSS from "virtual:astro:dev-css-all";
 import { isRunnableDevEnvironment, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 
+import { ASSET_MOUNT } from "#/asset-request/paths";
 import { collectHead } from "#/render-request/head";
 import { indexPages } from "#/render-request/pages";
 import { renderPage } from "#/render-request/renderPage";
-import { resolveRenderRequest } from "#/render-request/resolveRenderRequest";
+import {
+  MightyPageNotFoundError,
+  resolveRenderRequest,
+} from "#/render-request/resolveRenderRequest";
 import type { MightyRenderRequest, MightyRenderResult } from "#/types";
 
 import { renderErrorOverlay } from "./overlay.ts";
@@ -17,14 +21,13 @@ import { renderErrorOverlay } from "./overlay.ts";
 export async function render(
   server: ViteDevServer,
   request: MightyRenderRequest,
-  assetBase: string,
 ): Promise<MightyRenderResult> {
+  const assetBase = (server.config.server.origin ?? "") + ASSET_MOUNT;
   try {
     const { env, manifest } = await loadSsr(server);
     const { runner } = env;
     const { routes } = await runner.import<{ routes: RouteInfo[] }>("virtual:astro:routes");
     const resolved = resolveRenderRequest(request, indexPages({ ...manifest, routes }));
-    if (resolved.kind === "notFound") return resolved.response;
 
     const { route } = resolved;
     const page = await runner.import<{ default: AstroComponentFactory }>(
@@ -41,6 +44,7 @@ export async function render(
       collectHead(route, assetUrl, styles?.css ?? []),
     );
   } catch (error) {
+    if (error instanceof MightyPageNotFoundError) throw error;
     const hmr = server.config.server.hmr;
     const overlayEnabled = typeof hmr === "object" ? hmr.overlay !== false : hmr !== false;
     if (!overlayEnabled || request.partial) throw error;

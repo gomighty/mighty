@@ -1,4 +1,4 @@
-import type { MightyRenderRequest } from "@gomighty/core";
+import type { MightyRenderRequest, MightyRenderResult } from "@gomighty/core";
 import type { MiddlewareHandler } from "hono";
 
 export type MightyHonoRenderRequest = Omit<MightyRenderRequest, "context">;
@@ -27,6 +27,9 @@ declare module "hono" {
 
 export type MightyMiddlewareHandler = MiddlewareHandler<{
   Variables: {
+    renderRaw: <Partial extends boolean = false>(
+      request: MightyHonoRenderRequest & { partial?: Partial },
+    ) => Promise<MightyRenderResult<Partial>>;
     share: (data: Partial<SharedContext>) => void;
   };
 }>;

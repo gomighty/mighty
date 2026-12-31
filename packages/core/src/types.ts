@@ -4,7 +4,7 @@ export type MightyProps = Record<string, unknown>;
 export type MightyContext = Record<string, unknown>;
 
 /** HTTP statuses Mighty renders with. */
-export type MightyRenderStatus = 200 | 404 | 500;
+export type MightyRenderStatus = 200 | 500;
 
 export type MightyRenderRequest = {
   /**
@@ -17,6 +17,10 @@ export type MightyRenderRequest = {
    * An object containing the props to pass to the Astro page.
    */
   props?: MightyProps;
+  /**
+   * An object to pass content to be rendered with Astro slots.
+   */
+  slots?: Record<string, string>;
   /**
    * An object containing additional request data.
    *
@@ -47,11 +51,12 @@ export type MightyPartialResult = {
   head: MightyHead;
 };
 
-export type NotFound = { status: 404; content: string };
 export type Page = { status: 200; content: string };
 export type Overlay = { status: 500; content: string };
 
-export type MightyRenderResult = Page | MightyPartialResult | NotFound | Overlay;
+export type MightyRenderResult<Partial extends boolean = boolean> = Partial extends true
+  ? MightyPartialResult
+  : Page | Overlay;
 
 export type BuildPage = { kind: "prerendered"; file: string } | { kind: "onDemand" };
 export type PageKind = BuildPage["kind"];
@@ -66,8 +71,7 @@ export type MightyOptions = { config?: AstroInlineConfig } & (
   | {
       mode: "development";
       /**
-       * Origin for development assets under `/__mighty__`. Defaults to root-relative URLs.
-       * Imported image URLs stay under `/@fs/` on the page's origin.
+       * Origin for development assets. Defaults to root-relative URLs.
        */
       assetOrigin?: string;
     }
@@ -82,24 +86,24 @@ type Instance = {
 export type DevelopmentInstance = Instance & {
   mode: "development";
   /**
-   * Returns HTML for both on-demand and prerendered pages, or a 404 for an unknown page.
+   * Rejects with MightyPageNotFoundError for an unknown page.
    * Partial requests reject on failure. For full pages, failures return a 500 with the development overlay
    * or reject when the overlay is disabled.
    */
   render: <Partial extends boolean = false>(
     request: MightyRenderRequest & { partial?: Partial },
-  ) => Promise<Partial extends true ? MightyPartialResult | NotFound : Page | NotFound | Overlay>;
+  ) => Promise<MightyRenderResult<Partial>>;
 };
 
 export type ProductionInstance = Instance & {
   mode: "production";
   /**
-   * Returns HTML for both on-demand and prerendered pages, or a 404 for an unknown page.
+   * Rejects with MightyPageNotFoundError for an unknown page.
    * Render errors reject the promise.
    */
   render: <Partial extends boolean = false>(
     request: MightyRenderRequest & { partial?: Partial },
-  ) => Promise<Partial extends true ? MightyPartialResult | NotFound : Page | NotFound>;
+  ) => Promise<Partial extends true ? MightyPartialResult : Page>;
 };
 
 export type MightyInstance = DevelopmentInstance | ProductionInstance;

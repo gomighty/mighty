@@ -39,9 +39,3 @@ export function getFixture(fixtureName: "basic" | "server"): {
     },
   };
 }
-
-export function imageEndpointUrl(html: string): string {
-  const src = html.match(/src="([^"]*\/_image\?[^"]+)"/)?.[1];
-  if (!src) throw new Error("Missing Astro image URL");
-  return src.replaceAll("&amp;", "&");
-}

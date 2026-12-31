@@ -79,7 +79,7 @@ describe("start basic fixture", () => {
     await expect(
       handleAssetRequest(new Request(image, { method: "POST" })),
     ).resolves.toBeUndefined();
-    await expect(render({ page: "constructor" })).resolves.toMatchObject({ status: 404 });
+    await expect(render({ page: "constructor" })).rejects.toThrow("Page constructor not found");
     await expect(render({ page: "page" })).rejects.toThrow("Failed to load the Astro server entry");
     await expect(handleAssetRequest(new Request(image))).rejects.toThrow(
       "Failed to load the Astro server entry",
@@ -102,6 +102,7 @@ describe("start basic fixture", () => {
     expect(script.toString()).toContain("Coffee");
     const png = await asset(html.querySelector("img")?.getAttribute("src"));
     expect(png.toString("ascii", 1, 4)).toBe("PNG");
+    await asset(html.querySelector('img[alt="Optimized"]')?.getAttribute("src"));
   });
 
   it("rejects missing HTML without falling back to the renderer", async () => {

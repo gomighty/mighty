@@ -2,6 +2,7 @@ import { createInstance, type MightyHonoOptions } from "./instance";
 import { createMiddleware } from "./middleware";
 import type { MightyMiddlewareHandler } from "./types";
 
+export { MightyPageNotFoundError } from "@gomighty/core";
 export { shared } from "./shared";
 export type { MightyHonoRenderRequest, MightyMiddlewareHandler, SharedContext } from "./types";
 export type { MightyHonoOptions };

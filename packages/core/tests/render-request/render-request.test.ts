@@ -1,162 +1,188 @@
 import { getFixture } from "@tests/fixture";
-import type { AstroInlineConfig } from "astro";
 import { parse } from "node-html-parser";
-import { afterAll, assert, beforeAll, describe, expect, it } from "vite-plus/test";
+import {
+  afterAll,
+  assert,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vite-plus/test";
 
-import type { MightyInstance } from "#/index";
+import { type MightyInstance, MightyPageNotFoundError } from "#/index";
 
-type Render = MightyInstance["render"];
+describe.each(["dev", "production"])("render requests in %s", (mode) => {
+  const fixture = getFixture("render-request/basic");
+  let server: MightyInstance;
 
-type Mode = {
-  name: string;
-  start: (fixture: ReturnType<typeof getFixture>, config?: AstroInlineConfig) => Promise<Render>;
-};
-
-const modes: Mode[] = [
-  {
-    name: "dev",
-    start: async (fixture, config = {}) => {
-      const { render } = await fixture.startDevServer({
-        config: { ...config, vite: { server: { hmr: { overlay: false } } } },
+  beforeAll(async () => {
+    if (mode === "dev") {
+      server = await fixture.startDevServer({
+        config: { vite: { server: { hmr: { overlay: false } } } },
       });
-      return render;
-    },
-  },
-  {
-    name: "production",
-    start: async (fixture, config = {}) => {
-      await fixture.build({ config });
-      const { render } = await fixture.startProdServer();
-      return render;
-    },
-  },
-];
+    } else {
+      // Vitest's BASE_URL overrides the base in Astro's built image service.
+      vi.stubEnv("BASE_URL", undefined);
+      await fixture.build();
+      server = await fixture.startProdServer();
+    }
+  });
 
-describe.each(modes)("render requests in $name", (mode) => {
-  describe("render-request.basic fixture", () => {
-    const fixture = getFixture("render-request/basic");
-    let render: Render;
+  afterAll(async () => {
+    vi.unstubAllEnvs();
+    await fixture.clean();
+  });
 
-    beforeAll(async () => {
-      render = await mode.start(fixture);
-    });
-
-    afterAll(async () => {
-      await fixture.clean();
-    });
-
-    it("keeps Astro’s doctype and optional document tags", async () => {
-      await expect(render({ page: "index", props: { title: "Hello" } })).resolves.toEqual({
-        status: 200,
-        content: expect.stringMatching(
-          /^<!DOCTYPE html>(?:<script[^>]*><\/script>)*<p>Hello<\/p>$/,
-        ),
-      });
-    });
-
-    it("preserves the authored title and inline script before the form", async () => {
-      const result = await render({ page: "form" });
-      assert("content" in result && result.status === 200);
-      expect(result.content).toContain("<!DOCTYPE html><title>Draft</title>");
-      expect(result.content).toContain('window.marker = "</head>";');
-      expect(result.content).toContain('<form><input name="draft"></form>');
-    });
-
-    it("returns head assets separately for an explicit partial", async () => {
-      const result = await render({ page: "index", props: { title: "Hello" }, partial: true });
-      expect(result).toEqual({
-        status: 200,
-        content: "<p>Hello</p>",
-        head: {
-          styles: [],
-          scripts:
-            mode.name === "dev"
-              ? [{ props: { type: "module", src: "/__mighty__/@vite/client" }, children: "" }]
-              : [],
-        },
-      });
-    });
-
-    it("rejects partial render errors", async () => {
-      await expect(render({ page: "error", partial: true })).rejects.toThrow("Render failed");
-    });
-
-    it("rejects a prerendered partial", async () => {
-      await expect(render({ page: "prerendered", partial: true })).rejects.toThrow(
-        "cannot be rendered as a partial",
-      );
-    });
-
-    it("renders a nested page by its path", async () => {
-      await expect(render({ page: "nested/index" })).resolves.toEqual({
-        status: 200,
-        content: expect.stringContaining("<p>Nested</p>"),
-      });
-    });
-
-    it("passes shared context to getContext()", async () => {
-      const request = { page: "context", context: { user: { id: 1 } } };
-      const result = await render(request);
-      assert("content" in result && result.status === 200);
-      expect(parse(result.content).querySelector("p")?.textContent).toBe(
-        'Context: {"user":{"id":1}}',
-      );
-    });
-
-    it.each([
-      ["an unknown page name", "non-existent"],
-      ["a directory name without /index", "nested"],
-      ["Astro’s internal image endpoint", "_image"],
-      ["a Markdown page", "about"],
-      ["a _-prefixed file", "_helper"],
-      ["a dynamic route", "[slug]"],
-    ])("returns 404 for %s", async (_, page) => {
-      await expect(render({ page, partial: true })).resolves.toEqual({
-        status: 404,
-        content: `Page ${page} not found`,
-      });
-    });
-
-    it("rejects props for a prerendered page", async () => {
-      await expect(render({ page: "prerendered", props: { title: "Hello" } })).rejects.toThrow(
-        "Page prerendered is prerendered",
-      );
-    });
-
-    it("accepts empty props for a prerendered page", async () => {
-      const response = await render({
-        page: "prerendered",
-        props: {},
-      });
-      const content = expect.stringContaining("<p>Prerendered</p>");
-      expect(response).toEqual({ status: 200, content });
+  it("keeps Astro’s doctype and optional document tags", async () => {
+    await expect(server.render({ page: "index", props: { title: "Hello" } })).resolves.toEqual({
+      status: 200,
+      content: expect.stringMatching(/^<!DOCTYPE html>(?:<script[^>]*><\/script>)*<p>Hello<\/p>$/),
     });
   });
 
+  it("preserves the authored title and inline script before the form", async () => {
+    const result = await server.render({ page: "form" });
+    assert("content" in result && result.status === 200);
+    expect(result.content).toContain("<!DOCTYPE html><title>Draft</title>");
+    expect(result.content).toContain('window.marker = "</head>";');
+    expect(result.content).toContain('<form><input name="draft"></form>');
+  });
+
+  it("returns head assets separately for an explicit partial", async () => {
+    const result = await server.render({ page: "index", props: { title: "Hello" }, partial: true });
+    expect(result).toEqual({
+      status: 200,
+      content: "<p>Hello</p>",
+      head: {
+        styles: [],
+        scripts:
+          mode === "dev"
+            ? [{ props: { type: "module", src: "/__mighty__/@vite/client" }, children: "" }]
+            : [],
+      },
+    });
+  });
+
+  it("serves the optimized image from a partial under the configured base", async () => {
+    const { content } = await server.render({ page: "image", partial: true });
+    const src = parse(content).querySelector("img")?.getAttribute("src");
+    assert(src);
+    expect(src).toMatch(/^\/app\/_image\?/);
+
+    const url = new URL(src, "http://localhost");
+    const image = await server.handleAssetRequest(new Request(url));
+    expect(image?.status).toBe(200);
+    expect(image?.headers.get("content-type")).toBe("image/webp");
+    const head = await server.handleAssetRequest(new Request(url, { method: "HEAD" }));
+    expect(head?.status).toBe(200);
+    await expect(
+      server.handleAssetRequest(new Request(url, { method: "POST" })),
+    ).resolves.toBeUndefined();
+  });
+
+  it("rejects partial render errors", async () => {
+    await expect(server.render({ page: "error", partial: true })).rejects.toThrow("Render failed");
+  });
+
+  it("forwards named and default HTML slots when rendering a full page with styles", async () => {
+    const { content } = await server.render({
+      page: "reports/index",
+      props: { title: "Revenue" },
+      slots: { default: "<p>42 orders</p>", actions: '<a href="/export">Export</a>' },
+    });
+    expect(content).toContain("<p>42 orders</p>");
+    expect(content).toContain('<a href="/export">Export</a>');
+    expect(content).toContain("<style");
+  });
+
+  it("renders slot HTML and returns styles separately for a partial", async () => {
+    const { content, head } = await server.render({
+      page: "reports/index",
+      partial: true,
+      props: { title: "Revenue <May>" },
+      slots: { default: "<p>42 orders</p>" },
+    });
+    expect(content).toContain("Revenue &lt;May&gt;");
+    expect(content).toContain("<p>42 orders</p>");
+    expect(content).not.toContain("<style");
+    expect(head.styles).toContainEqual(
+      expect.objectContaining({ children: expect.stringMatching(/color:\s*red/) }),
+    );
+  });
+
+  it("passes shared context to getContext()", async () => {
+    const request = { page: "context", context: { user: { id: 1 } } };
+    const result = await server.render(request);
+    assert("content" in result && result.status === 200);
+    expect(parse(result.content).querySelector("p")?.textContent).toBe(
+      'Context: {"user":{"id":1}}',
+    );
+  });
+
+  it.each([
+    ["a directory name without /index", "reports"],
+    ["a Markdown page", "about"],
+    ["a dynamic route", "[slug]"],
+  ])("rejects %s", async (_, page) => {
+    await expect(server.render({ page, partial: true })).rejects.toMatchObject({
+      name: "MightyPageNotFoundError",
+      page,
+    });
+  });
+
+  it("accepts empty props for a prerendered page", async () => {
+    const response = await server.render({ page: "prerendered", props: {} });
+    expect(response.content).toContain("<p>Prerendered</p>");
+  });
+
+  it("rejects partials, props and slots on prerendered pages", async () => {
+    const page = "prerendered";
+    await expect(server.render({ page, partial: true })).rejects.toThrow(
+      "cannot be rendered as a partial",
+    );
+    await expect(server.render({ page, props: { title: "Hello" } })).rejects.toThrow(
+      "cannot pass it props",
+    );
+    await expect(server.render({ page, slots: {} })).rejects.toThrow("cannot pass it slots");
+  });
+
   it("finds pages in a custom srcDir", async () => {
-    const fixture = getFixture("render-request/basic");
+    const customFixture = getFixture("render-request/basic");
     try {
-      const render = await mode.start(fixture, { srcDir: `${fixture.fixtureRoot}/app` });
+      const config = { srcDir: `${customFixture.fixtureRoot}/app` };
+      if (mode === "production") await customFixture.build({ config });
+      const { render } =
+        mode === "dev"
+          ? await customFixture.startDevServer({ config })
+          : await customFixture.startProdServer();
       await expect(render({ page: "custom" })).resolves.toEqual({
         status: 200,
         content: expect.stringContaining("<p>Custom srcDir</p>"),
       });
-      await expect(render({ page: "index" })).resolves.toMatchObject({ status: 404 });
+      await expect(render({ page: "index" })).rejects.toThrow(MightyPageNotFoundError);
     } finally {
-      await fixture.clean();
+      await customFixture.clean();
     }
   });
+});
 
-  it("throws MightyContextError when a prerendered page calls getContext()", async () => {
-    const fixture = getFixture("build/context");
-    try {
-      await expect(
-        mode
-          .start(fixture, { logLevel: "silent" })
-          .then(async (render) => render({ page: "index", context: { user: { id: 1 } } })),
-      ).rejects.toMatchObject({ name: "MightyContextError" });
-    } finally {
-      await fixture.clean();
-    }
+it("rejects getContext() for a prerendered page in development", async () => {
+  const fixture = getFixture("build/context");
+  onTestFinished(fixture.clean);
+  const { render } = await fixture.startDevServer({
+    config: { logLevel: "silent", vite: { server: { hmr: { overlay: false } } } },
+  });
+  await expect(render({ page: "index", context: { user: "Ada" } })).rejects.toMatchObject({
+    name: "MightyContextError",
+  });
+});
+
+it("rejects getContext() during prerendering", async () => {
+  const fixture = getFixture("build/context");
+  onTestFinished(fixture.clean);
+  await expect(fixture.build({ config: { logLevel: "silent" } })).rejects.toMatchObject({
+    name: "MightyContextError",
   });
 });

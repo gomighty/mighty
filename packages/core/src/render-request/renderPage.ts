@@ -33,7 +33,11 @@ export async function renderPage(
     request.kind === "prerendered"
       ? await container.renderToString(component, { partial })
       : await runInContext(request.context ?? {}, () =>
-          container.renderToString(component, { props: request.props ?? {}, partial }),
+          container.renderToString(component, {
+            props: request.props ?? {},
+            slots: request.slots,
+            partial,
+          }),
         );
 
   return partial ? { status: 200, content, head } : { status: 200, content };
