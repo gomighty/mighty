@@ -2,7 +2,9 @@ includes:
     - tests/app/vendor/larastan/larastan/extension.neon
 parameters:
     level: 10
+    configDirectories: [config]
     paths:
         - php
+        - config
         - tests/app/tests
         - tests/app/bootstrap/app.php

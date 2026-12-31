@@ -9,6 +9,16 @@
   "autoload": {
     "psr-4": {
       "Mighty\\Laravel\\": "php/"
+    },
+    "files": [
+      "php/helpers.php"
+    ]
+  },
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Mighty\\Laravel\\MightyServiceProvider"
+      ]
     }
   }
 }

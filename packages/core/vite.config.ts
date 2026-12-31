@@ -13,7 +13,6 @@ export default defineConfig({
     platform: "node",
     dts: true,
     clean: true,
-    exports: { devExports: true },
   },
   test: {
     include: ["tests/**/*.test.ts"],

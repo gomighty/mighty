@@ -27,14 +27,20 @@
     "#/*": "./src/*.ts"
   },
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "astro": "./src/context.ts",
+      "default": "./src/index.ts"
+    },
     "./astro": "./src/astro.ts",
     "./context": "./src/context.ts",
     "./package.json": "./package.json"
   },
   "publishConfig": {
     "exports": {
-      ".": "./dist/index.mjs",
+      ".": {
+        "astro": "./dist/context.mjs",
+        "default": "./dist/index.mjs"
+      },
       "./astro": "./dist/astro.mjs",
       "./context": "./dist/context.mjs",
       "./package.json": "./package.json"
