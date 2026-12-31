@@ -8,38 +8,30 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
-        id: install
         with:
           node-version: "24"
-          run-install: |
-            args: ["--frozen-lockfile"]
+          cache: true
       - run: vp run check
-      - name: ESLint (.astro)
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: vp exec eslint "**/*.astro"
+      - run: vp exec eslint "**/*.astro"
 
   test:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
     strategy:
-      fail-fast: false
       matrix:
         include:
           - name: Test
             command: vp run test
           - name: Test (Bun)
-            bun: "1.5.0"
             command: bun --bun node_modules/vite-plus/bin/vp run test
     steps:
       - uses: actions/checkout@v7
       - uses: voidzero-dev/setup-vp@v1.22.0
         with:
           node-version: "24"
+          package-manager: |
+            bun: true
+          cache: true
           run-install: |
-            args: ["--frozen-lockfile", "--filter", "!@gomighty/docs"]
-      - uses: oven-sh/setup-bun@v2
-        if: matrix.bun
-        with:
-          bun-version: ${{ matrix.bun }}
-          no-cache: true
+            args: ["--filter", "!@gomighty/docs"]
       - run: ${{ matrix.command }}
