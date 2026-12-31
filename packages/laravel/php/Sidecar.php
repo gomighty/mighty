@@ -56,7 +56,11 @@ final readonly class Sidecar
         }
         if ($status === 200 && is_string($body['content'] ?? null) &&
             ($partial ? ($body['status'] ?? null) === 200 && isset($body['head']) : in_array($body['status'] ?? null, [200, 500], true))) {
-            /** @var ($partial is true ? Partial : Document) $body */
+            /**
+             * SidecarTest checks the nested head elements against the packaged renderer.
+             *
+             * @var ($partial is true ? Partial : Document) $body
+             */
             return $body;
         }
 
