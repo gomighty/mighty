@@ -48,15 +48,11 @@
     "html-escaper": "^3.0.3"
   },
   "devDependencies": {
-    "@astrojs/alpinejs": "^1.0.0",
-    "@astrojs/partytown": "^2.1.9",
     "@astrojs/react": "^7.1.9",
     "@gomighty/tsconfig": "workspace:*",
-    "@types/alpinejs": "^3.13.11",
     "@types/html-escaper": "^3.0.4",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
-    "alpinejs": "^3.15.8",
     "astro": "catalog:",
     "node-html-parser": "9.0.23",
     "react": "^19.2.4",

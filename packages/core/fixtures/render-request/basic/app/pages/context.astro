@@ -3,7 +3,7 @@ import { getContext } from "@/context";
 
 export const prerender = false;
 
-const context = getContext();
+const { user } = getContext();
 ---
 
-<p>Context: {JSON.stringify(context)}</p>
+<p>{user}</p>

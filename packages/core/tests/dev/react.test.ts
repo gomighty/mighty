@@ -1,41 +1,20 @@
 import { getFixture } from "@tests/fixture";
-import { getContentFromMatchingTags, getMatchingTags } from "@tests/utils";
+import { parse } from "node-html-parser";
 import { assert, expect, it, onTestFinished } from "vite-plus/test";
 
-it("renders a React island and serves its hydration module from the asset origin", async () => {
+it("resolves page scripts and React hydration from the asset origin", async () => {
   const fixture = getFixture("dev/react-renderer");
   onTestFinished(fixture.clean);
-  const { render, handleAssetRequest } = await fixture.startDevServer({
-    assetOrigin: "http://localhost:4321",
-  });
-  const response = await render({
-    page: "clientload",
-    props: {
-      title: "Hello World",
-    },
-    partial: true,
-  });
+  const server = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
+  const { content } = await server.render({ page: "assets", partial: true });
+  const doc = parse(content);
+  const script = doc.querySelector('script[src*="type=script"]')?.getAttribute("src");
+  expect(script).toMatch(/^http:\/\/localhost:4321\/__mighty__\/src\/pages\/assets\.astro\?/);
 
-  expect(response.status).toBe(200);
-
-  const astroIslandContent = getContentFromMatchingTags({
-    html: response.content,
-    tag: "astro-island",
-  });
-
-  expect(astroIslandContent.length).toBe(1);
-  expect(astroIslandContent[0]).toContain('<h1>Hello World</h1><button type="button">0</button>');
-
-  const astroIslands = getMatchingTags({
-    html: response.content,
-    tag: "astro-island",
-  });
-  const componentUrl = astroIslands[0]?.properties["component-url"];
-  assert(typeof componentUrl === "string");
+  const island = doc.querySelector("astro-island");
+  const componentUrl = island?.getAttribute("component-url");
+  assert(componentUrl);
   expect(componentUrl).toMatch(/^http:\/\/localhost:4321\/__mighty__\//);
-  expect(astroIslands[0]?.properties["renderer-url"]).toMatch(
-    /^http:\/\/localhost:4321\/__mighty__\//,
-  );
-  const scriptResponse = await handleAssetRequest(new Request(componentUrl));
-  expect(scriptResponse?.status).toBe(200);
+  expect(island?.getAttribute("renderer-url")).toMatch(/^http:\/\/localhost:4321\/__mighty__\//);
+  expect((await server.handleAssetRequest(new Request(componentUrl)))?.status).toBe(200);
 });

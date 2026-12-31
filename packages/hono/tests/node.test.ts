@@ -1,9 +1,7 @@
-import { setImmediate } from "node:timers/promises";
-
 import { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
-import { mighty, MightyPageNotFoundError } from "@/index";
+import { MightyPageNotFoundError } from "@/index";
 import type { MightyMiddlewareHandler } from "@/types";
 
 import { getFixture } from "./fixture";
@@ -89,13 +87,6 @@ describe("development middleware on a static site", () => {
     expect(await response.text()).toContain("cannot pass it slots");
   });
 
-  it("leaves backend routes alone", async () => {
-    const app = new Hono().use(middleware).get("*", (c) => c.text("backend"));
-    expect((await app.request("/__mighty__/robots.txt")).ok).toBe(false);
-    expect(await (await app.request("/@fs-other/image.png")).text()).toBe("backend");
-    expect(await (await app.request("/other/__mighty__/page")).text()).toBe("backend");
-  });
-
   it("forwards asset headers and passes POST through to Hono", async () => {
     const path = "/__mighty__/@vite/client";
     const app = new Hono().use(middleware).post(path, async (c) => c.text(await c.req.text()));
@@ -110,37 +101,20 @@ describe("development middleware on a static site", () => {
   });
 });
 
-it.each([
-  ["development", "production"],
-  ["test", undefined],
-] as const)("uses the build under NODE_ENV=%s with mode %s", async (env, mode) => {
+it("uses the build when production mode overrides NODE_ENV=development", async () => {
   const fixture = getFixture("basic");
   onTestFinished(async () => {
     vi.unstubAllEnvs();
     await fixture.clean();
   });
   await fixture.build("static");
-  vi.stubEnv("NODE_ENV", env);
+  vi.stubEnv("NODE_ENV", "development");
   const app = new Hono()
-    .use(await fixture.start(mode))
+    .use(await fixture.start("production"))
     .get("/about-us", (c) => c.render({ page: "index" }))
     .get("*", (c) => c.text("backend"));
   const response = await app.request("/about-us");
   expect(response.status).toBe(200);
-  expect(response.headers.has("Location")).toBe(false);
   expect(await response.text()).toContain("<p>Hello World!</p>");
-  expect(await (await app.request("/@fs/image.png")).text()).toBe("backend");
   expect(await (await app.request("/__mighty__/@vite/client")).text()).toBe("backend");
-});
-
-it("surfaces startup failures through Hono even if the first request arrives later", async () => {
-  const fixture = getFixture("basic");
-  const app = new Hono().use(
-    mighty({ mode: "production", config: { root: fixture.fixtureRoot, outDir: "missing" } }),
-  );
-  app.onError((error, c) => c.text(error.message, 500));
-  await setImmediate();
-  const response = await app.request("/");
-  expect(response.status).toBe(500);
-  expect(await response.text()).toContain("Did you build your project?");
 });

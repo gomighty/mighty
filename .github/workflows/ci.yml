@@ -12,17 +12,6 @@ jobs:
           node-version: "24"
           cache: true
       - run: vp run check
-
-  eslint:
-    name: ESLint (.astro)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: voidzero-dev/setup-vp@v1.22.0
-        with:
-          node-version: "24"
-          cache: true
-      - run: vp run --filter @gomighty/docs sync
       - run: vp exec eslint "**/*.astro"
 
   test:
@@ -43,4 +32,6 @@ jobs:
           package-manager: |
             bun: true
           cache: true
+          run-install: |
+            args: ["--filter", "!@gomighty/docs"]
       - run: ${{ matrix.command }}

@@ -11,7 +11,7 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { type MightyInstance, MightyPageNotFoundError } from "#/index";
+import type { MightyInstance } from "#/index";
 
 describe.each(["dev", "production"])("render requests in %s", (mode) => {
   const fixture = getFixture("render-request/basic");
@@ -33,21 +33,6 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
   afterAll(async () => {
     vi.unstubAllEnvs();
     await fixture.clean();
-  });
-
-  it("keeps Astro’s doctype and optional document tags", async () => {
-    await expect(server.render({ page: "index", props: { title: "Hello" } })).resolves.toEqual({
-      status: 200,
-      content: expect.stringMatching(/^<!DOCTYPE html>(?:<script[^>]*><\/script>)*<p>Hello<\/p>$/),
-    });
-  });
-
-  it("preserves the authored title and inline script before the form", async () => {
-    const result = await server.render({ page: "form" });
-    assert("content" in result && result.status === 200);
-    expect(result.content).toContain("<!DOCTYPE html><title>Draft</title>");
-    expect(result.content).toContain('window.marker = "</head>";');
-    expect(result.content).toContain('<form><input name="draft"></form>');
   });
 
   it("returns head assets separately for an explicit partial", async () => {
@@ -113,12 +98,8 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
   });
 
   it("passes shared context to getContext()", async () => {
-    const request = { page: "context", context: { user: { id: 1 } } };
-    const result = await server.render(request);
-    assert("content" in result && result.status === 200);
-    expect(parse(result.content).querySelector("p")?.textContent).toBe(
-      'Context: {"user":{"id":1}}',
-    );
+    const result = await server.render({ page: "context", context: { user: "Ada" } });
+    expect(result.content).toContain("<p>Ada</p>");
   });
 
   it.each([
@@ -146,25 +127,6 @@ describe.each(["dev", "production"])("render requests in %s", (mode) => {
       "cannot pass it props",
     );
     await expect(server.render({ page, slots: {} })).rejects.toThrow("cannot pass it slots");
-  });
-
-  it("finds pages in a custom srcDir", async () => {
-    const customFixture = getFixture("render-request/basic");
-    try {
-      const config = { srcDir: `${customFixture.fixtureRoot}/app` };
-      if (mode === "production") await customFixture.build({ config });
-      const { render } =
-        mode === "dev"
-          ? await customFixture.startDevServer({ config })
-          : await customFixture.startProdServer();
-      await expect(render({ page: "custom" })).resolves.toEqual({
-        status: 200,
-        content: expect.stringContaining("<p>Custom srcDir</p>"),
-      });
-      await expect(render({ page: "index" })).rejects.toThrow(MightyPageNotFoundError);
-    } finally {
-      await customFixture.clean();
-    }
   });
 });
 

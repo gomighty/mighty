@@ -16,9 +16,6 @@ describe("dev server restart", () => {
   });
 
   it("keeps page rendering and asset routing separate across Vite restarts", async () => {
-    // Astro checks VITEST when installing its page handlers on startup and restart.
-    vi.stubEnv("VITEST", undefined);
-
     let viteServer: ViteDevServer | undefined;
     const onDone = vi.fn<() => void>();
     const devServer = await getFixture("dev/basic").startDevServer({
@@ -40,11 +37,11 @@ describe("dev server restart", () => {
     stop = devServer.stop;
     assert(viteServer);
 
-    const get = (asset: string) =>
-      devServer.handleAssetRequest(new Request("http://localhost/__mighty__/" + asset));
+    const get = (pathname: string) =>
+      devServer.handleAssetRequest(new Request("http://localhost" + pathname));
     const checkServer = async () => {
-      expect((await get("@vite/client"))?.status).toBe(200);
-      expect((await get("page"))?.ok).toBe(false);
+      expect((await get("/__mighty__/@vite/client"))?.status).toBe(200);
+      expect(await get("/page")).toBeUndefined();
       await expect(
         devServer.render({ page: "page", props: { title: "Hello World" } }),
       ).resolves.toEqual({
@@ -92,14 +89,14 @@ describe("dev server restart", () => {
           expect(content).toContain(`>${color}</p>`);
           expect(content).toContain(`color: ${color};`);
         },
-        { timeout: 8000 },
+        { timeout: 3000 },
       );
     }
     await changePage("red");
     await changePage("tan");
     await rm(file);
     await vi.waitFor(() => expect(added()).rejects.toThrow("Page added not found"), {
-      timeout: 8000,
+      timeout: 3000,
     });
   });
 
@@ -115,7 +112,7 @@ describe("dev server restart", () => {
 
     await vi.waitFor(
       async () => expect(await renderIndex()).toContain("window.injectedAfterRestart"),
-      { timeout: 20_000, interval: 250 },
+      { timeout: 3000, interval: 100 },
     );
   });
 });

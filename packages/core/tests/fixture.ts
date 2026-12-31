@@ -9,7 +9,6 @@ import { createMighty, type MightyInstance, type MightyOptions } from "#/index";
 
 type DevInstance = Extract<MightyInstance, { mode: "development" }>;
 type ProdInstance = Extract<MightyInstance, { mode: "production" }>;
-export type DevRenderFunction = DevInstance["render"];
 
 type ConfigOptions = Pick<MightyOptions, "config">;
 type DevOptions = Omit<Extract<MightyOptions, { mode: "development" }>, "mode">;

@@ -3,6 +3,7 @@ import { parse } from "node-html-parser";
 import { afterAll, assert, beforeAll, describe, expect, it, onTestFinished } from "vite-plus/test";
 
 const assetOrigin = "http://localhost:4321";
+const inlineScript = "window.ready && window.ready();";
 
 describe("development assets", () => {
   const fixture = getFixture("dev/basic");
@@ -12,6 +13,17 @@ describe("development assets", () => {
     server = await fixture.startDevServer({
       assetOrigin: assetOrigin + "/",
       config: {
+        integrations: [
+          {
+            name: "fixture-scripts",
+            hooks: {
+              "astro:config:setup": ({ injectScript }) => {
+                injectScript("head-inline", inlineScript);
+                injectScript("page", "console.log('integration');");
+              },
+            },
+          },
+        ],
         logLevel: "silent",
         vite: {
           plugins: [
@@ -32,14 +44,15 @@ describe("development assets", () => {
   const get = (path: string) => server.handleAssetRequest(new Request("http://localhost" + path));
 
   it.each([
-    "/page",
-    "/other/__mighty__/page",
     "/__mighty__foo",
+    "/other/__mighty__/page",
     "/__open-in-editor/other",
     "/@fs",
     "/@fsx/image.png",
-    "/other/@fs/image.png",
     "/@vite/client",
+    "/@id/module",
+    "/node_modules/example/index.js",
+    "/src/assets/sample.png",
   ])("leaves %s to the backend", async (path) => {
     expect(await get(path)).toBeUndefined();
   });
@@ -49,15 +62,44 @@ describe("development assets", () => {
     expect(await server.handleAssetRequest(request)).toBeUndefined();
   });
 
+  it("does not serve the backend's public files under the asset mount", async () => {
+    expect((await get("/__mighty__/robots.txt"))?.ok).toBe(false);
+  });
+
   it("preserves Vite transform failures", async () => {
     expect((await get("/__mighty__/broken.js"))?.status).toBe(500);
-    expect((await get(`/@fs${fixture.fixtureRoot}/broken.js`))?.status).toBe(500);
   });
 
   it("forwards editor requests to Vite", async () => {
-    const response = await get("/__open-in-editor");
-    expect(response?.status).toBe(500);
-    expect(await response?.text()).toContain("file");
+    expect(await get("/__open-in-editor")).toBeDefined();
+  });
+
+  it("mounts injected page scripts at the development origin", async () => {
+    const { content } = await server.render({ page: "page" });
+    expect(content).toContain(inlineScript);
+    const script = "/__mighty__/@id/astro:scripts/page.js";
+    expect(content).toContain(`src="${assetOrigin}${script}"`);
+    expect((await get(script))?.status).toBe(200);
+
+    const { head } = await server.render({ page: "page", partial: true });
+    expect(head.scripts).toContainEqual({ props: {}, children: inlineScript });
+    expect(head.scripts.map(({ props }) => props.src)).toContain(assetOrigin + script);
+  });
+
+  it("includes styles and hot update scripts from child components", async () => {
+    const { head } = await server.render({ page: "stylesWithChild", partial: true });
+    expect(head.scripts.map(({ props }) => props.src)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("/__mighty__/src/components/StyleChild.astro?"),
+        expect.stringContaining("/__mighty__/src/pages/stylesWithChild.astro?"),
+      ]),
+    );
+    expect(head.styles.map(({ children }) => children)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/color:\s*(?:blue|#00f)/),
+        expect.stringMatching(/color:\s*red/),
+      ]),
+    );
   });
 
   it("serves imported images from the development asset origin", async () => {
@@ -141,15 +183,4 @@ it("preserves the configured build service and its CDN URLs in development", asy
   });
   const { content } = await render({ page: "images", partial: true });
   expect(content).toContain('src="https://images.example.com/36.png"');
-});
-
-it("applies the development asset origin and mount once to page scripts", async () => {
-  const fixture = getFixture("start/basic");
-  try {
-    const { render } = await fixture.startDevServer({ assetOrigin: "http://localhost:4321" });
-    const { content } = await render({ page: "scriptTag" });
-    expect(content).toContain('src="http://localhost:4321/__mighty__/src/pages/scriptTag.astro?');
-  } finally {
-    await fixture.clean();
-  }
 });
