@@ -1,0 +1,12 @@
+---
+import { getContext } from "@gomighty/core";
+const { posts } = Astro.props;
+---
+
+<html lang="en">
+  <body>
+    <p>{JSON.stringify(posts)}</p>
+    <span>{JSON.stringify(getContext())}</span>
+    <slot name="header" />
+  </body>
+</html>

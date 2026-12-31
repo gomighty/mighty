@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@gomighty/core": "file:core.tgz",
+    "@gomighty/hono": "file:hono.tgz",
+    "@gomighty/laravel": "file:laravel.tgz",
+    "astro": "^7.5.0",
+    "vite": "^8.0.0"
+  }
+}

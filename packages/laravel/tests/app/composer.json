@@ -1,0 +1,21 @@
+{
+  "name": "gomighty/test-app",
+  "type": "project",
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../.."
+    }
+  ],
+  "require": {
+    "gomighty/laravel": "@dev"
+  },
+  "require-dev": {
+    "larastan/larastan": "^3.0",
+    "laravel/pint": "^1.0",
+    "phpunit/phpunit": "^12.0"
+  },
+  "config": {
+    "sort-packages": true
+  }
+}

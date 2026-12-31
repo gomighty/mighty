@@ -1,0 +1,8 @@
+/tests/app/vendor/
+/tests/app/composer.lock
+/tests/app/bootstrap/cache/
+/tests/app/bootstrap/mighty/
+/tests/app/storage/
+/tests/app/public/_astro/
+/tests/app/package-lock.json
+.phpunit.cache/

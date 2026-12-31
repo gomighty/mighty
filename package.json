@@ -1,7 +1,7 @@
 {
   "type": "module",
   "scripts": {
-    "build": "vp run --filter @gomighty/core --filter @gomighty/hono build",
+    "build": "vp run --filter @gomighty/core --filter @gomighty/hono --filter @gomighty/laravel build",
     "build:docs": "pnpm -C packages/docs run build"
   },
   "devDependencies": {

@@ -143,6 +143,28 @@ importers:
         specifier: 'catalog:'
         version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.20.7)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(unrun@0.2.30(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1))(yaml@2.9.1)'
 
+  packages/laravel:
+    dependencies:
+      '@gomighty/hono':
+        specifier: workspace:*
+        version: link:../hono
+      '@hono/node-server':
+        specifier: ^2.0.0
+        version: 2.2.0(hono@4.13.23)
+      hono:
+        specifier: 'catalog:'
+        version: 4.13.23
+    devDependencies:
+      '@gomighty/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      astro:
+        specifier: 'catalog:'
+        version: 7.5.0(@types/node@22.20.7)(@typescript-eslint/types@8.74.0)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(unrun@0.2.30(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3))(yaml@2.9.1)
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.20.7)(@volar/typescript@2.4.28)(esbuild@0.28.2)(jiti@2.6.1)(tsrs@7.1.0-beta.tsrs7)(typescript@7.0.2)(unrun@0.2.30(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3))(yaml@2.9.1)'
+
   packages/tsconfig: {}
 
 packages:
@@ -756,6 +778,12 @@ packages:
 
   '@expressive-code/plugin-text-markers@0.44.4':
     resolution: {integrity: sha512-cfjqsNh4oYikxFeylXKhZ0BxvrwIIztu+g5JFFObYMO3YTmHwv66DrHCh91wTgTGz0q4+Tj/iTIYkngqCpX0Cg==}
+
+  '@hono/node-server@2.2.0':
+    resolution: {integrity: sha512-eRiJ2DMgLE5RPSUmU/MApJpXf5TqK3RnGdqXldPExzX/90FdXN4o92r4TDSXowMSEJ6HSNJB6XfBiuiGsqdP4g==}
+    engines: {node: '>=22.12.0'}
+    peerDependencies:
+      hono: ^4 || ^5.0.0-0
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -4308,6 +4336,10 @@ snapshots:
   '@expressive-code/plugin-text-markers@0.44.4':
     dependencies:
       '@expressive-code/core': 0.44.4
+
+  '@hono/node-server@2.2.0(hono@4.13.23)':
+    dependencies:
+      hono: 4.13.23
 
   '@humanfs/core@0.19.2':
     dependencies:
