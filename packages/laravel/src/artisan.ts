@@ -44,7 +44,10 @@ async function run() {
     mode,
     hostname,
     port,
-    appOrigin: process.env.APP_URL && new URL(process.env.APP_URL).origin,
+    allowedOrigins:
+      mode === "development" && process.env.APP_URL
+        ? [(await import("vite")).defaultAllowedOrigins, new URL(process.env.APP_URL).origin]
+        : undefined,
     assetOrigin: process.env.MIGHTY_ASSET_ORIGIN || url.origin,
   });
   app.post("/__mighty__/check", async (c) => {
@@ -77,7 +80,10 @@ async function run() {
   if (mode === "development") await publish(hot, url.origin);
   console.log(`Mighty ${mode} ready at ${url.origin}`);
 
+  let stopping = false;
   function shutdown() {
+    if (stopping) return;
+    stopping = true;
     server.close(async () => {
       if ((await readFile(instance, "utf8").catch(() => null)) === id) {
         if (
@@ -91,8 +97,8 @@ async function run() {
     });
   }
 
-  process.once("SIGTERM", shutdown);
-  process.once("SIGINT", shutdown);
+  process.on("SIGTERM", shutdown);
+  process.on("SIGINT", shutdown);
 }
 
 try {

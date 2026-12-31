@@ -11,7 +11,7 @@ export interface SidecarOptions {
   hostname?: string;
   port?: number;
   assetOrigin?: string;
-  appOrigin?: string;
+  allowedOrigins?: (string | RegExp)[];
 }
 
 const renderRequest = z.object({
@@ -28,13 +28,13 @@ export function createApp({
   outDir = "bootstrap/mighty",
   hostname = "127.0.0.1",
   port = 13715,
-  appOrigin,
+  allowedOrigins,
   assetOrigin = `http://${hostname}:${port}`,
 }: SidecarOptions): Hono {
   const config = {
     root: path.resolve(root),
     outDir: path.resolve(outDir),
-    ...(appOrigin && { vite: { server: { cors: { origin: appOrigin } } } }),
+    ...(allowedOrigins && { vite: { server: { cors: { origin: allowedOrigins } } } }),
   };
   const app = new Hono();
   const renderer = app.use(

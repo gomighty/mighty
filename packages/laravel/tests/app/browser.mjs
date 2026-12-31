@@ -11,7 +11,7 @@ const origin = "http://127.0.0.1:18230";
 const sidecar = "http://127.0.0.1:18231";
 const hot = "storage/framework/mighty.hot";
 const css = "resources/astro/components/gallery.css";
-const env = { ...process.env, APP_URL: origin, APP_ENV: "local", MIGHTY_URL: sidecar };
+const env = { ...process.env, APP_URL: "http://localhost", APP_ENV: "local", MIGHTY_URL: sidecar };
 const serve = spawn(
   "php",
   [
@@ -41,6 +41,7 @@ async function start(action) {
   processHandle = spawn("php", ["artisan", "mighty:" + action, "--runtime=" + runtime], {
     env: { ...env, MIGHTY_RUNTIME: "missing-runtime" },
     stdio: ["ignore", "pipe", "inherit"],
+    detached: true,
   });
   processHandle.stdout.pipe(process.stdout);
   await waitForOutput(" ready at ");
@@ -69,7 +70,7 @@ function waitForOutput(message) {
 
 async function stop(signal = false) {
   const exited = once(processHandle, "exit", { signal: AbortSignal.timeout(20000) });
-  if (signal) processHandle.kill("SIGTERM");
+  if (signal) process.kill(-processHandle.pid, "SIGTERM");
   else assert.match(artisan("stop"), /shutdown requested/);
   const [code] = await exited;
   assert.equal(code, 0);
@@ -182,7 +183,7 @@ try {
     body: JSON.stringify({ page: "slow" }),
   }).then((result) => result.json());
   await started;
-  await stop();
+  await stop(true);
   assert.match((await pending).content, /Render finished/);
   assert.match(artisan("check", false), /unreachable/);
   await exercise(browser, "/protected", 1, false);
