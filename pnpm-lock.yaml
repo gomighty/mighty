@@ -37,6 +37,12 @@ importers:
       '@astrojs/ts-content-mapper':
         specifier: ^0.2.0
         version: 0.2.0
+      '@gomighty/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@gomighty/laravel':
+        specifier: workspace:*
+        version: link:packages/laravel
       '@types/node':
         specifier: ^22
         version: 22.20.7

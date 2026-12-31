@@ -5,7 +5,7 @@ export default defineConfig({
     tasks: {
       check: {
         command: ["vp check", "tsrs -b tsconfig.astro.json --noEmit --runExternalCode"],
-        dependsOn: ["@gomighty/docs#sync"],
+        dependsOn: ["@gomighty/docs#sync", "@gomighty/hono#build", "@gomighty/laravel#build"],
       },
       test: {
         command: "vp test",
