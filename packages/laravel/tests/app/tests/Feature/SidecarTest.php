@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Mighty\Laravel\Exceptions\InvalidRenderRequestException;
 use Mighty\Laravel\Exceptions\PageNotFoundException;
 use Mighty\Laravel\Exceptions\RenderException;
@@ -34,6 +36,24 @@ test('document and request local context', function (): void {
         ->toContain('[[1,2]]', 'fr', '<b>News</b>');
     expect($document)->not->toHaveKey('head');
     expect($client->render('posts/index')['content'])->toContain('>{}</span>');
+});
+
+test('concurrent requests keep their own context', function (): void {
+    $url = SIDECAR_URL.'/__mighty__/render';
+    $results = (new Factory)->pool(fn (Pool $pool) => [
+        $pool->as('first')->post($url, ['page' => 'posts/index', 'context' => ['user' => 'first-user']]),
+        $pool->as('second')->post($url, ['page' => 'posts/index', 'context' => ['user' => 'second-user']]),
+    ]);
+    foreach (['first', 'second'] as $key) {
+        $result = $results[$key];
+        if ($result instanceof Throwable) {
+            throw $result;
+        }
+        expect($result)->toBeInstanceOf(Response::class);
+        $content = $result->json('content');
+        expect($content)->toBeString();
+        expect($content)->toContain($key.'-user');
+    }
 });
 
 test('fragment with head and slots', function (): void {
