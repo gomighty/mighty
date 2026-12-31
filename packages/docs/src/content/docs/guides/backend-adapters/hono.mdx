@@ -161,7 +161,7 @@ If you set `export const prerender = true` in `about.astro`, this route serves t
 app.get("/about-us", (c) => c.render({ page: "about" }));
 ```
 
-Unknown pages return 404.
+A missing page throws `MightyPageNotFoundError` from `@gomighty/hono`. Use `error.page` in `app.onError` to identify the rendering target. Hono still owns 404 responses for unmatched routes.
 
 To render an on-demand page as a fragment, pass `partial: true` to `c.render()`.
 
@@ -169,7 +169,18 @@ To render an on-demand page as a fragment, pass `partial: true` to `c.render()`.
 return c.render({ page: "posts/index", props: { posts }, partial: true });
 ```
 
-Hono returns only the fragment HTML and status, so the surrounding document must supply the styles and scripts.
+For a surrounding template, use `c.var.renderRaw()` to keep the head assets separate. Share context before rendering.
+
+```ts
+c.var.share({ user });
+const { content, head } = await c.var.renderRaw({
+  page: "posts/index",
+  props: { posts },
+  partial: true,
+});
+```
+
+Place `content` in the body. Each entry in `head.styles` and `head.scripts` contains `props` and `children`. [Render the structured assets](/guides/backend-adapters/write-your-own-adapter#partial-option) once in the surrounding head. `c.render()` returns an HTML response and drops the separate head.
 
 ### Shared context
 

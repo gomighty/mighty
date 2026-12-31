@@ -128,10 +128,6 @@ Return the HTML and status from `server.render()` for both prerendered and on-de
 async function renderPage(page: string) {
   const result = await server.render({ page });
 
-  if (result.status === 404) {
-    return new Response(result.content, { status: 404 });
-  }
-
   return new Response(result.content, {
     status: result.status,
     headers: { "Content-Type": "text/html; charset=utf-8" },
@@ -139,7 +135,9 @@ async function renderPage(page: string) {
 }
 ```
 
-In development, the same handler returns the Vite error overlay with status 500 when rendering fails.
+A missing target throws `MightyPageNotFoundError` from `@gomighty/core` in both modes. Its `page` property identifies the requested page. Let the backend distinguish that error from an unmatched public route.
+
+For other full-page failures in development, the handler returns the Vite error overlay with status 500. Partial failures reject the render promise.
 
 In production or with the overlay disabled, let your backend handle the rejected promise.
 
@@ -191,9 +189,19 @@ Prerendered pages cannot read shared context.
 
 Set `partial: true` to embed an on-demand page in another document.
 
-Place the fragment from `result.content` in the body and use `renderHead()` from `@gomighty/core` to include its styles and scripts in the head.
+Place `result.content` in the body. The fragment retains any explicit document markup in the page. Use fragment-shaped markup and pass trusted HTML separately in `slots`. Omit `slots` when there is no content to supply.
 
-When combining partials, pass them to `renderHead()` in document order to avoid duplicate tags.
+```ts
+const result = await server.render({
+  page: "widgets/card",
+  partial: true,
+  slots: { header: "<strong>Revenue</strong>" },
+});
+```
+
+For each render, collect `result.head.styles` and `result.head.scripts` in order. Each element has `props` and `children`. Emit styles with an `href` as `<link>`, other styles as `<style>` and scripts as `<script>`. Escape attribute values and preserve inline content. Keep the first occurrence of each shared asset in the surrounding document.
+
+With Hono, call `c.var.share(context)` and then `c.var.renderRaw({ page, partial: true })` to get the same structured result.
 
 ## Provide helper functions
 

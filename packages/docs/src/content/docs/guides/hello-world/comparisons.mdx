@@ -66,7 +66,7 @@ Mighty will eventually aim to be a drop-in replacement for Inertia.js, with deep
 
 ### Blade
 
-[Blade](https://laravel.com/docs/12.x/blade) is Laravel's built-in, battle-tested, and feature-rich templating engine.
+[Blade](https://laravel.com/docs/13.x/blade) is Laravel's built-in, battle-tested, and feature-rich templating engine.
 
 Blade is similar to Astro as it is mainly used to build MPAs, and it can perfectly meet your needs, especially when coupled with a lightweight JavaScript library like [Alpine.js](https://alpinejs.dev/).
 
@@ -84,21 +84,13 @@ If your use case requires you to build in PHP as much as possible, Livewire is a
 
 Alternatively, if you prefer to leverage Astro's great developer experience, you might want to consider Mighty.
 
-Since Livewire uses Blade, you can use Mighty **_alongside_** Livewire, with the ability to render Astro components inside your Livewire components.
-
-<Aside>
-
-We plan to implement Livewire support inside Astro components!
-
-You will be able to use HTML directives (e.g. `wire:click`) as well as the `$wire` object to interact with Livewire components.
-
-</Aside>
+Mighty can render Astro partials in the initial Blade HTML for Livewire components. Livewire DOM updates, navigation and remounting islands are outside the current adapter.
 
 ### Mingle.js
 
 [Mingle.js](https://github.com/ijpatricio/mingle) is a library that allows you to use React/Vue components in Livewire.
 
-This is similar to Mighty's support for Livewire, though Mighty supports more UI frameworks out of the box, including Svelte, SolidJS, and Angular.
+With Mighty, you can use the UI frameworks configured through your Astro integrations.
 
 Mingle.js includes support for using Livewire directives inside React/Vue components, a feature not yet implemented in Mighty.
 
