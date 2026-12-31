@@ -34,6 +34,7 @@ test('nested slots escaping and head placement', function (string $mode): void {
             'card' => mighty()->partial('widgets/card', ['title' => 'A & B'], ['default' => new HtmlString('<i>Prepared</i>')]),
         ]));
         $result = get('/dashboard')->assertOk()->assertSeeInOrder(['<head>', '<style', '<script', '</head>', '<h1>Dashboard</h1>', '<b>A &amp; B</b>', '<em>Nested</em>', '<p>&lt;img onerror=bad&gt;</p>', '<i>Prepared</i>', '<i>Prepared</i>'], false);
+        $result->assertViewIs('dashboard')->assertViewHas('title', 'A & B');
         $html = (string) $result->getContent();
         expect(substr_count($html, '<style'))->toBe(1);
         expect($html)->not->toContain('&amp;amp;');

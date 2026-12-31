@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Mighty\Laravel;
 
+use Illuminate\Http\Response as LaravelResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * @phpstan-import-type Head from Sidecar as Assets
@@ -49,7 +49,7 @@ final class DocumentHead
 
     public function finish(Response $response): void
     {
-        if (($this->marker === null && ! $this->tags) || $response instanceof StreamedResponse ||
+        if (($this->marker === null && ! $this->tags) ||
             ! str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
             return;
         }
@@ -67,7 +67,11 @@ final class DocumentHead
             return;
         }
 
+        $original = $response instanceof LaravelResponse ? $response->original : null;
         $response->setContent($html);
+        if ($response instanceof LaravelResponse) {
+            $response->original = $original;
+        }
         $response->headers->remove('Content-Length');
     }
 }
