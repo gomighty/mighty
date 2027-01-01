@@ -8,3 +8,4 @@
 .phpunit.cache/
 /tests/app/public/demo/
 /tests/app/public/build/
+/tests/app/tests/Browser/Screenshots/
