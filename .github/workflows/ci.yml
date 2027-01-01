@@ -64,7 +64,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, dom, curl, pcntl
+          extensions: mbstring, dom, curl, pcntl, posix, sockets
           coverage: none
       - run: sh packages/laravel/tests/install.sh
       - run: tests/app/vendor/bin/pint --test
@@ -73,9 +73,9 @@ jobs:
         working-directory: packages/laravel
       - run: tests/app/vendor/bin/phpunit
         working-directory: packages/laravel
-      - name: Test Laravel in Chromium
-        if: hashFiles('packages/laravel/tests/app/browser.mjs') != ''
+      - name: Run Pest browser tests in Chromium
+        if: hashFiles('packages/laravel/tests/app/tests/Browser/*.php') != ''
         working-directory: packages/laravel/tests/app
         run: |
           npx playwright install --with-deps --only-shell chromium
-          node browser.mjs
+          vendor/bin/pest tests/Browser
