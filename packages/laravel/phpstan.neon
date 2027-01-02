@@ -8,3 +8,4 @@ parameters:
         - config
         - tests/app/tests
         - tests/app/bootstrap/app.php
+        - tests/app/app
