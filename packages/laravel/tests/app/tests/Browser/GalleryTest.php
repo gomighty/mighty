@@ -44,7 +44,7 @@ function assertGallery(PendingAwaitablePage $page, int $count): void
     }
 }
 
-it('hydrates and hot updates without reloading', function (string $route, int $count): void {
+it('hydrates and hot updates without reloading', function (string $route, int $count) use (&$process): void {
     app()->detectEnvironment(fn () => 'local');
     $css = resource_path('astro/components/gallery.css');
     $original = File::get($css);
@@ -62,32 +62,37 @@ it('hydrates and hot updates without reloading', function (string $route, int $c
             ->assertSee('Clicks 1')->assertNoJavaScriptErrors();
     } finally {
         File::put($css, $original);
-        $process->stop();
     }
-    expect(storage_path('framework/mighty.hot'))->not->toBeFile();
 })->with('galleries');
 
-it('hydrates with published assets and optimized images', function (string $route, int $count): void {
+it('hydrates with published assets and optimized images', function (string $route, int $count) use (&$process): void {
     $process = SidecarProcess::start('production');
-    try {
-        $page = visit($route);
-        assertGallery($page, $count);
-        $page->assertScript('Array.from(document.images).every(img => img.currentSrc.startsWith(location.origin + "/demo/"))');
-        $url = $page->script('document.querySelector("img[alt=getImage]").currentSrc');
-        if (! is_string($url)) {
-            throw new UnexpectedValueException('Expected an image URL from the browser.');
-        }
-        expect($url)->toContain('/demo/_image?');
-        $image = get($url)->assertOk();
-        $headers = head($url)->assertOk()->assertContent('');
-        foreach (['ETag', 'Cache-Control', 'Content-Type'] as $header) {
-            $image->assertHeader($header);
-            $headers->assertHeader($header, $image->headers->get($header));
-        }
-    } finally {
-        $process->stop();
+    $page = visit($route);
+    assertGallery($page, $count);
+    $page->assertScript('Array.from(document.images).every(img => img.currentSrc.startsWith(location.origin + "/demo/"))');
+    $url = $page->script('document.querySelector("img[alt=getImage]").currentSrc');
+    if (! is_string($url)) {
+        throw new UnexpectedValueException('Expected an image URL from the browser.');
+    }
+    expect($url)->toContain('/demo/_image?');
+    $image = get($url)->assertOk();
+    $headers = head($url)->assertOk()->assertContent('');
+    foreach (['ETag', 'Cache-Control', 'Content-Type'] as $header) {
+        $image->assertHeader($header);
+        $headers->assertHeader($header, $image->headers->get($header));
     }
 })->with('galleries');
+
+afterEach(function () use (&$process): void {
+    if ($process === null) {
+        return;
+    }
+
+    $exitCode = $process->stop();
+    $process = null;
+    expect($exitCode)->toBe(0);
+    expect(storage_path('framework/mighty.hot'))->not->toBeFile();
+});
 
 it('hydrates protected prerendered HTML with the sidecar offline', function (): void {
     expect(File::get(public_path('build/keep.txt')))->toBe('Laravel');
