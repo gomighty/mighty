@@ -69,7 +69,13 @@ test('missing partial', function (): void {
 });
 
 test('malformed input', function (): void {
-    foreach (['{', '{"page":"about","props":[]}', '{"page":"about","slots":{"header":3}}'] as $body) {
+    foreach ([
+        '{',
+        '{"page":"about","props":[]}',
+        '{"page":"about","context":null}',
+        '{"page":"about","slots":{"header":3}}',
+        '{"page":"about","partial":"false"}',
+    ] as $body) {
         $response = (new Factory)->withBody($body)->post(SIDECAR_URL.'/__mighty__/render');
         expect($response->status())->toBe(400);
         expect($response->json('error.code'))->toBe('invalid_request');
@@ -84,8 +90,33 @@ test('protocol errors', function (int $status, string $body): void {
     [404, '{"error":{"code":"page_not_found","message":"wrong endpoint"}}'],
     [200, 'invalid'],
     [200, '{}'],
+    [200, '{"status":"200","content":"ok"}'],
+    [200, '{"status":200,"content":null}'],
+    [500, '{"error":{"code":"render_failed","message":123}}'],
     [502, '{}'],
 ]);
+
+test('malformed partial responses are protocol errors', function (string $body): void {
+    $http = (new Factory)->fake(fn () => Factory::response($body));
+    expect(fn () => (new Sidecar($http, SIDECAR_URL))->render('widgets/card', partial: true))
+        ->toThrow(SidecarProtocolException::class);
+})->with([
+    'overlay' => '{"status":500,"content":"error","head":{"styles":[],"scripts":[]}}',
+    'invalid head' => '{"status":200,"content":"","head":"bad"}',
+    'missing scripts' => '{"status":200,"content":"","head":{"styles":[]}}',
+    'blank list' => '{"status":200,"content":"","head":{"styles":"","scripts":[]}}',
+    'non-list styles' => '{"status":200,"content":"","head":{"styles":{"a":{"props":{},"children":""}},"scripts":[]}}',
+    'missing children' => '{"status":200,"content":"","head":{"styles":[],"scripts":[{"props":{}}]}}',
+    'blank props' => '{"status":200,"content":"","head":{"styles":[],"scripts":[{"props":"","children":""}]}}',
+    'unnamed attribute' => '{"status":200,"content":"","head":{"styles":[],"scripts":[{"props":["module"],"children":""}]}}',
+    'invalid attribute' => '{"status":200,"content":"","head":{"styles":[{"props":{"href":3},"children":""}],"scripts":[]}}',
+]);
+
+test('partial responses preserve empty HTML, assets and attributes', function (): void {
+    $body = ['status' => 200, 'content' => '', 'head' => ['styles' => [], 'scripts' => [['props' => [], 'children' => '']]]];
+    $http = (new Factory)->fake(fn () => Factory::response($body));
+    expect((new Sidecar($http, SIDECAR_URL))->render('widgets/card', partial: true))->toBe($body);
+});
 
 test('unavailable', function (): void {
     $client = new Sidecar(new Factory, 'http://127.0.0.1:1');

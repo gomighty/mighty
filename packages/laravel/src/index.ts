@@ -2,6 +2,7 @@ import path from "node:path";
 
 import { mighty, MightyPageNotFoundError } from "@gomighty/hono";
 import { serve, type ServerType } from "@hono/node-server";
+import { z } from "astro/zod";
 import { Hono } from "hono";
 
 export interface SidecarOptions {
@@ -13,28 +14,13 @@ export interface SidecarOptions {
   assetOrigin?: string;
 }
 
-function isMap(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isSlots(value: unknown): value is Record<string, string> {
-  return isMap(value) && Object.values(value).every((slot) => typeof slot === "string");
-}
-
-function parseRequest(body: unknown) {
-  if (!isMap(body)) return undefined;
-  const { page, props, context, slots, partial } = body;
-  if (
-    typeof page !== "string" ||
-    !page ||
-    (props !== undefined && !isMap(props)) ||
-    (context !== undefined && !isMap(context)) ||
-    (slots !== undefined && !isSlots(slots)) ||
-    (partial !== undefined && typeof partial !== "boolean")
-  )
-    return undefined;
-  return { page, props, context, slots, partial };
-}
+const renderRequest = z.object({
+  page: z.string().min(1),
+  props: z.record(z.string(), z.unknown()).optional(),
+  context: z.record(z.string(), z.unknown()).optional(),
+  slots: z.record(z.string(), z.string()).optional(),
+  partial: z.boolean().optional(),
+});
 
 export function startSidecar({
   mode,
@@ -52,10 +38,12 @@ export function startSidecar({
   app.post("/__mighty__/render", async (c) => {
     const json =
       c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase() === "application/json";
-    const input = json && parseRequest(await c.req.json<unknown>().catch(() => null));
-    if (!input)
+    const input = renderRequest.safeParse(
+      json ? await c.req.json<unknown>().catch(() => null) : null,
+    );
+    if (!input.success)
       return c.json({ error: { code: "invalid_request", message: "Invalid render request" } }, 400);
-    const { context = {}, ...request } = input;
+    const { context = {}, ...request } = input.data;
     c.var.share(context);
     return c.json(await c.var.renderRaw(request));
   });

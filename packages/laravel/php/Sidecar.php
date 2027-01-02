@@ -6,6 +6,10 @@ namespace Mighty\Laravel;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\NestedRules;
+use Illuminate\Validation\Rule;
 use JsonException;
 use Mighty\Laravel\Exceptions\InvalidRenderRequestException;
 use Mighty\Laravel\Exceptions\PageNotFoundException;
@@ -54,25 +58,56 @@ final readonly class Sidecar
         if (! is_array($body)) {
             throw new SidecarProtocolException('Expected a JSON object from Mighty.');
         }
-        if ($status === 200 && is_string($body['content'] ?? null) &&
-            ($partial ? ($body['status'] ?? null) === 200 && isset($body['head']) : in_array($body['status'] ?? null, [200, 500], true))) {
-            /**
-             * SidecarTest checks the nested head elements against the packaged renderer.
-             *
-             * @var ($partial is true ? Partial : Document) $body
-             */
-            return $body;
+
+        $validator = Validator::make($body, self::responseRules($status, $partial));
+        if ($validator->fails()) {
+            throw new SidecarProtocolException("Unexpected Mighty response (HTTP $status).");
         }
 
-        $error = $body['error'] ?? null;
-        if (is_array($error) && is_string($error['message'] ?? null)) {
-            throw match ([$status, $error['code'] ?? null]) {
-                [400, 'invalid_request'] => new InvalidRenderRequestException($error['message']),
-                [500, 'page_not_found'] => new PageNotFoundException($error['message']),
-                [500, 'render_failed'] => new RenderException($error['message']),
+        if ($status !== 200) {
+            $error = $validator->validated();
+            $message = Arr::string($error, 'error.message');
+            throw match ([$status, Arr::string($error, 'error.code')]) {
+                [400, 'invalid_request'] => new InvalidRenderRequestException($message),
+                [500, 'page_not_found'] => new PageNotFoundException($message),
+                [500, 'render_failed'] => new RenderException($message),
                 default => new SidecarProtocolException("Unexpected Mighty response (HTTP $status)."),
             };
         }
-        throw new SidecarProtocolException("Unexpected Mighty response (HTTP $status).");
+
+        /** @var ($partial is true ? Partial : Document) $body */
+        return $body;
+    }
+
+    /** @return array<string, string|NestedRules> */
+    private static function responseRules(int $status, bool $partial): array
+    {
+        if ($status !== 200) {
+            return [
+                'error.code' => 'required|string',
+                'error.message' => 'present|string',
+            ];
+        }
+
+        $rules = [
+            'status' => $partial ? 'required|integer:strict|in:200' : 'required|integer:strict|in:200,500',
+            'content' => 'present|string',
+        ];
+        if (! $partial) {
+            return $rules;
+        }
+
+        return $rules + [
+            'head' => 'required|array:styles,scripts|required_array_keys:styles,scripts',
+            'head.*' => Rule::forEach(fn (mixed $items) => $items === [] ? 'present' : 'required|list'),
+            'head.*.*' => 'required|array',
+            'head.*.*.props' => Rule::forEach(fn (mixed $props) => [
+                Rule::requiredIf($props !== []),
+                'array',
+                Rule::prohibitedIf(is_array($props) && array_filter(array_keys($props), 'is_int') !== []),
+            ]),
+            'head.*.*.props.*' => 'string',
+            'head.*.*.children' => 'present|string',
+        ];
     }
 }
