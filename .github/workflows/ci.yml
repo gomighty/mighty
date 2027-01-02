@@ -69,13 +69,11 @@ jobs:
       - run: sh packages/laravel/tests/install.sh
       - run: tests/app/vendor/bin/pint --test
         working-directory: packages/laravel
-      - run: tests/app/vendor/bin/phpstan analyse --no-progress
+      - run: tests/app/vendor/bin/phpstan analyse --no-progress --memory-limit=512M
         working-directory: packages/laravel
-      - run: tests/app/vendor/bin/phpunit
-        working-directory: packages/laravel
-      - name: Run Pest browser tests in Chromium
+      - name: Install Chromium for Pest browser tests
         if: hashFiles('packages/laravel/tests/app/tests/Browser/*.php') != ''
         working-directory: packages/laravel/tests/app
-        run: |
-          npx playwright install --with-deps --only-shell chromium
-          vendor/bin/pest tests/Browser
+        run: npx playwright install --with-deps --only-shell chromium
+      - run: vendor/bin/pest
+        working-directory: packages/laravel/tests/app

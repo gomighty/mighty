@@ -1,7 +1,0 @@
-<phpunit bootstrap="tests/app/vendor/autoload.php" cacheDirectory=".phpunit.cache">
-    <testsuites>
-        <testsuite name="Laravel">
-            <directory>tests/Feature</directory>
-        </testsuite>
-    </testsuites>
-</phpunit>

@@ -13,9 +13,17 @@
   "require-dev": {
     "larastan/larastan": "^3.0",
     "laravel/pint": "^1.0",
-    "phpunit/phpunit": "^12.0"
+    "pestphp/pest": "^4.0"
   },
   "config": {
-    "sort-packages": true
+    "sort-packages": true,
+    "allow-plugins": {
+      "pestphp/pest-plugin": true
+    }
+  },
+  "scripts": {
+    "post-autoload-dump": [
+      "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump"
+    ]
   }
 }

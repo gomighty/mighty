@@ -4,5 +4,5 @@ parameters:
     level: 10
     paths:
         - php
-        - tests/Feature
+        - tests/app/tests
         - tests/app/bootstrap/app.php
