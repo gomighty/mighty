@@ -10,16 +10,11 @@ use Mighty\Laravel\Exceptions\RenderException;
 use Mighty\Laravel\Exceptions\SidecarProtocolException;
 use Mighty\Laravel\Exceptions\SidecarUnavailableException;
 use Mighty\Laravel\Sidecar;
-use Symfony\Component\Process\Process;
 
 const SIDECAR_URL = 'http://127.0.0.1:13715';
 
 beforeAll(function () use (&$process): void {
-    $process = new Process([getenv('MIGHTY_RUNTIME') ?: 'node', 'sidecar.mjs'], dirname(__DIR__, 2));
-    $process->start();
-    if (! $process->waitUntil(fn (string $type, string $output) => str_contains($output, 'Listening'))) {
-        throw new RuntimeException($process->getErrorOutput());
-    }
+    $process = SidecarProcess::start('development');
 });
 
 afterAll(function () use (&$process): void {
