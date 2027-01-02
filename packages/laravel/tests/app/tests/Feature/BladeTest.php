@@ -23,10 +23,6 @@ beforeEach(function (): void {
 
 test('nested slots escaping and head placement', function (string $mode): void {
     $process = SidecarProcess::start($mode);
-    $hot = storage_path('framework/mighty.hot');
-    if ($mode === 'development') {
-        file_put_contents($hot, 'http://127.0.0.1:13715');
-    }
     try {
         Route::get('/dashboard', fn () => view('dashboard', [
             'title' => 'A & B',
@@ -42,9 +38,6 @@ test('nested slots escaping and head placement', function (string $mode): void {
         expect(substr_count($html, 'A &amp; B'))->toBe(3);
         expect(substr_count($html, $mode === 'development' ? '/@vite/client' : '<script'))->toBe(1);
     } finally {
-        if (is_file($hot)) {
-            unlink($hot);
-        }
         $process->stop();
     }
 })->with(['production', 'development']);

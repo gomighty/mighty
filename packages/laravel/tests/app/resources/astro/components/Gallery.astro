@@ -1,0 +1,21 @@
+---
+import { getImage, Image, Picture } from "astro:assets";
+
+import Counter from "./Counter";
+import photo from "./photo.png";
+import raw from "./photo.png?url";
+
+import "./gallery.css";
+
+const optimized = await getImage({ src: photo, width: 36 });
+---
+
+<section class="gallery">
+  <Counter client:load />
+  <a href="/application">Laravel</a>
+  <img src={photo.src} width={photo.width} height={photo.height} alt="metadata" />
+  <img src={raw} alt="raw" />
+  <Image src={photo} widths={[24, 48]} alt="Image" loading="eager" />
+  <Picture src={photo} widths={[24, 48]} formats={["webp"]} alt="Picture" loading="eager" />
+  <img src={optimized.src} alt="getImage" />
+</section>

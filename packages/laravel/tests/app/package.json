@@ -2,10 +2,19 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@astrojs/react": "^7.1.9",
     "@gomighty/core": "file:core.tgz",
     "@gomighty/hono": "file:hono.tgz",
     "@gomighty/laravel": "file:laravel.tgz",
     "astro": "^7.5.0",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "sharp": "^0.35.6",
     "vite": "^8.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "playwright": "1.65.0"
   }
 }

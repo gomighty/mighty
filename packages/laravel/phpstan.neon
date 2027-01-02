@@ -9,3 +9,6 @@ parameters:
         - tests/app/tests
         - tests/app/bootstrap/app.php
         - tests/app/app
+        - tests/app/routes
+        - tests/app/public/index.php
+        - tests/app/artisan
