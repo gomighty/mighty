@@ -21,21 +21,21 @@ See the [Laravel guide](../docs/src/content/docs/guides/backend-adapters/laravel
 
 ## Verify a checkout
 
-Use PHP 8.3 or later with Composer, cURL, DOM, mbstring and pcntl, plus Node.js 24, pnpm, Vite+ and Bun. From the repository root, run `pnpm install --frozen-lockfile` and then run these commands.
+Use PHP 8.3 or later with Composer and the curl, DOM, mbstring, pcntl, POSIX and sockets extensions. Install the curl CLI, Node.js 24, pnpm, Vite+ and Bun. From the repository root, run `pnpm install --frozen-lockfile` and then run these commands.
 
 ```sh
 sh packages/laravel/tests/install.sh
 cd packages/laravel
 tests/app/vendor/bin/pint --test
-tests/app/vendor/bin/phpstan analyse
-tests/app/vendor/bin/phpunit
-MIGHTY_RUNTIME=bun tests/app/vendor/bin/phpunit
+tests/app/vendor/bin/phpstan analyse --memory-limit=512M
 cd tests/app
 npx playwright install --only-shell chromium
-node browser.mjs
-MIGHTY_RUNTIME=bun node browser.mjs
+vendor/bin/pest
+MIGHTY_RUNTIME=bun vendor/bin/pest
 ```
 
-The installer builds the three npm packages, packs their published exports and installs them in the test app alongside the local Composer package. Rerun it after editing the sidecar. The suites use loopback ports 13715, 18230, 18231 and 24678. Run them sequentially. The browser test temporarily changes the fixture stylesheet and build output.
+The installer builds the three npm packages, packs their published exports and installs them in the test app alongside the local Composer package. Rerun it after editing the sidecar.
+
+Pest runs the feature tests for the HTTP contract and process lifecycle, then drives Chromium through Playwright for the browser tests. `MIGHTY_RUNTIME` selects the sidecar runtime. Run the two runtimes sequentially because they share the build output and loopback ports 13715 and 24678. The browser tests temporarily edit the fixture stylesheet to verify hot updates.
 
 Run `vp run check`, `vp exec eslint "**/*.astro"`, `vp run test`, `vp run build` and `vp run build:docs` from the repository root to verify the workspace.
