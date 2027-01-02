@@ -1,0 +1,8 @@
+includes:
+    - tests/app/vendor/larastan/larastan/extension.neon
+parameters:
+    level: 10
+    paths:
+        - php
+        - tests/app/tests
+        - tests/app/bootstrap/app.php

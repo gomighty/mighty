@@ -1,12 +1,14 @@
 {
   "type": "module",
   "scripts": {
-    "build": "vp run --filter @gomighty/core --filter @gomighty/hono build",
+    "build": "vp run --filter @gomighty/core --filter @gomighty/hono --filter @gomighty/laravel build",
     "build:docs": "pnpm -C packages/docs run build"
   },
   "devDependencies": {
     "@astrojs/compiler-rs": "^0.5.3",
     "@astrojs/ts-content-mapper": "^0.2.0",
+    "@gomighty/core": "workspace:*",
+    "@gomighty/laravel": "workspace:*",
     "@types/node": "^22",
     "astro-eslint-parser": "^3.2.0",
     "eslint": "^10.16.0",

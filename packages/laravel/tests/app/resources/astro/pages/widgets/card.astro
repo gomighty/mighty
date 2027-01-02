@@ -1,0 +1,23 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title } = Astro.props;
+---
+
+<article>
+  <header>
+    <slot name="header">{title}</slot>
+  </header>
+  <slot />
+</article>
+
+<style>
+  article {
+    color: teal;
+  }
+</style>
+<script>
+  document.documentElement.dataset.card = "ready";
+</script>

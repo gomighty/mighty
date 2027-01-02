@@ -13,6 +13,8 @@ jobs:
           cache: true
       - run: vp run check
       - run: vp exec eslint "**/*.astro"
+      - run: vp run build
+      - run: vp run build:docs
 
   test:
     name: ${{ matrix.name }}
@@ -35,3 +37,43 @@ jobs:
           run-install: |
             args: ["--filter", "!@gomighty/docs"]
       - run: ${{ matrix.command }}
+
+  laravel:
+    name: Laravel (PHP ${{ matrix.php }}, ${{ matrix.runtime }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        include:
+          - php: "8.3"
+            runtime: node
+          - php: "8.5"
+            runtime: bun
+    env:
+      MIGHTY_RUNTIME: ${{ matrix.runtime }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.22.0
+        with:
+          node-version: "24"
+          package-manager: |
+            bun: true
+          cache: true
+          run-install: |
+            args: ["--filter", "!@gomighty/docs"]
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, dom, curl, pcntl, posix, sockets
+          coverage: none
+      - run: sh packages/laravel/tests/install.sh
+      - run: tests/app/vendor/bin/pint --test
+        working-directory: packages/laravel
+      - run: tests/app/vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+        working-directory: packages/laravel
+      - name: Install Chromium for Pest browser tests
+        if: hashFiles('packages/laravel/tests/app/tests/Browser/*.php') != ''
+        working-directory: packages/laravel/tests/app
+        run: npx playwright install --with-deps --only-shell chromium
+      - run: vendor/bin/pest
+        working-directory: packages/laravel/tests/app
